@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><title>MusicBrain visitekaartje</title>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@800&amp;display=block" rel="stylesheet">
 <style>
   /* 85 x 55 mm netto, 3 mm afloop rondom; tekst 5 mm binnen de snijlijn. */
   @page { size: 91mm 61mm; margin: 0; }
@@ -23,36 +24,37 @@
   .veilig { position:absolute; inset:8mm; }  /* 3 mm afloop + 5 mm marge (drukkerseis) */
 
   /* Voorkant */
-  .voor .merk { position:absolute; left:0; right:0; top:6.5mm; display:flex; flex-direction:column; align-items:center; }
+  .voor .merk { position:absolute; left:0; right:0; top:6.3mm; display:flex; flex-direction:column; align-items:center; }
   .voor .mark { width:19mm; height:16.3mm; }
-  .voor .wordmark { margin-top:2.6mm; font-size:17pt; font-weight:700; letter-spacing:.01em; line-height:1; }
+  .voor .wordmark { margin-top:2.4mm; font-size:23pt; font-weight:700; letter-spacing:.01em; line-height:1; }
   .voor .wordmark span, .achter .wordmark span { color:var(--accent); }
-  .voor .motto { margin-top:2.2mm; font-family:var(--mono); font-size:5.6pt; letter-spacing:.2em;
+  .voor .motto { margin-top:2.1mm; font-family:var(--mono); font-size:6.75pt; letter-spacing:.16em;
                   text-transform:uppercase; color:var(--muted); }
   .scope { position:absolute; left:0; right:0; bottom:6.2mm; width:91mm; height:5mm; }
 
   /* Achterkant */
   .achter .eyebrow { font-family:var(--mono); font-size:5.2pt; letter-spacing:.22em;
                       text-transform:uppercase; color:var(--accent); }
-  .achter .naam { margin-top:.8mm; font-size:12pt; font-weight:700; letter-spacing:-.015em; line-height:1.1; }
-  .achter .regels { margin-top:2.2mm; font-family:var(--mono); font-size:5.8pt; line-height:1.6; }
-  .achter .lbl { display:inline-block; width:9.5mm; color:var(--muted); font-size:4.7pt;
+  .achter .naam { margin-top:.8mm; font-family:"Big Shoulders","Big Shoulders Display",var(--sans); font-size:15.75pt;
+                   font-weight:800; letter-spacing:.02em; text-transform:uppercase; line-height:.95; }
+  .achter .regels { margin-top:1.6mm; font-family:var(--mono); font-size:5.8pt; line-height:1.6; }
+  .achter .lbl { display:inline-block; width:10mm; color:var(--muted); font-size:5.1pt;
                   letter-spacing:.14em; text-transform:uppercase; }
   .achter .qrblok { position:absolute; right:0; top:0; display:flex; flex-direction:column; align-items:center; }
   .achter .qrtegel { background:var(--fg); padding:1mm; border-radius:.6mm; }
   .achter .qr { display:block; width:12.5mm; height:12.5mm; }
-  .achter .qrtekst { margin-top:1mm; font-family:var(--mono); font-size:4pt; letter-spacing:.14em;
+  .achter .qrtekst { margin-top:1mm; font-family:var(--mono); font-size:4.9pt; letter-spacing:.1em;
                       text-transform:uppercase; color:var(--muted); }
-  .achter .platform { position:absolute; left:0; right:0; bottom:16.4mm; font-family:var(--mono); font-size:4.5pt;
-                       letter-spacing:.2em; text-transform:uppercase; color:var(--accent); }
+  .achter .platform { position:absolute; left:0; right:0; bottom:16.7mm; font-family:var(--mono); font-size:6pt; font-weight:600;
+                       letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
   .achter .machines { position:absolute; left:0; right:0; bottom:0; display:grid;
                        grid-template-columns:repeat(3,1fr); gap:1.6mm; }
   .achter .machine { background:var(--surface); border:.2mm solid var(--border); border-radius:.8mm;
-                      padding:1.6mm 1.4mm 1.4mm; text-align:center; }
+                      padding:1.3mm 1mm 1.3mm; text-align:center; }
   .achter .machine svg { display:block; width:9mm; height:5.6mm; margin:0 auto 1.1mm; }
   .achter .mnaam { font-family:var(--mono); font-size:6pt; font-weight:600; letter-spacing:.16em;
                     text-transform:uppercase; color:var(--fg); }
-  .achter .mwat { margin-top:.5mm; font-size:4.4pt; color:var(--muted); line-height:1.25; }
+  .achter .mwat { margin-top:.5mm; font-size:5.85pt; color:var(--muted); line-height:1.15; white-space:nowrap; }
 </style></head><body>
 
 <section class="kaart voor">
