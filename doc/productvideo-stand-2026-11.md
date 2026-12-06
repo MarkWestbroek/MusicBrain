@@ -117,6 +117,12 @@ bewaard: 40 HP met een staand display.
   het paneel zie je nu nep-knoppen uit de paneeltekening. Een 3D-model met as
   aan de footprints hangen en opnieuw publiceren lost dat op; de site hoeft
   niets te doen.
+  Tussenoplossing (proef, 6 december 2026): in de Imprint-repo bouwt
+  `scripts/assembly-render/panel-forma.mjs` met Forma (npm `forma-3d`) het
+  hele frontpaneel uit dezelfde paneel-SVG als één GLB. Pots en encoders
+  krijgen daarin een as en een knop met afgeronde rand en wijzer. Uitleg in de
+  README in die map. Widget en Blender-render gebruiken dat model nog niet;
+  dat staat als open punt in de backlog van Imprint.
 - **Enc5-encoders:** in het GLB staan ze op −33, +21 en +43,6 mm vanaf het
   bordmidden. Dat is niet de steek van 17,6 mm uit de paneeltekening. Leg dit
   tegen de echte PCB.
