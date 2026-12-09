@@ -5,14 +5,18 @@ import { EffectSwitcherApp } from './effect-switcher/EffectSwitcherApp';
 import { ModularMbApp } from './modular-mb/ModularMbApp';
 import { ScopePanel } from './scope/ScopePanel';
 import { FreestyleApp } from './freestyle/FreestyleApp';
+import { FeelItApp } from './drummer/FeelItApp';
 
-type Project = 'switcher' | 'amp' | 'mmb' | 'scope' | 'freestyle';
+type Project = 'switcher' | 'amp' | 'mmb' | 'scope' | 'freestyle' | 'feelit';
 
 /** `?app=freestyle` opent de freestyle-machine (spinoffs/freestyle-machine/
  *  MOCKUP.md) meteen, zonder de editorkop: een eigen scherm voor de laptop
  *  van de rapper. */
 function initialProject(): Project {
-  return new URLSearchParams(window.location.search).get('app') === 'freestyle' ? 'freestyle' : 'mmb';
+  const app = new URLSearchParams(window.location.search).get('app');
+  // `?app=feelit`: de meespelende drummer (src/drummer), een pagina voor de telefoon.
+  if (app === 'feelit' || app === 'feel-it') return 'feelit';
+  return app === 'freestyle' ? 'freestyle' : 'mmb';
 }
 
 export function App(): JSX.Element {
@@ -20,6 +24,7 @@ export function App(): JSX.Element {
   const [project, setProject] = useState<Project>(initialProject);
 
   if (project === 'freestyle') return <FreestyleApp onExit={() => setProject('mmb')} />;
+  if (project === 'feelit') return <FeelItApp onExit={() => setProject('mmb')} />;
 
   return (
     <main style={{ fontFamily: 'var(--mb-font-sans)', padding: 16, position: 'relative' }}>
