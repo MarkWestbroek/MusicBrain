@@ -5,27 +5,13 @@
 // de aanslagen van de opname liggen.
 //
 //   npx tsx scripts/drummerRender.ts <in.wav> [<in2.wav> ...] [--out <map>] [--drums-only]
-import { readFileSync, mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 // @ts-expect-error mjs zonder types
 import { load, wav16 } from '../../tools/mmb-wasm/offline-host.mjs';
 import { Drummer, type DrumHit, type DrumName } from '../src/drummer/feel';
 import { ODF_RATE } from '../src/drummer/onset';
-
-function readWav(path: string): { x: Float32Array; sr: number } {
-  const b = readFileSync(path);
-  let o = 12, sr = 44100, ch = 1, bits = 16, data: Buffer | null = null;
-  while (o < b.length - 8) {
-    const id = b.toString('ascii', o, o + 4), len = b.readUInt32LE(o + 4);
-    if (id === 'fmt ') { ch = b.readUInt16LE(o + 10); sr = b.readUInt32LE(o + 12); bits = b.readUInt16LE(o + 22); }
-    if (id === 'data') { data = b.subarray(o + 8, Math.min(b.length, o + 8 + len)); break; }
-    o += 8 + len + (len & 1);
-  }
-  if (!data || bits !== 16) throw new Error(`${path}: alleen 16-bit pcm`);
-  const n = Math.floor(data.length / 2 / ch), x = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let s = 0; for (let c = 0; c < ch; c++) s += data.readInt16LE((i * ch + c) * 2); x[i] = s / ch / 32768; }
-  return { x, sr };
-}
+import { readWav } from './drummerWav';
 
 // CR-78: drum-nummer, toon, decay en mengniveau per stem.
 const KIT: Record<DrumName, { drum: number; tone: number; decay: number; gain: number }> = {
@@ -123,7 +109,7 @@ for (const file of files) {
   }
   console.log('  op tel/tussentel %: ' + seg.join(' | '));
   console.log('  ' + log.join(' | '));
-  console.log(`  stemmen voor de één, vanaf de huidige één: ${[0, 1, 2, 3].map((r) => d.votesLow[(r + d.barOffsetNow) % 4]!.toFixed(1)).join(' ')}; voor de hoge tel: ${[0, 1, 2, 3].map((r) => d.votesHigh[(r + d.barOffsetNow) % 4]!.toFixed(1)).join(' ')}; één verlegd ${d.barMoves}x op ${moves.join(', ')} s`);
+  console.log(`  paar ${d.parity.toFixed(1)} (positief: even tellen zijn 1 en 3); stemmen voor de één, vanaf de huidige één: ${[0, 1, 2, 3].map((r) => d.votesLow[(r + d.barOffsetNow) % 4]!.toFixed(1)).join(' ')}; één verlegd ${d.barMoves}x op ${moves.join(', ')} s`);
   const count = (n: string) => hits.filter((h) => h.drum === n).length;
   console.log(`  kick ${count('kick')}, snare ${count('snare')}, hat ${count('hat')}`);
 

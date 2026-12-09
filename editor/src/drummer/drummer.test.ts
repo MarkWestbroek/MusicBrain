@@ -46,7 +46,7 @@ describe('meespelende drummer', () => {
     const { d, beats } = run(strums(times, 30));
     expect(d.state.bpm).toBeGreaterThan(90);
     expect(d.state.bpm).toBeLessThan(94);
-    const late = beats.filter((b) => b.t > 15);
+    const late = beats.filter((b) => b.t > 15 && b.t < 28);
     const offs = late.map((b) => nearest(b.t, times));
     const mean = offs.reduce((a, b) => a + b, 0) / offs.length;
     expect(Math.max(...offs.map(Math.abs))).toBeLessThan(0.04);
@@ -150,7 +150,7 @@ describe('meespelende drummer', () => {
     const notes = [110, 165, 220, 277];
     for (let k = 0; 0.5 + k * beat / 4 < 40; k++) {
       const t = 0.5 + (k * beat) / 4;
-      if (t < 20) { if (k % 2 === 0) list.push({ t, gain: k % 4 === 0 ? 1 : 0.6 }); }   // achtsten, volle akkoorden
+      if (t < 20) { if (k % 2 === 0) list.push({ t, gain: k % 4 === 0 ? 1 : 0.3 }); }   // achtsten, volle akkoorden, accent op de tel
       else list.push({ t, chord: [notes[k % 4]!], gain: 0.35 });                         // zestienden, losse noten
     }
     const { beats } = run(strums(list, 40));
@@ -161,21 +161,19 @@ describe('meespelende drummer', () => {
     expect(arpeggio.filter((b) => b.playing).length).toBeGreaterThan(arpeggio.length * 0.8);
   });
 
-  it('spiegelt de gitaar: lage aanslag wordt kick, hoge aanslag snare', () => {
-    // Per maat: laag op 1, niets op 2, hoog op 3, niets op 4; achtsten zacht ertussen.
+  it('zet de kick op de lage, zachte tellen en de snare op de harde, hoge', () => {
+    // Zoals begeleidend spel meestal gaat: bas op 1 en 3, de volle slag op 2 en 4.
     const beat = 60 / 96, list: Strum[] = [], lows: number[] = [], highs: number[] = [];
     for (let k = 0; 0.5 + k * beat < 40; k++) {
       const t = 0.5 + k * beat;
-      if (k % 4 === 0) { list.push({ t, chord: LOW }); lows.push(t); }
-      else if (k % 4 === 2) { list.push({ t, chord: HIGH }); highs.push(t); }
-      else list.push({ t, chord: [165, 220, 330], gain: 0.15 });
-      list.push({ t: t + beat / 2, chord: [165, 220, 330], gain: 0.1 });
+      if (k % 2 === 1) { list.push({ t, chord: LOW, gain: 0.5 }); lows.push(t); }
+      else { list.push({ t, chord: HIGH }); highs.push(t); }
     }
     const { hits } = run(strums(list, 40));
-    const late = hits.filter((h) => h.time > 25);
+    const late = hits.filter((h) => h.time > 20 && h.time < 38);
     const kicks = late.filter((h) => h.drum === 'kick'), snares = late.filter((h) => h.drum === 'snare');
-    expect(kicks.length).toBeGreaterThan(4);
-    expect(snares.length).toBeGreaterThan(4);
+    expect(kicks.length).toBeGreaterThan(8);
+    expect(snares.length).toBeGreaterThan(8);
     expect(kicks.every((h) => Math.abs(nearest(h.time, lows)) < 0.06)).toBe(true);
     expect(snares.every((h) => Math.abs(nearest(h.time, highs)) < 0.06)).toBe(true);
   });

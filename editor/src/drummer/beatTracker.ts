@@ -21,6 +21,8 @@ export interface BeatTrackerOptions {
   maxBpm?: number;
   /** Voorkeurstempo: bij twijfel tussen half en dubbel wint wat hier dichtbij ligt. */
   preferBpm?: number;
+  /** Hoe sterk de voorkeur trekt, in octaven (kleiner = sterker). */
+  preferWidth?: number;
   /** Hoe strak de tel aan het tempo hangt (hoger = stugger). */
   tightness?: number;
 }
@@ -35,7 +37,9 @@ export interface BeatEvent {
 
 const HISTORY = 8 * ODF_RATE;       // zoveel aanslagwaarden kijkt het tempo terug
 const TEMPO_EVERY = ODF_RATE / 2;   // tempo twee keer per seconde bijwerken
-const ALPHA = 0.9;                  // gewicht van het verleden in de score
+const ALPHA = 0.9;
+/** Gewichten van de kam naast de tel zelf: halve tel, twee tellen, vier tellen. */
+export const COMB = { half: 1, two: 2, four: 2, window: 4 };                  // gewicht van het verleden in de score
 
 export class BeatTracker {
   /** Tel-periode in frames (met fractie). */
@@ -66,7 +70,7 @@ export class BeatTracker {
   private rawRun = 0;
 
   constructor(opt: BeatTrackerOptions = {}) {
-    const minBpm = opt.minBpm ?? 50, maxBpm = opt.maxBpm ?? 170, prefer = opt.preferBpm ?? 96;
+    const minBpm = opt.minBpm ?? 50, maxBpm = opt.maxBpm ?? 170, prefer = opt.preferBpm ?? 110;
     this.tight = opt.tightness ?? 5;
     this.pMin = Math.floor((60 * ODF_RATE) / maxBpm);
     this.pMax = Math.ceil((60 * ODF_RATE) / minBpm);
@@ -74,7 +78,7 @@ export class BeatTracker {
     this.prior = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const oct = Math.log2((60 * ODF_RATE) / (this.pMin + i) / prefer);
-      this.prior[i] = Math.exp(-0.5 * (oct / 0.45) ** 2);
+      this.prior[i] = Math.exp(-0.5 * (oct / (opt.preferWidth ?? 0.6)) ** 2);
     }
     this.delta = new Float32Array(n).fill(1 / n);
     this.acf = new Float32Array(4 * this.pMax + 8);
@@ -129,7 +133,7 @@ export class BeatTracker {
       }
       fut[i] = m;
       // Verwacht: een halve periode vooruit; ver daarvandaan weegt minder.
-      const g = Math.exp(-0.5 * ((i - T / 2) / (T / 4)) ** 2);
+      const g = Math.exp(-0.5 * ((i - T / 2) / (T / COMB.window)) ** 2);
       if (m * g > bestVal) { bestVal = m * g; bestIdx = i; }
     }
     // Nooit korter dan een kwart tel vooruit: de slag moet nog ingepland
@@ -153,12 +157,18 @@ export class BeatTracker {
     let sum = 0;
     for (let i = 0; i < m; i++) {
       const p = this.pMin + i;
-      let s = 0;
-      for (let a = 1; a <= 4; a++) {
+      // Tweedelige kam: een tel herhaalt zich na 1, 2 en 4 tellen (de maat)
+      // en heeft een tussentel op de helft. Drie tellen doet bewust niet mee:
+      // gelijkmatige achtsten herhalen zich óók na drie achtsten, en met een
+      // kam op 1-2-3-4 koos de volger daardoor vaak twee derde van het tempo
+      // (gemeten op GuitarSet: 35 % van de fragmenten, bossa nova 81 %).
+      const at = (lag: number, spread: number): number => {
         let part = 0;
-        for (let b = 1 - a; b <= a - 1; b++) part += acf[a * p + b]!;
-        s += part / (2 * a - 1);
-      }
+        const c = Math.round(lag);
+        for (let b = -spread; b <= spread; b++) part += acf[c + b] ?? 0;
+        return part / (2 * spread + 1);
+      };
+      const s = COMB.half * at(p / 2, 0) + at(p, 0) + COMB.two * at(2 * p, 1) + COMB.four * at(4 * p, 2);
       obs[i] = Math.max(0, s) * this.prior[i]! + 1e-6;
       sum += obs[i]!;
     }

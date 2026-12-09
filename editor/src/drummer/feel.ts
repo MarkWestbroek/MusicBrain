@@ -1,11 +1,11 @@
 // Het "invoelen" van de meespelende drummer: uit de tellen van de tel-volger
 // en wat de gitaar rond die tellen deed, kiest dit de slagen.
 //
-//   - waar de één ligt: de tel met de laagste aanslag (de basnoot; ook in een
-//     arpeggio is de één lager dan de drie). Elke maat geeft één stem; de één
-//     verhuist pas na een paar maten bewijs, dus niet op één verschoven accent;
-//   - kick en snare: kick op de één; heeft de gitaar één duidelijk hoge tel,
-//     dan komt daar de snare, anders de gewone maat (snare op 2 en 4);
+//   - waar de één ligt: eerst welk paar tellen 1 en 3 is (zachter en lager)
+//     en welk 2 en 4 (het harde, hoge accent: daar hoort de snare); dan
+//     binnen het paar de tel met de meeste bas. Elke maat stemt; verhuizen
+//     kost een paar maten bewijs, dus niet op één verschoven accent;
+//   - kick en snare: kick op 1 en 3, snare op 2 en 4;
 //   - hoe druk: dat volgt de *kracht* van het spel, niet het aantal noten.
 //     Een arpeggio heeft veel noten maar weinig kracht: dan telt alleen de
 //     hihat mee, als een zachte metronoom die volgt, met de kick op de één
@@ -50,6 +50,19 @@ export interface DrummerState {
   hatOnly: boolean;
 }
 
+interface BeatFeature { on: number; off: number; q: number; swing: number; swingForce: number; pitch: number; novelty: number; period: number }
+
+/** Namen van de kenmerken uit `Drummer.features()`, in volgorde. */
+export const FEATURE_NAMES = [
+  'bpm', 'kracht tel', 'kracht tussentel', 'kracht zestiende', 'tussentel/tel', 'zestiende/tel', 'swing',
+  'spreiding accent', 'herhaling 1 tel', 'herhaling 2 tellen', 'herhaling 4 tellen', 'toonhoogte', 'spreiding toonhoogte',
+  'akkoordwissel', 'lege tellen',
+  ...Array.from({ length: 48 }, (_, j) => `herhaling ${j + 1}/12 tel`),
+] as const;
+
+/** Instelbaar voor metingen (scripts/drummerEval.ts). */
+export const TUNE = { bass: 0 };
+
 const KEEP = 12 * ODF_RATE;   // zoveel frames aan kenmerken blijven bewaard
 const BEATS_PER_BAR = 4;
 
@@ -70,13 +83,14 @@ export class Drummer {
   private lastBeat = -1;
   private prevBeat = -1;
   private prevChroma: Float32Array | null = null;
-  /** Stemmen per tel (absolute telling): laagste van de maat, hoogste van de maat. */
+  /** Stemmen per tel (absolute telling) voor de één: bas en akkoordwissel. */
   readonly votesLow = new Float32Array(BEATS_PER_BAR);
-  readonly votesHigh = new Float32Array(BEATS_PER_BAR);
   private readonly slotNovelty = new Float32Array(BEATS_PER_BAR);
+  private readonly slotLow = new Float32Array(BEATS_PER_BAR);
+  /** Stemmen voor het paar: positief = de oneven tellen (absolute telling) zijn 2 en 4. */
+  parity = 0;
   private oneClear = false;
   private barSet = false;
-  private snareSlot = -1;
   private barOffset = 0;
   private offbeat = 0;      // sterkte van de tussentel t.o.v. de tel, gladgestreken
   private sixteenth = 0;
@@ -95,6 +109,7 @@ export class Drummer {
   private badBeats = 0;
   private silentBeats = 0;
   private missed = 0;
+  private readonly beatLog: BeatFeature[] = [];
   private lastPeriod = 0;
   private state_: DrummerState = { bpm: 0, confidence: 0, intensity: 0, beatInBar: 0, hatsPerBeat: 2, energy: 0, playing: false, oneClear: false, hatOnly: true };
 
@@ -117,7 +132,58 @@ export class Drummer {
     const abs = this.beatCount - 1 - back;
     this.barOffset = ((abs % BEATS_PER_BAR) + BEATS_PER_BAR) % BEATS_PER_BAR;
     this.votesLow.fill(0); this.votesLow[this.barOffset] = 6;
+    this.parity = this.barOffset % 2 === 0 ? 6 : -6;
     this.barSet = true; this.oneClear = true;
+  }
+
+  /** Kenmerken van het spel over de laatste `beats` tellen, voor de
+   *  stijlherkenning (volgorde: FEATURE_NAMES). Bewust onafhankelijk van waar
+   *  de één ligt: alleen verhoudingen en herhaling. `null` als er te weinig is gehoord. */
+  features(beats = 32): number[] | null {
+    const log = this.beatLog.slice(-beats);
+    if (log.length < 12) return null;
+    const mean = (v: number[]): number => v.reduce((a, b) => a + b, 0) / (v.length || 1);
+    const sd = (v: number[]): number => { const m = mean(v); return Math.sqrt(mean(v.map((x) => (x - m) ** 2))); };
+    const on = log.map((x) => x.on), off = log.map((x) => x.off), q = log.map((x) => x.q);
+    const mOn = mean(on), mOff = mean(off), mQ = mean(q);
+    // Herhaling van het accentpatroon na 1, 2 en 4 tellen (autocorrelatie).
+    const rep = (lag: number): number => {
+      const m = mOn; let num = 0, den = 0;
+      for (let i = 0; i < on.length; i++) { den += (on[i]! - m) ** 2; if (i >= lag) num += (on[i]! - m) * (on[i - lag]! - m); }
+      return den > 1e-9 ? num / den : 0;
+    };
+    const sw = log.filter((x) => x.swingForce > 0.15).map((x) => x.swing);
+    const heard = log.filter((x) => x.on > 0.15).map((x) => x.pitch);
+    return [
+      (60 * ODF_RATE) / mean(log.map((x) => x.period)), mOn, mOff, mQ, mOff / (mOn + 1e-6), mQ / (mOn + 1e-6),
+      sw.length >= 4 ? mean(sw) : 0.5, sd(on), rep(1), rep(2), rep(4),
+      mean(heard), sd(heard), mean(log.map((x) => x.novelty)), log.filter((x) => x.on < 0.1).length / log.length,
+      ...this.rhythmSpectrum(),
+    ];
+  }
+
+  /** Het ritme zelf, los van tempo en van waar de één ligt: hoe sterk de
+   *  aanslagen van de laatste twaalf seconden zich herhalen na 1/12, 2/12 …
+   *  4 tellen (48 waarden). Twaalfden, zodat zowel zestienden (3/12) als
+   *  triolen (4/12) op het raster vallen: swing, 3-3-2 en rechte achtsten
+   *  geven elk een eigen vorm. */
+  private rhythmSpectrum(): number[] {
+    const now = this.tracker.frame, n = Math.min(KEEP - 1, now), T = this.tracker.period;
+    const x = new Float32Array(n);
+    let m = 0;
+    for (let i = 0; i < n; i++) { x[i] = Math.sqrt(this.force[(now - n + i) % KEEP]!); m += x[i]! / n; }
+    let e0 = 0;
+    for (let i = 0; i < n; i++) { x[i]! -= m; e0 += x[i]! * x[i]!; }
+    const out: number[] = [];
+    for (let j = 1; j <= 48; j++) {
+      const lag = (j * T) / 12, l0 = Math.floor(lag), fr = lag - l0;
+      let a = 0, b = 0;
+      if (l0 + 1 < n && e0 > 1e-12) {
+        for (let i = l0 + 1; i < n; i++) { a += x[i]! * x[i - l0]!; b += x[i]! * x[i - l0 - 1]!; }
+        out.push(((a * (1 - fr) + b * fr) / e0) * (n / (n - lag)));
+      } else out.push(0);
+    }
+    return out;
   }
 
   /** Voer inkomende audio (mono). */
@@ -133,7 +199,10 @@ export class Drummer {
     this.floorDb = f.db < this.floorDb ? f.db : this.floorDb + 0.002;
     this.levelDb += (f.db - this.levelDb) * (f.db > this.levelDb ? 0.2 : 0.01);
     this.loudDb = this.levelDb > this.loudDb ? this.levelDb : this.loudDb - 0.001;
-    this.tracker.push(f.flux);
+    // Bas extra zwaar meewegen (TUNE.bass 3) helpt op een studio-opname
+    // (GuitarSet: tel-F-maat 59 → 66 %), maar op een telefoonopname, die
+    // onder 250 Hz weinig doorgeeft, klapt de tel er juist door om. Staat uit.
+    this.tracker.push(f.flux + TUNE.bass * f.low);
   }
 
   /** Hoogste waarde van `buf` in [from, to] (absolute frames), binnen wat bewaard is. */
@@ -182,12 +251,27 @@ export class Drummer {
       this.topFlux = Math.max(hard, this.topFlux * 0.995);
       // Wortel: een aanslag op een kwart van de amplitude telt als half zo hard.
       const rel = Math.sqrt(hard / this.topFlux);
-      // Omhoog snel (de storm na de stilte), omlaag traag.
-      this.energy += (rel - this.energy) * (rel > this.energy ? 0.5 : 0.2);
+      // Gemiddeld over een paar tellen; alleen een grote sprong omhoog (de
+      // storm na de stilte) telt meteen.
+      this.energy = rel > this.energy + 0.3 ? rel : this.energy + (rel - this.energy) * 0.2;
       const slot = (this.beatCount - 1 + BEATS_PER_BAR * 1000) % BEATS_PER_BAR;
       this.slotPitch[slot] = pitch;
       this.slotStrength[slot] = rel;
       this.slotNovelty[slot] = novelty;
+      this.slotLow[slot] = this.peak(this.low, b - w, b + w);
+      // Voor de stijlherkenning: wat er deze tel gebeurde, op kracht (lineair).
+      {
+        const iv = b - this.prevBeat, top = this.topFlux;
+        const f = (c: number, half: number): number => Math.sqrt(this.peak(this.force, Math.round(c) - half, Math.round(c) + half) / top);
+        // Waar de tussenslag valt: 0,5 is recht, rond 0,62–0,67 is swing.
+        let sw = 0, swAt = 0.5;
+        for (let k = Math.round(this.prevBeat + 0.35 * iv); k <= Math.round(this.prevBeat + 0.8 * iv); k++) {
+          const v = k >= 0 && k > now - KEEP && k < now ? this.force[k % KEEP]! : 0;
+          if (v > sw) { sw = v; swAt = (k - this.prevBeat) / iv; }
+        }
+        this.beatLog.push({ on: rel, off: f(half, w), q: (f(b - iv * 0.75, w - 1) + f(b - iv * 0.25, w - 1)) / 2, swing: swAt, swingForce: Math.sqrt(sw / top), pitch, novelty, period: iv });
+        if (this.beatLog.length > 64) this.beatLog.shift();
+      }
       // Twee tellen zonder aanslag: de speler laat een gat vallen.
       this.missed = rel < 0.1 ? this.missed + 1 : 0;
       // Aan het eind van elke vier tellen: één stem voor de laagste tel (de
@@ -208,7 +292,7 @@ export class Drummer {
     // Tempowissel: terug naar alleen meetellen, en de maat opnieuw zoeken.
     if (drift > 0.15 && tr.frame > 4 * ODF_RATE) {
       this.intensity = Math.min(this.intensity, 1) as 0 | 1; this.goodBeats = 0;
-      this.votesLow.fill(0); this.votesHigh.fill(0); this.barSet = false;
+      this.votesLow.fill(0); this.parity = 0; this.barSet = false;
     }
     // Vier maten stilte: de speler is gestopt. Korter is een leegte, en dan
     // telt de drum door (zie hieronder).
@@ -246,14 +330,7 @@ export class Drummer {
         // Is de één helder, dan mag de kick er zacht bij; anders alleen hihat.
         if (beatInBar === 0 && this.oneClear && !gap && this.intensity === 2) this.onHit({ time: t0, drum: 'kick', accent: acc * 0.7 });
       } else if (beatInBar === 0) this.onHit({ time: t0, drum: 'kick', accent: acc });
-      else if (this.snareSlot >= 0) {
-        // De gitaar heeft één duidelijk hoge tel: daar de snare, verder niets.
-        const abs = (this.beatCount % BEATS_PER_BAR + BEATS_PER_BAR) % BEATS_PER_BAR;
-        if (abs === this.snareSlot) this.onHit({ time: t0, drum: 'snare', accent: acc });
-      } else {
-        // Geen duidelijk hoge tel: de gewone maat.
-        this.onHit({ time: t0, drum: beatInBar === 2 ? 'kick' : 'snare', accent: beatInBar === 2 ? acc * 0.85 : acc });
-      }
+      else this.onHit({ time: t0, drum: beatInBar === 2 ? 'kick' : 'snare', accent: beatInBar === 2 ? acc * 0.85 : acc });
       for (let h = 0; h < hats; h++) {
         const onBeat = h === 0, mid = hats === 4 && h === 2;
         this.onHit({ time: t0 + (h * beatSec) / hats, drum: 'hat', accent: gap ? 0.3 : acc * (hatOnly ? 0.5 : onBeat ? 0.8 : mid ? 0.6 : 0.45) });
@@ -264,56 +341,58 @@ export class Drummer {
     this.beatCount++;
   }
 
-  /** Eén maat (vier tellen, absolute telling) is voorbij: tel de stemmen. */
+  /** Eén maat (vier tellen, absolute telling) is voorbij: tel de stemmen.
+   *
+   *  Gemeten op GuitarSet (180 fragmenten begeleidend spel met genoteerde
+   *  maten): het hardste accent ligt meestal op de 2 of de 4 (rock 89 %,
+   *  jazz en bossa nova 81 %), niet op de 1; de 1 en de 3 klinken lager; en
+   *  de meeste bas komt op de 1. Daarom in twee stappen:
+   *    1. welk paar is 1/3 en welk 2/4: het paar dat zachter en lager klinkt
+   *       is 1/3. Dit is wat je hoort als het fout zit (kick en snare om);
+   *    2. binnen dat paar: de tel met de meeste bas, of waar het akkoord
+   *       wisselt, is de 1. */
   private vote(): void {
-    const n = BEATS_PER_BAR, p = this.slotPitch, st = this.slotStrength;
-    for (let j = 0; j < n; j++) { this.votesLow[j]! *= 0.9; this.votesHigh[j]! *= 0.9; }
-    // Alleen tellen met een hoorbare aanslag zeggen iets over toonhoogte.
-    const heard: number[] = [];
-    for (let j = 0; j < n; j++) if (st[j]! > 0.12) heard.push(j);
-    if (heard.length >= 3) {
-      const sorted = heard.map((j) => p[j]!).sort((a, b) => a - b), med = sorted[sorted.length >> 1]!;
-      let lo = heard[0]!, hi = heard[0]!;
-      for (const j of heard) { if (p[j]! < p[lo]!) lo = j; if (p[j]! > p[hi]!) hi = j; }
-      // Een kwart octaaf (drie halve tonen) onder of boven de rest telt als duidelijk.
-      if (med - p[lo]! > 0.25) this.votesLow[lo]! += 1;
-      if (p[hi]! - med > 0.25) this.votesHigh[hi]! += 1;
+    const n = BEATS_PER_BAR, p = this.slotPitch, st = this.slotStrength, lo = this.slotLow;
+    this.parity *= 0.9;
+    for (let j = 0; j < n; j++) this.votesLow[j]! *= 0.9;
+    const heard = st[0]! + st[1]! + st[2]! + st[3]! > 0.4;
+    if (heard) {
+      // Positief: tellen 1 en 3 (absolute telling) zijn het harde, hoge paar.
+      const force = st[1]! + st[3]! - st[0]! - st[2]!, pitch = p[1]! + p[3]! - p[0]! - p[2]!;
+      if (Math.abs(force) > 0.08) this.parity += Math.sign(force);
+      if (Math.abs(pitch) > 0.15) this.parity += 0.5 * Math.sign(pitch);
+      // Bas: de tel met duidelijk de meeste lage aanslag.
+      let b = 0, rest = 0;
+      for (let j = 1; j < n; j++) if (lo[j]! > lo[b]!) b = j;
+      for (let j = 0; j < n; j++) if (j !== b) rest = Math.max(rest, lo[j]!);
+      if (lo[b]! > 0 && lo[b]! > rest * 1.1) this.votesLow[b]! += 1;
     }
     // Een akkoordwissel valt meestal op de één: een halve stem.
     let nv = 0;
     for (let j = 1; j < n; j++) if (this.slotNovelty[j]! > this.slotNovelty[nv]!) nv = j;
     if (this.slotNovelty[nv]! > 0.3) this.votesLow[nv]! += 0.5;
-    // Het zwaarste accent ook een halve stem, als het er duidelijk uitspringt.
-    let sg = 0, rest = 0;
-    for (let j = 1; j < n; j++) if (st[j]! > st[sg]!) sg = j;
-    for (let j = 0; j < n; j++) if (j !== sg) rest = Math.max(rest, st[j]!);
-    if (st[sg]! > 0.3 && st[sg]! > rest * 1.15) this.votesLow[sg]! += 0.5;
 
-    let best = 0, second = -1;
-    for (let j = 1; j < n; j++) if (this.votesLow[j]! > this.votesLow[best]!) best = j;
-    for (let j = 0; j < n; j++) if (j !== this.barOffset && (second < 0 || this.votesLow[j]! > this.votesLow[second]!)) second = j;
-    // De eerste keer kiezen kost anderhalve stem voorsprong; daarna verhuist
-    // de één pas bij drie stemmen (een paar maten achter elkaar), en nooit
-    // in een rustig stuk: daar telt de drum gewoon door.
-    const need = this.barSet ? 3 : 1.5;
-    if (best !== this.barOffset && !(this.barSet && this.energy < 0.42) && this.votesLow[best]! > this.votesLow[this.barOffset]! + need) {
-      this.barOffset = best; if (this.barSet) this.barMoves++;
-      second = -1;
-      for (let j = 0; j < n; j++) if (j !== best && (second < 0 || this.votesLow[j]! > this.votesLow[second]!)) second = j;
+    // In een rustig stuk verhuist er niets: daar telt de drum gewoon door.
+    if (!(this.barSet && this.energy < 0.42)) {
+      // Stap 1: het paar. Verhuizen kost vijf stemmen (de eerste keer één).
+      // De bas stemt mee: het paar waar de bas valt is eerder 1/3.
+      const v = this.votesLow, total = this.parity + 0.5 * (v[0]! + v[2]! - v[1]! - v[3]!);
+      const kickEven = total >= 0;   // 1/3 op de even tellen (0, 2)
+      const nowEven = this.barOffset % 2 === 0;
+      if (kickEven !== nowEven && Math.abs(total) >= (this.barSet ? 5 : 1)) {
+        this.barOffset = (this.barOffset + 1) % n;
+        if (this.barSet) this.barMoves++;
+      }
+      // Stap 2: binnen het paar. Verhuizen kost zes stemmen voorsprong (de
+      // eerste keer één): een accent dat een paar maten verschuift is te weinig.
+      const other = (this.barOffset + 2) % n;
+      if (this.votesLow[other]! > this.votesLow[this.barOffset]! + (this.barSet ? 6 : 1)) {
+        this.barOffset = other;
+        if (this.barSet) this.barMoves++;
+      }
     }
-    if (this.votesLow[this.barOffset]! >= 1.5) this.barSet = true;
-    this.oneClear = this.votesLow[this.barOffset]! - this.votesLow[second]! >= 1;
-    // De snare-tel: de hoogste, als die duidelijk is en niet de één.
-    let sn = -1, other = 0;
-    for (let j = 0; j < n; j++) {
-      if (j === this.barOffset) continue;
-      if (sn < 0 || this.votesHigh[j]! > this.votesHigh[sn]!) { if (sn >= 0) other = Math.max(other, this.votesHigh[sn]!); sn = j; }
-      else other = Math.max(other, this.votesHigh[j]!);
-    }
-    const v = this.votesHigh[sn]!;
-    // De snare-tel komt bij 3 stemmen en gaat pas weg onder 1,5.
-    if (this.snareSlot >= 0 && this.votesHigh[this.snareSlot]! < 1.5) this.snareSlot = -1;
-    if (v >= 3 && v > other + 1.5) this.snareSlot = sn;
-    if (this.snareSlot === this.barOffset) this.snareSlot = -1;
+    if (Math.abs(this.parity) >= 1.5) this.barSet = true;
+    // Helder: het paar staat vast. Dan mag de kick erbij, ook in een rustig stuk.
+    this.oneClear = Math.abs(this.parity) >= 1.5 && (this.parity >= 0) === (this.barOffset % 2 === 0);
   }
 }
