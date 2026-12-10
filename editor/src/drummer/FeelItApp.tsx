@@ -57,6 +57,15 @@ function describe(s: DrummerState, sounding: boolean): string {
   return s.hatOnly ? 'telt mee' : 'speelt mee';
 }
 
+const MIC_KEY = 'feelit.mic';
+const OUT_KEY = 'feelit.out';
+function storedText(key: string): string {
+  try { return window.localStorage.getItem(key) ?? ''; } catch { return ''; }
+}
+type SinkContext = AudioContext & { setSinkId?: (id: string) => Promise<void> };
+const sinkCtx = (ctx: AudioContext): SinkContext => ctx as SinkContext;
+const canSink = typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;
+
 export function FeelItApp({ onExit }: { onExit: () => void }): JSX.Element {
   const run = useRef<Running | null>(null);
   const [on, setOn] = useState(false);
@@ -66,6 +75,11 @@ export function FeelItApp({ onExit }: { onExit: () => void }): JSX.Element {
   const [speaker, setSpeaker] = useState(false);
   const [trim, setTrim] = useState(() => stored(TRIM_KEY, 0));
   const [volume, setVolume] = useState(() => stored(VOL_KEY, 0.8));
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [micId, setMicId] = useState(() => storedText(MIC_KEY));
+  const [outId, setOutId] = useState(() => storedText(OUT_KEY));
+  const [micName, setMicName] = useState('');
+  const [again, setAgain] = useState(false);
   const trimRef = useRef(trim);
   trimRef.current = trim;
 
@@ -96,7 +110,18 @@ export function FeelItApp({ onExit }: { onExit: () => void }): JSX.Element {
       await ctx.resume();
       // Geen ruisfilter en geen automatische versterking: die vervormen de
       // aanslagen. Echo-onderdrukking alleen als er geen koptelefoon is.
-      stream = await media.getUserMedia({ audio: { echoCancellation: speaker, noiseSuppression: false, autoGainControl: false } });
+      const audio = { echoCancellation: speaker, noiseSuppression: false, autoGainControl: false };
+      try {
+        stream = await media.getUserMedia({ audio: micId ? { ...audio, deviceId: { exact: micId } } : audio });
+      } catch (e) {
+        // De gekozen microfoon is er niet meer (headset los): neem de standaard.
+        if (!micId || (e as DOMException).name === 'NotAllowedError') throw e;
+        stream = await media.getUserMedia({ audio });
+      }
+      setMicName(stream.getAudioTracks()[0]?.label ?? '');
+      // Namen van apparaten geeft de browser pas na toestemming.
+      void media.enumerateDevices().then(setDevices).catch(() => undefined);
+      if (outId && sinkCtx(ctx).setSinkId) await sinkCtx(ctx).setSinkId!(outId).catch(() => undefined);
       const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
       const wasm = await fetch(`${base}wasm/tp_mmb_cr78.wasm`).then((r) => {
         if (!r.ok) throw new Error(`CR-78 niet gevonden (${r.status})`);
@@ -166,7 +191,7 @@ export function FeelItApp({ onExit }: { onExit: () => void }): JSX.Element {
     } finally {
       setBusy(false);
     }
-  }, [busy, speaker, volume]);
+  }, [busy, speaker, volume, micId, outId]);
 
   // Beeld bijwerken: lampje van de tel op het moment dat hij klinkt.
   useEffect(() => {
@@ -191,6 +216,31 @@ export function FeelItApp({ onExit }: { onExit: () => void }): JSX.Element {
   }, [on]);
 
   useEffect(() => stop, [stop]);
+  // Lijst van microfoons en uitgangen; bijwerken als er iets in- of uitgaat.
+  useEffect(() => {
+    const media = navigator.mediaDevices;
+    if (!media?.enumerateDevices) return undefined;
+    const list = (): void => { void media.enumerateDevices().then(setDevices).catch(() => undefined); };
+    list();
+    media.addEventListener?.('devicechange', list);
+    return () => media.removeEventListener?.('devicechange', list);
+  }, []);
+  // Andere microfoon of uitgang gekozen terwijl hij loopt: opnieuw starten.
+  useEffect(() => {
+    if (!again || on || busy) return;
+    setAgain(false);
+    void start();
+  }, [again, on, busy, start]);
+  const choose = (key: string, set: (id: string) => void) => (e: { target: { value: string } }): void => {
+    set(e.target.value);
+    try { window.localStorage.setItem(key, e.target.value); } catch { /* geen opslag */ }
+    if (run.current) { stop(); setAgain(true); }
+  };
+  // 'default' en 'communications' zijn dubbelingen van Chrome; daar is 'Standaard' voor.
+  const real = (d: MediaDeviceInfo): boolean => !!d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications';
+  const mics = devices.filter((d) => d.kind === 'audioinput' && real(d));
+  const outs = canSink ? devices.filter((d) => d.kind === 'audiooutput' && real(d)) : [];
+  const select = { width: '100%', marginTop: 6, padding: '12px 10px', fontSize: 16, background: '#2a2416', color: '#f3ead9', border: '1px solid #5c5340', borderRadius: 'var(--mb-radius-md)' } as const;
   useEffect(() => { if (run.current) run.current.out.gain.value = volume; try { window.localStorage.setItem(VOL_KEY, String(volume)); } catch { /* geen opslag */ } }, [volume]);
   useEffect(() => { try { window.localStorage.setItem(TRIM_KEY, String(trim)); } catch { /* geen opslag */ } }, [trim]);
 
@@ -243,6 +293,25 @@ export function FeelItApp({ onExit }: { onExit: () => void }): JSX.Element {
             <div style={{ height: '100%', width: `${Math.min(100, Math.sqrt(view.level) * 100)}%`, background: 'var(--mb-accent)' }} />
           </div>
         </div>
+        {mics.length > 1 && (
+          <label style={{ display: 'block' }}>
+            <span style={label}>luistert via</span>
+            <select value={mics.some((d) => d.deviceId === micId) ? micId : ''} onChange={choose(MIC_KEY, setMicId)} style={select}>
+              <option value="">Standaard{on && micName ? ` (${micName})` : ''}</option>
+              {mics.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Microfoon ${i + 1}`}</option>)}
+            </select>
+          </label>
+        )}
+        {outs.length > 1 && (
+          <label style={{ display: 'block' }}>
+            <span style={label}>drum klinkt uit</span>
+            <select value={outs.some((d) => d.deviceId === outId) ? outId : ''} onChange={choose(OUT_KEY, setOutId)} style={select}>
+              <option value="">Standaard</option>
+              {outs.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Uitgang ${i + 1}`}</option>)}
+            </select>
+          </label>
+        )}
+        {mics.length > 1 && <p style={{ margin: '-8px 0 0', fontSize: 13, color: '#b8a98a' }}>Kies de microfoon van de telefoon en leg die bij de gitaar; de koptelefoon blijft voor de drum. Staan er nog geen namen, druk dan eerst één keer op START.</p>}
         <label style={{ display: 'block' }}>
           <span style={label}>volume drum</span>
           <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(e) => setVolume(Number(e.target.value))} style={{ width: '100%', accentColor: 'var(--mb-accent)' }} />
