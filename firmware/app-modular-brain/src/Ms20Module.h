@@ -20,11 +20,13 @@
  *   feedback `y -> HPF2 -> LPF1 -> Σ`.  Same `α0`;
  *   `u = α0·(y1 − G·(1−G)·s2 + (1−G)·s3)`.
  *
- * `K = 0.01 … 2.0` is the resonance loop gain; the filter self-oscillates at
- * K = 2.0.  The MS-20 "scream" comes from the diode clipper in the resonance
- * path, modelled as `u = tanh(drive·u)` inside the resolved loop — the same
- * character decision as the Gowin FPGA voice (MS20_synth_voice/ms20_filter.v),
- * which also inspired the **2x oversampling**: each input sample is processed
+ * `K = 0.01 … 2.15` is the resonance loop gain; the filter self-oscillates
+ * above K = 2.0 (q ≈ 0.93 and up), as a sine on the cutoff.  The MS-20
+ * "scream" comes from the diode clipper in the resonance path, modelled as
+ * `u = tanh(u)` (slope 1) inside the resolved loop; `drive` is the input gain
+ * in front of the filter (fw 0.5.122; before, `tanh(drive·u)` multiplied the
+ * loop gain and made it oscillate a fifth flat).  The tanh idea comes from the
+ * Gowin FPGA voice (MS20_synth_voice/ms20_filter.v), which also inspired the **2x oversampling**: each input sample is processed
  * twice zero-order-hold at 2·fs (coefficients cooked at the internal rate)
  * and the two sub-outputs averaged, so the clipping harmonics fold back less.
  *
@@ -45,8 +47,8 @@
  * | controlId  | type    | range      | default | effect                        |
  * |------------|---------|------------|---------|-------------------------------|
  * | `cutoff`   | float   | 20…18000 Hz| 2000    | Base cutoff                   |
- * | `q`        | float   | 0…1        | 0.3     | Resonance (K=0.01…2, osc @ 1) |
- * | `drive`    | float   | 0.1…10     | 1       | tanh drive in resonance loop  |
+ * | `q`        | float   | 0…1        | 0.3     | Resonance (K=0.01…2.15, osc ≥ 0.93) |
+ * | `drive`    | float   | 0.1…10     | 1       | Input gain into the filter    |
  * | `cv_amt`   | float   | 0…7 oct    | 2       | Cutoff-CV depth in octaves    |
  * | `q_cv_amt` | float   | 0…1        | 0.5     | Q-CV depth (resonance units)  |
  * | `drive_cv_amt` | float | 0…1      | 0.5     | Drive-CV depth (×4…÷4 bij 1)  |

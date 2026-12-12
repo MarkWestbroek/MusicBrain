@@ -5,6 +5,8 @@
 > Ladder (§6). fw 0.5.107: rekentijd op de Teensy (§7). Correctie op §1: de
 > Ladder is alleen schoon tot Drive 1; met een zaag en Drive 4 aliast hij fors
 > (§5). De meting staat nu als test in `editor/src/modular-mb/sim/wasmAlias.test.ts`.
+> fw 0.5.122 (2026-12-12): de MS-20 zingt nu op de cutoff, ook zonder drive
+> (§8); het punt over de MS-20 in §3 en de conclusies is daarmee opgelost.
 
 Aanleiding: de kritiek van *Archit3ch_* op Circuit Studio
 (circuit.synthcity.org, r/synthdiy, oktober 2026). Zijn punten zijn een goede
@@ -108,8 +110,9 @@ Geen enkel filter loopt vast op een constante (gemiddelde overal 0,000).
 
 - ~~**Drive en Tube**: anti-aliasing op de clipper zelf (ADAA) … daarna deze
   meting als test vastleggen.~~ Gedaan, zie §5.
-- **MS-20**: zelf-oscillatie zonder drive en de toon bij hoge drive naast de
-  Circuit Studio-schakeling en een echte MS-20-opname leggen.
+- ~~**MS-20**: zelf-oscillatie zonder drive en de toon bij hoge drive naast de
+  Circuit Studio-schakeling en een echte MS-20-opname leggen.~~ Gedaan met een
+  Korg-35-kloon in ngspice, zie §8. Een echte MS-20-opname ontbreekt nog.
 - **Het decimatiefilter**: steiler maken (meer taps of een tweede trap) kost
   rekentijd op 22 kernen; eerst de vervormers aanpakken, dan opnieuw meten of
   dit nog uitmaakt.
@@ -229,6 +232,47 @@ geeft klokcycli per sample terug.
   ITCM (`.fastrun`) bleef het gelijk. Teruggedraaid.
 - Les: na elke DSP-wijziging die op de Teensy draait, `bench` of `getStatus`
   meten; in de browser was dezelfde code even snel.
+
+## 8. MS-20: zelf-oscillatie een kwint te laag (fw 0.5.122)
+
+**Oorzaak.** `korg35.h` rekende `u = tanh(drive·u0)` in de resonantielus. Dat
+vermenigvuldigt niet alleen de clipdrempel maar ook de lusversterking met de
+drive. Bij resonantie 1 was K precies 2,0, de grens: zonder drive klonk de
+tik uit. Met drive 10 zat de lus vijf keer boven de grens en werd het een
+relaxatie-oscillator: een blokgolf door het brede lusfilter (LP·HP, Q 0,5)
+op ongeveer 2/3 van de cutoff.
+
+**Geen rekenfout.** Nagerekend in Python (los script, niet in de repo): met een
+exacte Newton-oplossing van de niet-lineaire lus en 8× overbemonsteren zakt
+hij zelfs iets verder (647 Hz bij 1 kHz, firmwarevorm 684 Hz). Bij lage
+cutoffs is de verhouding precies 0,66.
+
+**Referentie.** CC-SPICE (Omnium) mat de Korg-35-kloon uit de galerij van
+Circuit Studio in ngspice 46. De clipper (antiparallelle 1N4148's) zit
+daar in de terugkoppelversterker en verlaagt de versterking naarmate de
+amplitude groeit, dus de oscillatie stelt zich in waar de lus precies 2 is:
+
+| | fc 250 | fc 1000 | fc 4000 |
+|---|---|---|---|
+| pot max (K 2,15) | 0,996 fc | 0,995 fc | 0,992 fc |
+| K 5 | 0,966 fc | 0,965 fc | 0,962 fc |
+| K 10,75 | 0,959 fc | 0,958 fc | 0,954 fc |
+
+**Aanpassing.** Drive is nu de ingangsversterking vóór het filter;
+`u = tanh(u0)` in de lus (helling 1); resonantie 1 is K = 2,15.
+
+| wasm, tikje als start | fc 250 | fc 1000 | fc 4000 |
+|---|---|---|---|
+| res 0,9 | klinkt uit | klinkt uit | klinkt uit |
+| res 1, drive 1 | 0,999 fc, rms 0,26 | 0,999 fc, rms 0,27 | 0,999 fc, rms 0,29 |
+| res 1, drive 10 | gelijk | gelijk | gelijk |
+
+Een zaag van 110 Hz (fc 1 kHz, res 0,5) klinkt bij drive 0,5 / 1 / 3 / 10
+even luid als voorheen (rms 0,14 / 0,27 / 0,61 / 0,88). Met drive boven 1 is
+de resonantie wel minder scherp: de drive telde vroeger mee in de lus. De
+auto-wah-test van de sampler (`wasmSamplerWah.test.ts`) staat daarom op res
+0,7 in plaats van 0,55. Rekentijd op de Teensy: niet gemeten (de Teensy is
+weg); het aantal tanh per sample is gelijk gebleven.
 
 ## Bronnen
 

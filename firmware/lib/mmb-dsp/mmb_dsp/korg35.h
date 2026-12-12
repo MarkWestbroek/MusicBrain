@@ -10,10 +10,22 @@
  *   `u = α0·(y1 + K·(1−G)²·s2 − (1−G)·s3)`, `α0 = 1/(1 − K·G + K·G²)`.
  * - **HP** (6 dB/oct, Korg35-typisch): `x → HPF1 → Σ → [×K] → y`,
  *   terugkoppeling `y → HPF2 → LPF1 → Σ`.
- * `K = 0,01 … 2,0` is de lusversterking; bij 2,0 oscilleert het filter. De
- * MS-20-"schreeuw" is de diodeclipper in de resonantielus: `u = tanh(drive·u)`
- * binnen de opgeloste lus. **2× oversampling** (zero-order hold, coëfficiënten
- * op de interne rate) laat de clipharmonischen minder terugvouwen.
+ * `K = 0,01 … 2,15` is de lusversterking; boven 2,0 oscilleert het filter
+ * (resonantie ≈ 0,93 en hoger), zoals de Korg-35-kloon in ngspice (pot op
+ * maximum = K 2,15). De MS-20-"schreeuw" is de diodeclipper in de
+ * resonantielus: `u = tanh(u)` binnen de opgeloste lus, met helling 1, zodat
+ * de clipper alleen begrenst en de lusversterking niet verandert. De
+ * oscillatie zet zich dan in waar de effectieve versterking precies 2 is: een
+ * sinus op de cutoff. **Drive** is de ingangsversterking vóór het filter, net
+ * als een harder ingangssignaal op het echte apparaat.
+ *
+ * Tot en met fw 0.5.121 stond de drive ín de tanh (`tanh(drive·u)`): dat
+ * vermenigvuldigde de lusversterking, zodat het filter zonder drive niet
+ * zong (K precies 2,0) en met veel drive een kwint te laag (684 Hz bij een
+ * cutoff van 1 kHz: een blokgolf-relaxatie door het brede lusfilter). Gewone
+ * signalen klinken met de nieuwe vorm even luid (doc/dsp-check-2026-10.md §8).
+ * **2× oversampling** (zero-order hold, coëfficiënten op de interne rate)
+ * laat de clipharmonischen minder terugvouwen.
  *
  * Dit is de kernel die vroeger in `Ms20Module.h` als `AudioStream` zat. Nu
  * zit dezelfde code in `Ms20Module` (Teensy), in de wasm-wrapper én per
@@ -41,10 +53,10 @@ public:
     void Reset() { s1_ = s2_ = s3_ = 0.0f; }
 
     void set_cutoff(float hz)   { fc_ = clampf(hz, 20.0f, 18000.0f); }
-    /** Resonantie 0 … 1 → K 0,01 … 2,0 (zelf-oscillatie bij 1,0). */
-    void set_resonance(float r) { k_ = 0.01f + clampf(r, 0.0f, 1.0f) * 1.99f; }
+    /** Resonantie 0 … 1 → K 0,01 … 2,15 (zelf-oscillatie vanaf ≈ 0,93). */
+    void set_resonance(float r) { k_ = 0.01f + clampf(r, 0.0f, 1.0f) * kKSpan; }
     /** Extra resonantie in dezelfde eenheid (CV), mag negatief zijn. */
-    void set_resonance_cv(float r) { kCv_ = 1.99f * clampf(r, -1.0f, 1.0f); }
+    void set_resonance_cv(float r) { kCv_ = kKSpan * clampf(r, -1.0f, 1.0f); }
     void set_drive(float d)     { drive_ = clampf(d, 0.1f, 10.0f); }
     /** Drive-CV ±1 → ×4 … ÷4. */
     void set_drive_cv(float v)  { driveCv_ = clampf(v, -1.0f, 1.0f); }
@@ -56,7 +68,7 @@ public:
     inline void Prepare() {
         const float fcMod = clampf(fc_ * std::exp2(fcOct_), 20.0f, 18000.0f);
         fcSm_ += 0.35f * (fcMod - fcSm_);
-        kSm_  += 0.35f * (clampf(k_ + kCv_, 0.01f, 2.0f) - kSm_);
+        kSm_  += 0.35f * (clampf(k_ + kCv_, 0.01f, 0.01f + kKSpan) - kSm_);
         driveSm_ += 0.35f * (clampf(drive_ * std::exp2(2.0f * driveCv_), 0.1f, 10.0f) - driveSm_);
         const float g = std::tan(3.14159265f * fcSm_ / (sr_ * kOversample));
         G_  = g / (1.0f + g);
@@ -67,19 +79,20 @@ public:
     }
 
     inline float Tick(float x) {
+        x *= driveSm_;                               // drive = ingangsversterking
         float acc = 0.0f;
         for (int os = 0; os < kOversample; ++os) {   // zero-order hold
             float y;
             if (!hp_) {
                 const float y1 = lp(s1_, x, G_);
                 const float u0 = alpha0_ * (y1 + K_ * mG_ * mG_ * s2_ - mG_ * s3_);
-                const float u  = std::tanh(driveSm_ * u0);
+                const float u  = std::tanh(u0);
                 y = K_ * lp(s2_, u, G_);
                 (void)lp(s3_, y, G_);
             } else {
                 const float y1 = x - lp(s1_, x, G_);
                 const float u0 = alpha0_ * (y1 - G_ * mG_ * s2_ + mG_ * s3_);
-                const float u  = std::tanh(driveSm_ * u0);
+                const float u  = std::tanh(u0);
                 y = K_ * u;
                 const float yhp2 = y - lp(s2_, y, G_);
                 (void)lp(s3_, yhp2, G_);
@@ -91,6 +104,8 @@ public:
     }
 
 private:
+    /** K-bereik boven 0,01: maximum 2,15, zoals de pot van de Korg-35-kloon. */
+    static constexpr float kKSpan = 2.14f;
     static float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
     /** One-pole TPT lowpass-stap op toestand `s` (v-vorm). */
     static inline float lp(float& s, float x, float G) {

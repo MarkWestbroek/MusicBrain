@@ -17,6 +17,26 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-12 — fw 0.5.122: MS-20 zingt op de cutoff, ook zonder drive
+<!-- EN: fw 0.5.122: MS-20 self-oscillates on the cutoff, also without drive -->
+- Tot nu toe oscilleerde de MS-20 (en het MS-20-filter in de sampler en de
+  tape-strip) alleen met veel drive, en dan een kwint te laag: 684 Hz bij
+  een cutoff van 1 kHz. Oorzaak: de drive stond in de tanh van de
+  resonantielus (`tanh(drive·u)`) en vermenigvuldigde zo de lusversterking;
+  bij resonantie 1 zat die precies op de grens (K = 2,0).
+- CC-SPICE heeft een Korg-35-kloon in ngspice gemeten: die zingt als sinus
+  op 0,99 × de cutoff, ook bij vijf keer te veel lusversterking (0,96 ×).
+- Nu: drive is de ingangsversterking vóór het filter, de clipper in de lus
+  heeft helling 1, en resonantie 1 is K = 2,15 (de pot van de kloon).
+  Gemeten in wasm: vanaf resonantie ≈ 0,93 zingt hij, bij 1 op 0,999 × de
+  cutoff (rms 0,27, ngspice ≈ 0,29), bij elke drive. Gewone signalen klinken
+  bij elke drive even luid als voorheen.
+- Gevolg voor bestaande patches: met drive boven 1 is de resonantie minder
+  scherp dan voorheen (de drive telde mee); draai Res iets op. Patches met
+  Res boven 0,93 gaan nu zingen.
+- `mmb_dsp/korg35.h`; `tp_mmb_ms20`, `tp_mmb_sampler` en `tp_mmb_tapestrip`
+  herbouwd. Zie [dsp-check-2026-10.md](dsp-check-2026-10.md) §8.
+
 ### 2026-12-12 — wasm-ABI: SPI- en I2C-frames per blok (geen nieuwe firmware)
 <!-- EN: wasm ABI: outgoing SPI and I2C frames per block (no new firmware) -->
 - Besluit van Mark (via Omnium): een wasm-module die kaarten op de

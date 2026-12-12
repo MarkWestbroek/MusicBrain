@@ -111,8 +111,10 @@ async function play(wah: boolean, sens: number): Promise<Run> {
     gain: 1, pan: 0, loopMode: 2, loopStart: 0, loopEnd: frames - 1,
     decay: 0, release: 0.2, velTrack: 0, attack: 0,
   }] });
+  // q 0,7: sinds fw 0.5.122 telt de MS-20-drive niet meer in de lusversterking
+  // (korg35.h); q 0,55 met drive 1,5 was effectief een stuk scherper.
   for (const [id, v] of Object.entries({
-    filter: 2, cutoff: 300, q: 0.55, fmode: 0, drive: 1.5,
+    filter: 2, cutoff: 300, q: 0.7, fmode: 0, drive: 1.5,
     cv_amt: 4, env_rel: 150, level: 0.8, env_sens: sens,
   })) p.port.send({ t: 'ctl', id, v });
   p.port.send({ t: 'in', id: 'voct_1', v: 0 });
