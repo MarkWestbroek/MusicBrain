@@ -20,6 +20,24 @@ export interface WasmZone {
    *  `attack`-control van de module. */
   attack?: number;
 }
+/**
+ * Eén uitgaande bustransactie van een module die kaarten aanstuurt
+ * (`MMB_BUS`, tools/mmb-wasm/mmb_abi.h "Bus-frames"). Het chipmodel dat de
+ * bytes uitlegt, leeft in Omnium; hier gaan ze alleen door.
+ */
+export interface WasmBusFrame {
+  /** Native sample waarop het render-blok begon (ticks van de module-rate). */
+  at: number;
+  kind: 'spi' | 'i2c' | 'strobe';
+  /** SPI: 0 = SPI0 van de busboard; I2C: 0 = Wire. */
+  bus: number;
+  /** SPI: CS-lijn 1..8 (slot 1..6, hub 1..2), of 0x80|pin; I2C: 7-bits
+   *  adres; strobe: 0 = LDAC, 1 = CONVST, 2 = ADC_RESET. */
+  sel: number;
+  /** SPI: modus 0..3; I2C: 1 = repeated start (er volgt een read). */
+  mode: number;
+  bytes: Uint8Array;
+}
 import type { ModuleInstance, ModuleType, ControlValue } from '../../types';
 import { AudioModule } from '../AudioModule';
 import { registry } from '../Registry';
@@ -107,6 +125,14 @@ export class WasmModule extends AudioModule {
   private static readonly wasm = new Map<string, Promise<{ bytes: Uint8Array; mod: WebAssembly.Module | null }>>();
   private static readonly instances = new Set<WasmModule>();
   static lastError: string | null = null;
+
+  /** Luisteraars naar de bus-frames van álle wasm-modules (bv. een
+   *  chipmodel of een logger). Geeft een afmelder terug. */
+  private static readonly busTaps = new Set<(moduleId: string, frames: WasmBusFrame[], dropped: number) => void>();
+  static tapBus(fn: (moduleId: string, frames: WasmBusFrame[], dropped: number) => void): () => void {
+    WasmModule.busTaps.add(fn);
+    return () => { WasmModule.busTaps.delete(fn); };
+  }
 
   /** Blobs (samples) per typeId en slot — gedeeld door alle instanties van
    *  dat type, zoals de PSRAM-bank op de Teensy. */
@@ -253,6 +279,9 @@ export class WasmModule extends AudioModule {
   nativeRate = 0;
   /** Meldingen uit de wasm (`mmb_telemetry()`, bv. de stap van de sequencer). */
   onTelemetry: ((v: number) => void) | null = null;
+  /** Bus-frames van deze module (alleen modules met `MMB_BUS`), per
+   *  render-quantum gebundeld; `dropped` telt sinds de start. */
+  onBus: ((frames: WasmBusFrame[], dropped: number) => void) | null = null;
   /** Herstel na een crash: hoe vaak de node al vervangen is (zie restart()). */
   private restarts = 0;
   private static readonly kMaxRestarts = 3;
@@ -321,6 +350,13 @@ export class WasmModule extends AudioModule {
     node.port.onmessage = (e: MessageEvent) => {
       const m = e.data;
       if (m?.t === 'tele') { this.onTelemetry?.(Number(m.v)); return; }
+      if (m?.t === 'bus') {
+        const frames = m.frames as WasmBusFrame[];
+        const dropped = Number(m.dropped) || 0;
+        this.onBus?.(frames, dropped);
+        for (const fn of WasmModule.busTaps) fn(this.id, frames, dropped);
+        return;
+      }
       if (m?.t === 'ready') {
         this.nativeRate = Number(m.rate);
         if (m.unknownInputs?.length || m.unknownOutputs?.length) {

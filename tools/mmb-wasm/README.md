@@ -249,6 +249,47 @@ kan een wrapper aangeven dat hij elke rate aankan:
 - Eerste flex-module: LADDER. Test: `editor/src/modular-mb/sim/wasmRate.test.ts`
   (zelfde doorlaat op 44,1 en 96 kHz).
 
+## Bus-frames: SPI en I2C per blok (2026-12-12)
+
+Besluit van Mark (via Omnium, simulatieplan §5.1 en §8 vraag 5): een module
+die kaarten op de busboard aanstuurt, levert per render-blok de uitgaande
+SPI- en I2C-transacties. Het chipmodel dat de bytes uitlegt (AD5754,
+74HCT595, MCP23017, …) leeft in Omnium, niet hier.
+
+- `#define MMB_BUS 1` vóór `#include "mmb_abi.h"`, en `"$HERE/hal"` plus
+  `firmware/lib/mb-bus-cards/src` in de include-lijst van `build.sh`. De
+  kaartdrivers (`MbDac8.h`, `MbGate8.h`, `MbEnc4.h`, …) compileren dan
+  **ongewijzigd**: `hal/Arduino.h`, `hal/SPI.h` en `hal/Wire.h` zijn de
+  host-HAL. Een CS-lijn van de busboard die laag gaat opent een SPI-frame,
+  hoog sluit hem; `Wire.beginTransmission`…`endTransmission` is een
+  I2C-frame; LDAC en CONVST naar laag en ADC_RESET naar hoog zijn
+  strobe-frames.
+- Formaat (versie 1): een bytestroom met per frame 6 bytes kop — `kind`
+  (0 SPI, 1 I2C, 2 strobe), `bus`, `sel` (CS-lijn 1..8, I2C-adres of
+  strobelijn), `mode` (SPI-modus, of 1 = repeated start bij I2C), `len`
+  (uint16 LE) — dan de bytes. Exports: `mmb_bus_version`, `mmb_bus_ptr`,
+  `mmb_bus_bytes`, `mmb_bus_frames`, `mmb_bus_dropped`. Details in
+  `mmb_abi.h`.
+- Per blok: na een `mmb_render` staat alles wat sinds de vorige render
+  geschreven is, ook wat `mmb_setup()` (de `begin()`-frames van de kaarten)
+  of een control tussen twee blokken schreef. Buffer 4 KB per blok
+  (`MMB_BUS_CAPACITY`); wat niet past telt `mmb_bus_dropped`.
+- Alleen uitgaand: MISO, `Wire.read()` en `digitalReadFast()` geven 0.
+  Geen tijdstempel binnen het blok; de worklet geeft per frame wel `at`
+  mee, de native sample waarop het blok begon.
+- Worklet: bericht `{t:'bus', frames, dropped}`, één per render-quantum en
+  alleen als er frames waren. `WasmModule.onBus` per instantie en
+  `WasmModule.tapBus(fn)` voor alle modules (type `WasmBusFrame`).
+- Modules zonder `MMB_BUS` veranderen niet: geen exports, geen buffer.
+- Testmodule `tp_mmb_busprobe` (`busprobe_wasm.cc`, bouwen met
+  `build.sh busprobe`, binary in `test-bin/`, niet in de catalogus): DAC8
+  op slot 1, GATE8 op slot 2, ENC4 op 0x20. Test:
+  `editor/src/modular-mb/sim/wasmBus.test.ts`, met de bytes uit de
+  datasheets.
+- Nog niet aangesloten: `offline-host.mjs` en de native gastheer van de
+  plugin (`AbiPlugin`) lezen de lijst niet; er is nog geen catalogusmodule
+  met `MMB_BUS`.
+
 ## Afwijkingen van de Teensy
 
 - PolyGroups spelen polyfoon: de engine bouwt alle leden, vouwt de kabels uit zoals

@@ -30,6 +30,13 @@
 // mmb_native_rate() geeft daarna dezelfde waarde. De browser roept het niet
 // aan: de simulator rekent op de rate van de Teensy. Plan:
 // doc/plans/plugin-patches.md §9.
+//
+// Bus-frames (sinds 2026-12-12, besluit Mark): een module die kaarten op de
+// SPI-bus of I2C aanstuurt, zet `#define MMB_BUS 1` vóór de include. De
+// kaartdrivers (firmware/lib/mb-bus-cards) draaien dan ongewijzigd tegen de
+// host-HAL in tools/mmb-wasm/hal/ (Arduino.h, SPI.h, Wire.h), en die schrijft
+// elke transactie als frame in een lijst die per mmb_render begint. Zie
+// "Bus-frames" onderaan voor het formaat; het chipmodel zelf leeft in Omnium.
 #pragma once
 #include <cerrno>
 #include <cstddef>
@@ -179,10 +186,119 @@ MMB_EXPORT(mmb_set_rate)       float mmb_set_rate(float rate) {
 #endif
     return mmb_rate();
 }
+#ifdef MMB_BUS
+// ── Bus-frames ────────────────────────────────────────────────────────
+// Uitgaande SPI- en I2C-transacties van één render-blok, in volgorde, als
+// één bytestroom. Per frame een kop van 6 bytes, dan `len` databytes:
+//
+//   0  kind   MMB_BUS_SPI (0), MMB_BUS_I2C (1) of MMB_BUS_STROBE (2)
+//   1  bus    SPI: 0 = SPI0 (de busboard-bus); I2C: 0 = Wire
+//   2  sel    SPI: CS-lijn 1..8 (slot 1..6, hub 1..2 = 7..8), of 0x80|pin
+//             voor een pin die geen bus-CS is; I2C: 7-bits adres;
+//             STROBE: MMB_STROBE_LDAC/_CONVST/_ADC_RESET
+//   3  mode   SPI: modus 0..3; I2C: 0 = stop, 1 = repeated start (de
+//             transactie loopt door in een read); STROBE: 0
+//   4  len    uint16 little-endian, aantal databytes
+//   6  data   SPI: de MOSI-bytes; I2C: de geschreven bytes; STROBE: geen
+//
+// Een strobe is de buslijn die naar zijn actieve niveau gaat (LDAC en
+// CONVST laag, ADC_RESET hoog): zonder die gebeurtenis weet een chipmodel
+// niet wanneer een AD5754 zijn input-registers naar de uitgang zet.
+// Ingaande data (MISO, Wire.read) is in deze versie altijd 0: de lijst is
+// uitgaand. Past een blok niet in de buffer, dan vallen de laatste frames
+// weg en telt mmb_bus_dropped() ze.
+//
+// Welk blok: de lijst na een mmb_render bevat alles wat sinds de vorige
+// mmb_render geschreven is — ook wat mmb_setup() (de begin()-frames van een
+// kaart) of een control-wijziging tussen twee blokken schreef. Wat de host na
+// de vorige render al kon lezen, schuift bij de volgende render weg.
+//
+// Exports: mmb_bus_version() (formaat, nu 1), mmb_bus_ptr() (begin van de
+// stroom), mmb_bus_bytes() (lengte), mmb_bus_frames() (aantal frames),
+// mmb_bus_dropped() (sinds de start weggevallen). De stroom geldt tot de
+// volgende mmb_render.
+enum MmbBusKind { MMB_BUS_SPI = 0, MMB_BUS_I2C = 1, MMB_BUS_STROBE = 2 };
+enum MmbStrobe  { MMB_STROBE_LDAC = 0, MMB_STROBE_CONVST = 1, MMB_STROBE_ADC_RESET = 2 };
+#ifndef MMB_BUS_CAPACITY
+#define MMB_BUS_CAPACITY 4096
+#endif
+static uint8_t  g_mmb_bus[MMB_BUS_CAPACITY];
+static uint32_t g_mmb_bus_len = 0, g_mmb_bus_frames = 0, g_mmb_bus_dropped = 0;
+static uint32_t g_mmb_bus_seen = 0, g_mmb_bus_seen_frames = 0;  ///< stand na de vorige render
+static int32_t  g_mmb_bus_open = -1;   ///< kop van het frame dat nog loopt, of -1
+
+/** Nieuw frame beginnen; daarna mmb_bus_byte() en mmb_bus_end(). */
+static inline void mmb_bus_begin(int kind, int bus, int sel, int mode) {
+    if (g_mmb_bus_open >= 0) return;                       // al open: doorgaan
+    if (g_mmb_bus_len + 6 > MMB_BUS_CAPACITY) { g_mmb_bus_open = -2; return; }
+    uint8_t* h = g_mmb_bus + g_mmb_bus_len;
+    h[0] = static_cast<uint8_t>(kind); h[1] = static_cast<uint8_t>(bus);
+    h[2] = static_cast<uint8_t>(sel);  h[3] = static_cast<uint8_t>(mode);
+    h[4] = h[5] = 0;
+    g_mmb_bus_open = static_cast<int32_t>(g_mmb_bus_len);
+    g_mmb_bus_len += 6;
+}
+static inline void mmb_bus_byte(uint8_t b) {
+    if (g_mmb_bus_open == -2) return;                      // frame paste niet
+    if (g_mmb_bus_open < 0) return;
+    if (g_mmb_bus_len + 1 > MMB_BUS_CAPACITY) {            // halverwege vol: frame terugdraaien
+        g_mmb_bus_len = static_cast<uint32_t>(g_mmb_bus_open);
+        g_mmb_bus_open = -2;
+        return;
+    }
+    g_mmb_bus[g_mmb_bus_len++] = b;
+}
+static inline void mmb_bus_end() {
+    if (g_mmb_bus_open == -2) { ++g_mmb_bus_dropped; g_mmb_bus_open = -1; return; }
+    if (g_mmb_bus_open < 0) return;
+    uint8_t* h = g_mmb_bus + g_mmb_bus_open;
+    const uint32_t n = g_mmb_bus_len - static_cast<uint32_t>(g_mmb_bus_open) - 6;
+    h[4] = static_cast<uint8_t>(n & 0xFF); h[5] = static_cast<uint8_t>(n >> 8);
+    ++g_mmb_bus_frames;
+    g_mmb_bus_open = -1;
+}
+/** Een strobe is een frame zonder data. */
+static inline void mmb_bus_strobe(int line) {
+    mmb_bus_begin(MMB_BUS_STROBE, 0, line, 0);
+    mmb_bus_end();
+}
+/** Begin van een render: wat de host al zag weg, de rest naar voren. */
+static inline void mmb_bus_advance() {
+    if (g_mmb_bus_open != -1) {                            // half frame over de blokgrens: weg
+        ++g_mmb_bus_dropped;
+        if (g_mmb_bus_open >= 0) g_mmb_bus_len = static_cast<uint32_t>(g_mmb_bus_open);
+        g_mmb_bus_open = -1;
+    }
+    const uint32_t keep = g_mmb_bus_len - g_mmb_bus_seen;
+    if (keep) std::memmove(g_mmb_bus, g_mmb_bus + g_mmb_bus_seen, keep);
+    g_mmb_bus_len = keep;
+    g_mmb_bus_frames -= g_mmb_bus_seen_frames;
+    g_mmb_bus_seen = g_mmb_bus_seen_frames = 0;
+}
+/** Einde van een render: dit is wat de host nu te zien krijgt. */
+static inline void mmb_bus_publish() {
+    g_mmb_bus_seen = g_mmb_bus_len;
+    g_mmb_bus_seen_frames = g_mmb_bus_frames;
+}
+MMB_EXPORT(mmb_bus_version)    int mmb_bus_version()            { return 1; }
+MMB_EXPORT(mmb_bus_ptr)        const uint8_t* mmb_bus_ptr()     { return g_mmb_bus; }
+// Alleen wat de laatste render publiceerde; wat daarna geschreven is (een
+// control tussen twee blokken) komt in de lijst van de volgende render.
+MMB_EXPORT(mmb_bus_bytes)      int mmb_bus_bytes()              { return static_cast<int>(g_mmb_bus_seen); }
+MMB_EXPORT(mmb_bus_frames)     int mmb_bus_frames()             { return static_cast<int>(g_mmb_bus_seen_frames); }
+MMB_EXPORT(mmb_bus_dropped)    int mmb_bus_dropped()            { return static_cast<int>(g_mmb_bus_dropped); }
+#endif
+
 MMB_EXPORT(mmb_render)         void mmb_render(int frames) {
     if (frames > MMB_MAX_BLOCK) frames = MMB_MAX_BLOCK;
     if (frames < 1) return;
+#ifdef MMB_BUS
+    mmb_bus_advance();
+#endif
     mmb_process(frames);
+#ifdef MMB_BUS
+    mmb_bus_publish();
+#endif
     // NaN-vangnet zoals in de firmware-wrappers.
     for (int o = 0; o < MMB_NUM_OUTPUTS; ++o) {
         float* b = MMB_OUTPUTS[o].buf;

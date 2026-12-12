@@ -17,6 +17,27 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-12 — wasm-ABI: SPI- en I2C-frames per blok (geen nieuwe firmware)
+<!-- EN: wasm ABI: outgoing SPI and I2C frames per block (no new firmware) -->
+- Besluit van Mark (via Omnium): een wasm-module die kaarten op de
+  busboard aanstuurt, levert per render-blok een lijst uitgaande frames —
+  bus, chip-select of I2C-adres, bytes — plus de LDAC/CONVST/ADC_RESET-
+  strobes. Het chipmodel blijft in de onderdeelbibliotheek van Omnium.
+- De kaartdrivers uit `firmware/lib/mb-bus-cards` draaien daarvoor
+  ongewijzigd in wasm, tegen een host-HAL (`tools/mmb-wasm/hal/`: Arduino.h,
+  SPI.h, Wire.h) die elke transactie vastlegt. Aanzetten met
+  `#define MMB_BUS 1`; modules zonder die vlag veranderen niet.
+- De worklet stuurt de frames als `{t:'bus'}` naar de hoofdthread
+  (`WasmModule.onBus`, `WasmModule.tapBus`).
+- Ongewijzigd, zoals besloten: de klok per module (`mmb_native_rate`,
+  `mmb_block`), de pin (git-commit van het wasm-bestand), trigger = gate,
+  `mmb_midi` zonder tijdstempel.
+- Testmodule `tp_mmb_busprobe` (niet in de catalogus) met DAC8, GATE8 en
+  ENC4; `wasmBus.test.ts` controleert de bytes tegen de datasheets van
+  AD5754, 74HCT595 en MCP23017. Zie [tools/mmb-wasm/README.md](../tools/mmb-wasm/README.md).
+- Nog open: alleen uitgaand (MISO en I2C-reads geven 0); `offline-host.mjs`
+  en de plugin-gastheer lezen de lijst nog niet.
+
 ### 2026-11-01 — fw 0.5.121: ritmebox met externe klok mist geen stap meer op de eerste tel
 <!-- EN: fw 0.5.121: rhythm box on external clock no longer rushes the first beat's steps -->
 - Met een externe klok (Ext Clock, een puls per tel) speelde de ritmebox

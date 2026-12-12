@@ -235,4 +235,11 @@ sel dx7 && build dx7 tp_mmb_dx7 "$MSFA" -- \
   "$MSFA"/msfa/fm_core.cc "$MSFA"/msfa/fm_op_kernel.cc "$MSFA"/msfa/freqlut.cc \
   "$MSFA"/msfa/lfo.cc "$MSFA"/msfa/patch.cc "$MSFA"/msfa/pitchenv.cc "$MSFA"/msfa/sin.cc
 
+# Testmodule voor de bus-frames (mmb_abi.h, "Bus-frames"): niet in de
+# catalogus, dus naar test-bin/ in plaats van editor/public/wasm. "$HERE/hal"
+# (de host-HAL: Arduino.h, SPI.h, Wire.h) staat alleen op het include-pad van
+# modules die kaarten aansturen.
+mkdir -p "$HERE/test-bin"
+sel busprobe && OUTDIR="$HERE/test-bin" build busprobe tp_mmb_busprobe "$HERE/hal" "$ROOT/firmware/lib/mb-bus-cards/src" --
+
 [ -z "$FAILED" ] && echo "klaar." || { echo "mislukt:$FAILED"; exit 1; }

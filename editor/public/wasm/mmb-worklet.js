@@ -19,6 +19,14 @@
 //            {t:'midi', s, d1, d2}  MIDI-bericht naar mmb_midi() (MIDI-In)
 // Terug:     {t:'tele', v}  bij verandering van mmb_telemetry() (de stap van
 //                              de sequencer, voor de lampjes op het paneel)
+//            {t:'bus', frames, dropped}  bus-frames van een module met
+//                              MMB_BUS (mmb_abi.h, "Bus-frames"): per
+//                              process() één bericht, alleen als er frames
+//                              waren. Elk frame {at, kind, bus, sel, mode,
+//                              bytes}: `at` = native sample waarop het blok
+//                              begon (ticks van mmb_native_rate), kind
+//                              'spi' | 'i2c' | 'strobe', bytes een Uint8Array.
+//                              `dropped` = mmb_bus_dropped() (sinds de start).
 //            {t:'crashed', message, fatal}  zie "Herstel" hieronder
 //            {t:'park'}     node gaat de parkeerpool in: niets meer renderen
 //            {t:'reset'}    node komt uit de pool: wasm-geheugen terug naar de
@@ -66,6 +74,27 @@ function cubic(ring, i0, f) {
   const a = ring[(i0 - 1) & MASK], b = ring[i0 & MASK];
   const c = ring[(i0 + 1) & MASK], d = ring[(i0 + 2) & MASK];
   return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
+}
+
+const BUS_KINDS = ['spi', 'i2c', 'strobe'];
+
+/**
+ * Bus-frames uit de bytestroom van mmb_abi.h lezen (kop van 6 bytes: kind,
+ * bus, sel, mode, len als uint16 LE; dan de data) en aan `out` toevoegen.
+ * De bytes worden gekopieerd: het wasm-geheugen is bij het volgende blok al
+ * overschreven.
+ */
+function readBusFrames(mem, ptr, n, at, out) {
+  const b = new Uint8Array(mem, ptr, n);
+  for (let i = 0; i + 6 <= n;) {
+    const len = b[i + 4] | (b[i + 5] << 8);
+    if (i + 6 + len > n) break;
+    out.push({
+      at, kind: BUS_KINDS[b[i]] || String(b[i]), bus: b[i + 1], sel: b[i + 2], mode: b[i + 3],
+      bytes: b.slice(i + 6, i + 6 + len),
+    });
+    i += 6 + len;
+  }
 }
 
 class MmbProcessor extends AudioWorkletProcessor {
@@ -226,6 +255,7 @@ class MmbProcessor extends AudioWorkletProcessor {
     this.outPos = 0;
     this.primeLeft = this.primeQuanta;
     this.lastTele = undefined;
+    this.busOut = [];
   }
 
   /** Uit de parkeerpool: geheugen terug naar het beginbeeld, DSP opnieuw
@@ -319,6 +349,10 @@ class MmbProcessor extends AudioWorkletProcessor {
     // nieuwe klank); dan is `mem` een losgekoppelde ArrayBuffer en gooit
     // `new Float32Array(mem, …)` "detached ArrayBuffer". Dus opnieuw pakken.
     const memOut = ex.memory.buffer;
+    if (ex.mmb_bus_bytes) {
+      const nb = ex.mmb_bus_bytes();
+      if (nb > 0) readBusFrames(memOut, ex.mmb_bus_ptr(), nb, base, this.busOut || (this.busOut = []));
+    }
     for (const o of this.outs) {
       if (!o.w) continue;
       const buf = new Float32Array(memOut, o.w.ptr, block);
@@ -373,6 +407,10 @@ class MmbProcessor extends AudioWorkletProcessor {
     if (this.ex.mmb_telemetry) {
       const v = this.ex.mmb_telemetry();
       if (v !== this.lastTele) { this.lastTele = v; this.port.postMessage({ t: 'tele', v }); }
+    }
+    if (this.busOut && this.busOut.length) {
+      this.port.postMessage({ t: 'bus', frames: this.busOut, dropped: this.ex.mmb_bus_dropped() });
+      this.busOut = [];
     }
     return this.alive;
   }
