@@ -17,6 +17,30 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-24 — fw 0.5.124: OUT, één kabel in L klinkt in het midden
+<!-- EN: OUT: L is normalled to R, a single cable into L plays on both sides -->
+Besluit van Mark (2026-12-24), laatste punt van FW-MOD-1. Nog niet geflasht.
+- **L is doorverbonden naar R.** Zit er alleen een kabel in L, dan gaat dat
+  signaal naar beide kanalen. Met een kabel in R is L weer alleen links.
+  Alleen R blijft alleen rechts. Per OUT-module bekeken.
+- Firmware: `AudioModule::inputNormal()` (OUT geeft `l → r`), toegepast in
+  `AudioGraph::build`; meerdere bronnen op L gaan samen mee. Simulator:
+  een extra weg van L naar het rechterkanaal in `sim/AudioEngine.ts`
+  (`outNormalled`).
+- **Bestaande patches:** een patch met alleen L gepatcht klonk links en
+  klinkt nu in het midden. In de catalogus komt dat niet voor: alle 128
+  OUT-modules in de 127 voorbeeldpatches hebben L én R. Eigen patches en
+  de pool zijn niet geteld. Er is bewust geen contract-melding voor: die
+  zou bij elke patch met een kabel in L verschijnen.
+- Plugins: dezelfde regel in `tools/plugin/src/PatchEngine.h` (MMB Patch
+  en de patch-plugins). Gemeten met MmbPluginCheck op de Test-patch:
+  alleen L → links en rechts gelijk (rms 0,295 / 0,295); alleen R → alleen
+  rechts (0 / 0,295); L en R → als voorheen.
+- Getest verder: de regel (`sim/outNormal.test.ts`), alle editortests, de
+  firmware bouwt. Niet gemeten: het geluid in de browser en op de Teensy.
+- **Open:** de offline-render (`tools/mmb-wasm/offline-host.mjs`) doet het
+  nog op de oude manier.
+
 ### 2026-12-24 — fw 0.5.123: Compressor-CV telt op, ingangen op Plaits en Peaks, tempo vanaf 20
 <!-- EN: Comp CV inputs add to the knob; Level CV on Plaits and Accent CV on Peaks; tempo from 20 bpm everywhere -->
 Restpunten van FW-MOD-1 en ED-PNL-1. Nog niet geflasht (de Teensy is weg).

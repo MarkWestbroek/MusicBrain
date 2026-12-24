@@ -1030,7 +1030,7 @@ function mmbOut() {
       inPort ('l',  'L',  'audio', w*0.30, 92),
       inPort ('r',  'R',  'audio', w*0.70, 92),
     ],
-    notes: 'Stuurt aangesloten audio naar de master out. L gaat naar links, R naar rechts: een mono-bron op alleen L klinkt alleen links. Wil je hem in het midden, steek dan een kabel in L én in R.',
+    notes: 'Stuurt aangesloten audio naar de master out. L gaat naar links, R naar rechts. L is doorverbonden naar R: met alleen een kabel in L klinkt een mono-bron in het midden (sinds fw 0.5.124). Alleen R blijft alleen rechts.',
   });
 }
 

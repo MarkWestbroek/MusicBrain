@@ -16,6 +16,11 @@
  * | input     | `l`    | `masterAmpL`, channel 0    |
  * | input     | `r`    | `masterAmpR`, channel 0    |
  *
+ * `l` is doorverbonden naar `r` (fw 0.5.124): zit er alleen een kabel in `l`,
+ * dan gaat dat signaal naar beide kanalen en klinkt een mono-bron in het
+ * midden. Met een kabel in `r` is `l` alleen links. Alleen `r` blijft
+ * alleen rechts. Per OUT-module bekeken; de AudioGraph legt de extra kabel.
+ *
  * Controls:
  * | controlId | type  | effect                             |
  * |-----------|-------|------------------------------------|
@@ -97,6 +102,8 @@ public:
         if (portId == "r") return { &masterAmpR(), 0, true };
         return {};
     }
+
+    InputNormal inputNormal() const override { return { "l", "r" }; }
 
     void setControl(std::string_view controlId,
                     mb::runtime::ControlValue value) override {

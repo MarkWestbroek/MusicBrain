@@ -108,6 +108,15 @@ public:
      * @return Valid `AudioPort` when the id is recognised; invalid otherwise.
      */
     virtual AudioPort inputPort(std::string_view portId) const = 0;
+
+    /**
+     * @brief Doorverbonden ingang (normalling), zoals een mono-jack op een mixer.
+     * @return `{van, naar}`: heeft ingang `van` kabels en ingang `naar` geen,
+     *         dan krijgt `naar` dezelfde bronnen. `{nullptr, nullptr}` = geen.
+     *         De AudioGraph past dit toe bij het bedraden (OUT: l → r).
+     */
+    struct InputNormal { const char* from = nullptr; const char* to = nullptr; };
+    virtual InputNormal inputNormal() const { return {}; }
 };
 
 }  // namespace mmb_link

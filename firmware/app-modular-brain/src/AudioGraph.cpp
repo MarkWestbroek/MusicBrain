@@ -45,6 +45,18 @@ void AudioGraph::build(
     // meer dan één bron op een ingang zit (fan-in, zie de kop van AudioGraph.h).
     std::vector<FanIn> groups;
 
+    // Doorverbonden ingangen (AudioModule::inputNormal, OUT: l → r): per
+    // module de bronnen op `van` en of `naar` zelf een kabel heeft.
+    struct Normal { AudioModule* mod; std::vector<AudioPort> fromSrcs; bool toCabled; };
+    std::vector<Normal> normals;
+    auto addSource = [&groups](const AudioPort& dp, const AudioPort& sp) {
+        FanIn* g = nullptr;
+        for (auto& fi : groups)
+            if (fi.dst.stream == dp.stream && fi.dst.channel == dp.channel) { g = &fi; break; }
+        if (!g) { groups.push_back(FanIn{ dp, {} }); g = &groups.back(); }
+        g->srcs.push_back(sp);
+    };
+
     for (JsonObjectConst c : conns) {
         const char* fromModId  = c["from"]["moduleId"] | "";
         const char* fromPortId = c["from"]["portId"]   | "";
@@ -97,11 +109,24 @@ void AudioGraph::build(
                          std::string{toIt->second->typeId()}.c_str(),
                          toPortId, dp.channel);
 
-        FanIn* g = nullptr;
-        for (auto& fi : groups)
-            if (fi.dst.stream == dp.stream && fi.dst.channel == dp.channel) { g = &fi; break; }
-        if (!g) { groups.push_back(FanIn{ dp, {} }); g = &groups.back(); }
-        g->srcs.push_back(sp);
+        addSource(dp, sp);
+
+        if (const auto nm = dst->inputNormal(); nm.from && nm.to) {
+            Normal* n = nullptr;
+            for (auto& x : normals) if (x.mod == dst) { n = &x; break; }
+            if (!n) { normals.push_back(Normal{ dst, {}, false }); n = &normals.back(); }
+            if      (std::string_view{toPortId} == nm.from) n->fromSrcs.push_back(sp);
+            else if (std::string_view{toPortId} == nm.to)   n->toCabled = true;
+        }
+    }
+
+    for (const auto& n : normals) {
+        if (n.toCabled || n.fromSrcs.empty()) continue;
+        const auto nm = n.mod->inputNormal();
+        const AudioPort dp = n.mod->inputPort(nm.to);
+        if (!dp) continue;
+        for (const auto& sp : n.fromSrcs) addSource(dp, sp);
+        TeensyLink::logf("  normal: %s -> %s (%d bron(nen))", nm.from, nm.to, static_cast<int>(n.fromSrcs.size()));
     }
 
     AudioNoInterrupts();

@@ -1111,7 +1111,7 @@
       "slug": "sw-out",
       "name": "Output",
       "portHelp": {
-        "l": "Left channel of the output; a source here alone plays on the left only.",
+        "l": "Left channel of the output; with nothing in R, a source here plays on both sides (centre).",
         "r": "Right channel of the output."
       },
       "cpu": {

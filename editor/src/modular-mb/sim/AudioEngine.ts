@@ -63,12 +63,15 @@ interface BaseNode {
   controlMap?: Record<string, string>;
 }
 /** OUT zoals OutModule.h: `l` gaat naar het linkerkanaal, `r` naar het
- *  rechter, elk als mono-ingang. Een bron op alleen `l` klinkt dus alleen
- *  links, net als op de Teensy. `inGain` is de Level-knop, ná het samenvoegen. */
+ *  rechter, elk als mono-ingang. `l` is doorverbonden naar `r` (fw 0.5.124):
+ *  met alleen een kabel in `l` gaat dat signaal via `normal` ook naar rechts,
+ *  net als op de Teensy. `inGain` is de Level-knop, ná het samenvoegen. */
 interface OutNode extends BaseNode {
   kind: 'out';
   inL: Tone.Gain;
   inR: Tone.Gain;
+  /** `l` → rechterkanaal; gain 1 zolang `r` geen kabel heeft en `l` wel. */
+  normal: Tone.Gain;
   merge: Tone.Merge;
   inGain: Tone.Gain;
 }
@@ -290,6 +293,12 @@ export class AudioEngine {
     this.connections = patch.connections;
     const simConns = plan.conns;
     for (const conn of simConns) this.wire(conn);
+    // OUT: `l` doorverbonden naar `r` als alleen `l` een kabel heeft.
+    for (const node of this.nodes.values()) {
+      if (node.kind !== 'out') continue;
+      const has = (port: string): boolean => simConns.some((c) => c.to.moduleId === node.moduleId && c.to.portId === port);
+      node.normal.gain.value = outNormalled(has('l'), has('r')) ? 1 : 0;
+    }
 
     // 4. AUDIO IN: microfoon openen (of loslaten als er geen meer in zit).
     void this.syncMic();
@@ -562,7 +571,7 @@ export class AudioEngine {
     for (const node of this.nodes.values()) {
       switch (node.kind) {
         case 'wasm': node.runtime.dispose(); break;
-        case 'out': node.inL.dispose(); node.inR.dispose(); node.merge.dispose(); node.inGain.dispose(); break;
+        case 'out': node.inL.dispose(); node.inR.dispose(); node.normal.dispose(); node.merge.dispose(); node.inGain.dispose(); break;
         case 'audioin':
           node.inGain.dispose(); node.mono.dispose(); node.split.dispose();
           node.outL.dispose(); node.outR.dispose();
@@ -623,10 +632,12 @@ export class AudioEngine {
       const merge = new Tone.Merge();
       inL.connect(merge, 0, 0);
       inR.connect(merge, 0, 1);
+      const normal = new Tone.Gain(0);
+      inL.connect(normal); normal.connect(merge, 0, 1);
       const inGain = new Tone.Gain(level);
       merge.connect(inGain);
       if (this.master) inGain.connect(this.master);
-      return { ...base, kind: 'out', inL, inR, merge, inGain };
+      return { ...base, kind: 'out', inL, inR, normal, merge, inGain };
     }
     if (t.id === AUDIOIN) {
       const level = clamp(readKnob(controls, 'level', 1), 0, 2);
@@ -1034,6 +1045,12 @@ export class AudioEngine {
 }
 
 // ── node-port lookups ────────────────────────────────────────────────
+
+/** OUT: gaat `l` ook naar rechts? Alleen met een kabel in `l` en geen in `r`
+ *  (OutModule.h, `inputNormal`). */
+export function outNormalled(lCabled: boolean, rCabled: boolean): boolean {
+  return lCabled && !rCabled;
+}
 
 function outputOf(n: EngineNode, portId: string): Tone.ToneAudioNode | null {
   switch (n.kind) {

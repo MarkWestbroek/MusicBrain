@@ -195,6 +195,12 @@ public:
                 if (dst->host) dst->host->setConnected(di, 1);
             }
         }
+        for (auto& n : nodes_) {
+            if (n->kind != Node::Out) continue;
+            bool hasL = false, hasR = false;
+            for (const auto& c : audio_) if (c.dst == n.get()) { hasL = hasL || c.in == 0; hasR = hasR || c.in == 1; }
+            n->normalR = hasL && !hasR;
+        }
         order();
         // Terugval van het droge pad: een ingang zonder kabel → de terugvalingang.
         for (auto& n : nodes_)
@@ -403,6 +409,9 @@ private:
         int channels = 0;
         float vol[16] = { 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f, 0.8f }, pan[16] = {};
         float level = 1.0f;
+        // OUT: l doorverbonden naar r zolang r geen kabel heeft en l wel
+        // (OutModule.h inputNormal, fw 0.5.124).
+        bool normalR = false;
         float in[16][kBlock] = {};
         float out[2][kBlock] = {};
         // Bypass: eigen knop, of droge paren (uitgang, ingang); byp loopt naar bypTarget.
@@ -665,7 +674,8 @@ private:
                 for (int k = 0; k < kBlock; ++k) { n.out[0][k] += gl * n.in[i][k]; n.out[1][k] += gr * n.in[i][k]; }
             }
         } else if (n.kind == Node::Out) {
-            for (int k = 0; k < kBlock; ++k) { l[k] += n.level * n.in[0][k]; r[k] += n.level * n.in[1][k]; }
+            const float* right = n.in[n.normalR ? 0 : 1];
+            for (int k = 0; k < kBlock; ++k) { l[k] += n.level * n.in[0][k]; r[k] += n.level * right[k]; }
         }
     }
 
