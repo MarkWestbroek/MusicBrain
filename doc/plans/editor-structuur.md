@@ -236,6 +236,6 @@ Elke stap kan apart naar live. Stap 1 verandert niets aan wat je ziet.
 | 4 ✅ | Register voor module-editors; openen vanaf paneel en front | ✎ op het paneel (Patcher, Rack), rechtsklik in het rack, knoppen boven het front; in de speelmodus alleen PAGE 4 (2026-12-24, `moduleEditors.ts`) | middel |
 | 5 ✅ | Patchkiezer met vier tabbladen | vervangt Poly ▾, Solo ▾, Stress ▾, de vier seedknoppen en 📚 Pool | middel |
 | 6 ✅ | Hernoemingen in het contract (firmware) | oude kabels en knopstanden worden omgezet in plaats van weggehaald; verdwenen poorten met reden; waardeveranderingen gemeld (2026-12-24, zonder flash; zie §2.3) | middel |
-| 7 | AI-reparatie van wat niet zeker is | voorstel na de melding, met goedkeuring | middel |
+| 7 ✅ | AI-reparatie van wat niet zeker is | ✨ AI-voorstel per patch onder Details in de melding; voorstel met Toepassen of Niet doen, één bewerking met undo (2026-12-24, `patchRepairAi.ts`; met een echt model nog niet geprobeerd) | middel |
 | 8 ✅ | Bovenbalk opnieuw indelen, wat er nog over is | drie menu's plus een snelmenu met ☆ | klein |
 | 9 🟡 | Basisset naar of uit de pool | script klaar; insturen en in `centraal` zetten door Mark | klein |

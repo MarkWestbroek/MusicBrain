@@ -10,6 +10,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { nlen } from '../i18n';
 import { applyIntake, lastIntake, publishIntake, reviewProject, subscribeIntake, type IntakeReport } from './patchIntake';
+import { applyRepair, askRepair, repairCandidates, type RepairProposal } from './patchRepairAi';
+import type { Finding } from './patchCheck';
+import { llmReady, loadLlmSettings } from './recipe/llm';
 import { seedInternals } from './seedModules';
 import { getProject, projectReplacedCount, setProject, undo, updateProject, useModularProject } from './store';
 
@@ -83,6 +86,7 @@ function Notice({ report, canUndo, open, onToggle, onClose }: { report: IntakeRe
                     <li key={i}>{f.severity === 'fix' ? nlen('hersteld: ', 'repaired: ') : nlen('vraagt je oordeel: ', 'needs your decision: ')}{f.message}</li>
                   ))}
                 </ul>
+                <AiRepair patchId={p.patchId} findings={p.findings} />
               </div>
             );
           })}
@@ -93,6 +97,68 @@ function Notice({ report, canUndo, open, onToggle, onClose }: { report: IntakeRe
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** ✨ AI-voorstel voor wat de controle niet zeker kon herstellen (stap 7).
+ *  Het model stelt voor, jij keurt goed; toepassen is één bewerking met undo. */
+function AiRepair({ patchId, findings }: { patchId: string; findings: Finding[] }): JSX.Element | null {
+  const [busy, setBusy] = useState(false);
+  const [proposal, setProposal] = useState<RepairProposal | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  if (repairCandidates(findings).length === 0) return null;
+  const llm = loadLlmSettings();
+  const ready = llmReady(llm);
+  const btn: React.CSSProperties = { fontSize: 12, padding: '2px 8px', cursor: 'pointer' };
+
+  async function ask(): Promise<void> {
+    setBusy(true); setNote(null); setProposal(null);
+    try {
+      const r = await askRepair(getProject(), patchId, findings, llm);
+      if (r.commands.length) setProposal(r);
+      else setNote({ ok: true, text: r.explanation || nlen('Het model ziet niets om te herstellen.', 'The model sees nothing to repair.') });
+    } catch (e) {
+      setNote({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    } finally { setBusy(false); }
+  }
+  function apply(): void {
+    if (!proposal) return;
+    try {
+      const next = applyRepair(getProject(), proposal);
+      updateProject(() => next, { forceCommit: true });
+      setNote({ ok: true, text: nlen('Toegepast. Ctrl+Z maakt het ongedaan.', 'Applied. Ctrl+Z undoes it.') });
+    } catch (e) {
+      setNote({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+    setProposal(null);
+  }
+
+  return (
+    <div data-ai-repair style={{ margin: '4px 0 0 18px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+      {!proposal && (
+        <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button type="button" style={btn} disabled={!ready || busy} onClick={() => void ask()}
+            title={ready
+              ? nlen('Laat het AI-profiel uit de commandoregel (Ctrl+K, ⚙) een reparatie voorstellen; je keurt hem eerst goed', 'Let the AI profile from the command line (Ctrl+K, ⚙) propose a repair; you approve it first')
+              : nlen('Stel eerst een AI-profiel in: Ctrl+K → ⚙', 'Set up an AI profile first: Ctrl+K → ⚙')}>
+            {busy ? nlen('✨ bezig…', '✨ working…') : nlen('✨ AI-voorstel', '✨ AI proposal')}
+          </button>
+          {!ready && <span style={{ color: '#6b7280' }}>{nlen('Geen AI-profiel: Ctrl+K → ⚙.', 'No AI profile: Ctrl+K → ⚙.')}</span>}
+        </span>
+      )}
+      {proposal && (
+        <div style={{ padding: '6px 8px', background: '#fff', border: '1px solid #f0b060', borderRadius: 4 }}>
+          <div><strong>{nlen('Voorstel: ', 'Proposal: ')}</strong>{proposal.summary}</div>
+          {proposal.explanation && <div style={{ color: '#4b5563', marginTop: 2 }}>{proposal.explanation}</div>}
+          {proposal.warnings.map((w, i) => <div key={i} style={{ color: '#b45309' }}>{w}</div>)}
+          <span style={{ display: 'inline-flex', gap: 6, marginTop: 4 }}>
+            <button type="button" style={{ ...btn, fontWeight: 600 }} onClick={apply}>{nlen('Toepassen', 'Apply')}</button>
+            <button type="button" style={btn} onClick={() => setProposal(null)}>{nlen('Niet doen', 'Discard')}</button>
+          </span>
+        </div>
+      )}
+      {note && <span style={{ color: note.ok ? '#15803d' : '#b91c1c' }}>{note.text}</span>}
     </div>
   );
 }

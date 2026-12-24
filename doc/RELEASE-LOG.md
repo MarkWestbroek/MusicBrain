@@ -83,6 +83,20 @@ Restpunten van FW-MOD-1 en ED-PNL-1. Nog niet geflasht (de Teensy is weg).
   catalogus staan, en een korte naam mag geen zoekwoord van een andere
   module overschrijven.
 
+### 2026-12-24 — AI-voorstel bij de patchcontrole (editor, ED-ST-1 stap 7)
+<!-- EN: AI proposal for what the patch check cannot repair for certain -->
+- De melding van de patchcontrole heeft onder Details per patch een knop
+  **✨ AI-voorstel**, als er een kabel of knop is weggehaald of iets je
+  oordeel vraagt (een poort in de verkeerde richting, een onbekend
+  moduletype, een knop die anders is gaan werken).
+- Het model krijgt de bevindingen, met erbij waar de weggehaalde kabel liep,
+  en kijkt zelf in de patch. Het voorstel staat in de melding met
+  **Toepassen** en **Niet doen**; toepassen is één bewerking, Ctrl+Z maakt
+  hem ongedaan. Er landt niets zonder jouw ja.
+- Het gebruikt het AI-profiel uit de commandoregel (Ctrl+K, ⚙). Zonder
+  profiel is de knop grijs.
+- Getest met een nagemaakt antwoord; met een echt model nog niet geprobeerd.
+
 ### 2026-12-24 — Oude patches volgen hernoemde knoppen en poorten (editor, ED-ST-1 stap 6)
 <!-- EN: Old patches follow renamed knobs and ports -->
 - Heet een knop of poort in de firmware anders dan toen je de patch

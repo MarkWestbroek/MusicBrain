@@ -47,6 +47,8 @@ export interface Finding {
   what?: 'port' | 'control';
   from?: string;
   to?: string;
+  /** Wat er verloren ging, voor wie een vervanging zoekt (AI-voorstel): waar de kabel liep, welke stand er stond. */
+  detail?: string;
 }
 
 export interface CheckOptions {
@@ -139,7 +141,11 @@ function historyFindings(patch: Patch, project: ModularProject, history: Contrac
       }
       for (const [from, since] of Object.entries(h.removed?.[key] ?? {})) {
         if (has(what, from) || !mentions(patch, id, what, from)) continue;
-        out.push({ kind: 'removed', severity: 'fix', moduleId: id, what, from,
+        const cables = what === 'port' ? patch.connections.filter((c) => (c.from.moduleId === id && c.from.portId === from) || (c.to.moduleId === id && c.to.portId === from)) : [];
+        const detail = what === 'port'
+          ? cables.map((c) => `de kabel liep van ${c.from.moduleId}.${c.from.portId} naar ${c.to.moduleId}.${c.to.portId}`).join('; ') || undefined
+          : (patch.controlState[id] && from in patch.controlState[id]! ? `de stand was ${JSON.stringify(patch.controlState[id]![from])}` : undefined);
+        out.push({ kind: 'removed', severity: 'fix', moduleId: id, what, from, detail,
           message: `${name(m)}: ${soort(what)} ${from} bestaat niet meer${since ? ` sinds firmware ${since}` : ''}; ${what === 'port' ? 'de kabel' : 'de stand'} is weggehaald` });
       }
     }
@@ -275,7 +281,8 @@ export function checkPatch(original: Patch, project: ModularProject, opts: Check
       if (!typeIds.has(m.typeId) && !m.portsOverride) { ports.push(undefined); continue; }   // al gemeld als unknown-type
       const p = resolvePorts(m, project.moduleTypes).find((x) => x.id === end.portId);
       if (!p) {
-        out.push({ kind: 'missing-port', severity: 'fix', connectionId: c.id, moduleId: m.id, message: `${name(m)}: poort ${end.portId} bestaat niet (meer)` });
+        out.push({ kind: 'missing-port', severity: 'fix', connectionId: c.id, moduleId: m.id, message: `${name(m)}: poort ${end.portId} bestaat niet (meer)`,
+          detail: `de kabel liep van ${c.from.moduleId}.${c.from.portId} naar ${c.to.moduleId}.${c.to.portId}` });
         drop = true; break;
       }
       if (p.direction !== dir) out.push({ kind: 'port-direction', severity: 'ask', connectionId: c.id, moduleId: m.id, message: `${name(m)}: ${p.id} is een ${p.direction === 'in' ? 'ingang' : 'uitgang'}, maar gebruikt als ${dir === 'in' ? 'ingang' : 'uitgang'}` });

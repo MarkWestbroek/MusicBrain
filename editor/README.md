@@ -304,7 +304,11 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   Heet een knop of poort in de firmware intussen anders, dan wordt hij
   omgezet in plaats van weggehaald; is hij echt verdwenen, dan staat de
   reden erbij; is een knop iets anders gaan betekenen (Res en Drive van de
-  MS-20 sinds 0.5.122), dan meldt de editor dat één keer.
+  MS-20 sinds 0.5.122), dan meldt de editor dat één keer. Onder Details
+  staat per patch **✨ AI-voorstel** als er een kabel of knop is weggehaald
+  of iets je oordeel vraagt: het AI-profiel uit de commandoregel (Ctrl+K,
+  ⚙) stelt een reparatie voor, en die landt pas na **Toepassen** (Ctrl+Z
+  maakt hem ongedaan).
 - **Opnemen**: het rode rondje neemt op wat je speelt: een WAV, de gespeelde
   MIDI als .mid en de patch, met dezelfde naam. Tik op het rode vierkantje om
   te stoppen; de bestanden worden gedownload en de take staat klaar in de
