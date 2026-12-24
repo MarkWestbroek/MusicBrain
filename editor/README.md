@@ -282,7 +282,11 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
 - **Bovenbalk** (na Binnenkijken): 📂 Patches…, ⌘ Recept, drie menu's en ?.
   **Project ▾**: exporteren en importeren (JSON en .syx), patchnamen voor
   Reaper en Cubase, Panels, Presets, Nieuw. **Klank ▾**: Wave, Sample,
-  Multisample, Zang, DX7 en Fairlight Page 4 / D (als de patch een CMI-stem heeft). **Testen ▾**: Teensy en de testpatches
+  Multisample, Zang, DX7 en Fairlight Page 4 / D (als de patch een CMI-stem heeft).
+  In de DX7-editor laadt **⤒ USER-bank (.syx)** een eigen bank van 32
+  voices: Bank 8 op elke DX7-module, in de simulator en op de Teensy als
+  die verbonden is. De bank blijft in de browser bewaard en het display
+  toont de namen uit het bestand. **Testen ▾**: Teensy en de testpatches
   (Voorbeelden, Internals, Test-patch, FM-test, CV-bridge). Rechts staat het
   **snelmenu**: elk menu-item heeft een ☆, en wat je aanzet staat daar als
   losse knop. Het begint met Teensy, Internals en Test-patch en wordt per

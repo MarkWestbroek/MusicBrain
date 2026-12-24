@@ -17,6 +17,26 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-24 — DX7: eigen bank (.syx) ook in de simulator (editor, ED-SM-6)
+<!-- EN: DX7: your own bank (.syx) now also plays in the simulator -->
+- Een DX7-bank van 32 voices (.syx) ging alleen naar de Teensy. Nu is hij
+  ook **Bank 8 (USER)** in de browser: de wasm-DX7 had die bank al, de
+  aansluiting ontbrak (`dx7UserBank.ts`).
+- Laden: **Klank ▾ → DX7 → ⤒ USER-bank (.syx)**, of de knop in de
+  Teensy-modal, die nu ook zonder Teensy werkt. Is de Teensy verbonden, dan
+  krijgt die de bank ook.
+- De bank blijft in de browser bewaard (hij staat niet in de patch, net als
+  op de Teensy). Het naamdisplay op het paneel en het front, de keuzelijst
+  in de eigenschappen en de ROM-lijst van de DX7-editor tonen de namen uit
+  het bestand in plaats van "USER 0…31".
+- Eén losse voice (163 bytes) wordt geweigerd met uitleg.
+- Gemeten in de browser met ROM 2A als proefbank: Bank 8 klinkt na het laden
+  als Bank 2 (−35,4 dB en 1,04 nuldoorgangen per ms, tegen −36,2 en 1,05), en
+  vóór het laden als de standaard-E.PIANO (−32,0 en 1,86). Na herladen van de
+  pagina nog steeds.
+- De wavetable-helft van ED-SM-6 (Draw-VCO, Morph-WT) deed de wave-tekenaar
+  al; het backlog-item was daarin verouderd.
+
 ### 2026-12-12 — fw 0.5.122: MS-20 zingt op de cutoff, ook zonder drive
 <!-- EN: fw 0.5.122: MS-20 self-oscillates on the cutoff, also without drive -->
 - Tot nu toe oscilleerde de MS-20 (en het MS-20-filter in de sampler en de

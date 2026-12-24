@@ -28,6 +28,7 @@ import { setPatchControl } from './setPatchControl';
 import { FrontMenu, type FrontMenuAnchor } from './FrontMenu';
 import { FrontFields } from './FrontFields';
 import { DX7_VOICE_NAMES, DX7_BANK_SHORT } from './dx7BankNames';
+import { getDx7UserBank } from './dx7UserBank';
 import { MODULE_PROGRAMS } from './modulePrograms';
 import { useEngineStatus } from './sim/engineSingleton';import {
   type ModuleInstance, type ModuleType, type Port, type PatchConnection,
@@ -974,7 +975,7 @@ function PropertiesPanel(props: { patchId: string; selectedNodeId: string | null
               const bankV = cs['bank'];
               const bank = typeof bankV === 'number' ? bankV : 0;
               const prog = typeof v === 'number' ? v : 0;
-              const names = DX7_VOICE_NAMES[bank]
+              const names = DX7_VOICE_NAMES[bank] ?? getDx7UserBank()?.names
                 ?? Array.from({ length: 32 }, (_, i) => `USER ${i}`);
               editor = (
                 <select

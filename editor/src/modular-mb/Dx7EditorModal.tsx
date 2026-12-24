@@ -17,6 +17,8 @@ import {
   algorithmRouting, modulationTargets, modulatorsOf, opRatio, LFO_WAVES,
 } from './dx7Patch';
 import { DX7_BANK_SHORT, DX7_BANK_LABELS, DX7_VOICE_NAMES } from './dx7BankNames';
+import { DX7_USER_BANK, setDx7UserBank, useDx7UserBank } from './dx7UserBank';
+import { isConnected, sendDx7Bank } from './teensyLink';
 import {
   DX7_ROTO_CHANNEL, DX7_ROTO_PAGES, DX7_ROTO_BUTTONS, knobCc, buttonCc,
   paramForCc, buttonForCc, paramOffset, rotoFeedback, exportDx7RotoSetup,
@@ -47,6 +49,8 @@ const noteName = (m: number): string => `${NOTE_NAMES[m % 12]}${Math.floor(m / 1
 export function Dx7EditorModal({ open, onClose, plugin }: { open: boolean; onClose: () => void; plugin?: 'patch' | 'dx7' }): JSX.Element | null {
   const [patch, setPatch] = useState<Uint8Array | null>(null);
   const [bank, setBank] = useState(0);
+  const userBank = useDx7UserBank();
+  const syxRef = useRef<HTMLInputElement>(null);
   const [program, setProgram] = useState(0);
   const [busy, setBusy] = useState('');
   const [rotoOp, setRotoOp] = useState(1);
@@ -123,9 +127,27 @@ export function Dx7EditorModal({ open, onClose, plugin }: { open: boolean; onClo
 
   if (!open) return null;
 
+  /** Een 32-voice .syx als USER-bank (Bank 8): simulator, en de Teensy als hij verbonden is. */
+  async function loadUserBank(file: File | undefined): Promise<void> {
+    if (!file) return;
+    try {
+      const b = setDx7UserBank(new Uint8Array(await file.arrayBuffer()), file.name);
+      if (isConnected()) await sendDx7Bank(b.data);
+      setBank(DX7_USER_BANK); setProgram(0);
+      const un = unpackPatch(b.data.subarray(0, 128), 0);
+      setPatch(un);
+      dx7Host.setEditPatch(un);
+      setBusy(`${file.name} geladen als USER-bank (Bank 8 op de module)${isConnected() ? ', ook op de Teensy' : ''}: "${b.names[0]!.trim()}" en 31 andere`);
+    } catch (err) {
+      setBusy(`mislukt: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
   async function loadFromRom(b: number, p: number): Promise<void> {
     try {
-      const packed = await dx7Host.getPackedVoice(b, p);
+      const packed = b === DX7_USER_BANK
+        ? (userBank?.data.subarray(p * 128, (p + 1) * 128) ?? (() => { throw new Error('nog geen USER-bank geladen'); })())
+        : await dx7Host.getPackedVoice(b, p);
       const un = unpackPatch(packed, 0);
       setPatch(un);
       dx7Host.setEditPatch(un);
@@ -216,18 +238,23 @@ export function Dx7EditorModal({ open, onClose, plugin }: { open: boolean; onClo
           <label>ROM
             <select value={bank} onChange={(e) => { const b = Number(e.target.value); setBank(b); void loadFromRom(b, program); }} style={{ marginLeft: 6 }}>
               {DX7_BANK_LABELS.slice(0, 8).map((l, i) => <option key={i} value={i}>{l}</option>)}
+              {userBank && <option value={DX7_USER_BANK}>USER: {userBank.fileName}</option>}
             </select>
           </label>
           <label>Voice
             <select value={program} onChange={(e) => { const p = Number(e.target.value); setProgram(p); void loadFromRom(bank, p); }} style={{ marginLeft: 6 }}>
               {Array.from({ length: 32 }, (_, i) => (
-                <option key={i} value={i}>{i + 1}. {DX7_VOICE_NAMES?.[bank]?.[i] ?? ''}</option>
+                <option key={i} value={i}>{i + 1}. {(bank === DX7_USER_BANK ? userBank?.names[i] : DX7_VOICE_NAMES?.[bank]?.[i]) ?? ''}</option>
               ))}
             </select>
           </label>
           <label>Naam <input value={patch ? patchName(patch).trimEnd() : ''} maxLength={10} style={{ width: 96 }}
             onChange={(e) => { if (!patch) return; setPatchName(patch, e.target.value); dx7Host.setEditPatch(patch); bump((n) => n + 1); }} /></label>
           <button onClick={exportSyx} disabled={!patch}>⤓ .syx</button>
+          <button onClick={() => syxRef.current?.click()}
+            title="Een DX7-bank met 32 voices (.syx) laden als USER-bank: Bank 8 op elke DX7-module, in de simulator en op de Teensy als die verbonden is. Hij blijft in deze browser bewaard.">⤒ USER-bank (.syx)</button>
+          <input ref={syxRef} type="file" accept=".syx,application/octet-stream" style={{ display: 'none' }}
+            onChange={(e) => { void loadUserBank(e.target.files?.[0]); e.target.value = ''; }} />
           {!full && (
             <button onClick={() => { dx7Host.setEditPatch(null); setBusy('terug naar de bank-voice (Bank/Program van de module)'); }}>
               edit uit

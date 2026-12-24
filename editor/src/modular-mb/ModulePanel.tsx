@@ -11,6 +11,7 @@
 // rely on CSS `width`/`height` for actual display scaling.
 
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { dx7UserRow, useDx7UserBank } from './dx7UserBank';
 
 // Letters groter op een smal scherm (telefoon): het front schaalt op breedte,
 // en 1,8 mm wordt dan ~6 px. ModulePanel zet de factor; de glyphs lezen hem.
@@ -1214,6 +1215,9 @@ function DisplayGlyph({
   const ts = useContext(TextScale);
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
   const style = c.style ?? 'led';
+  // De USER-bank van de DX7 heeft namen uit het geladen .syx, niet uit de lookup.
+  useDx7UserBank();
+  const nameAt = (r: number, i: number): string | undefined => dx7UserRow(c.lookup, r)?.[i] ?? c.lookup?.[r]?.[i];
   // Resolve waarde
   let display = c.text ?? '';
   const numOf = (id?: string): number => {
@@ -1225,7 +1229,7 @@ function DisplayGlyph({
     return typeof dv === 'number' ? Math.round(dv) : 0;
   };
   if (c.lookup) {
-    display = c.lookup[numOf(c.bindTo2)]?.[numOf(c.bindTo)] ?? c.text ?? '--';
+    display = nameAt(numOf(c.bindTo2), numOf(c.bindTo)) ?? c.text ?? '--';
   } else if (c.bindTo) {
     const v = controlState?.[c.bindTo];
     if (v === undefined) {
@@ -1269,7 +1273,7 @@ function DisplayGlyph({
     for (let r = first; r <= last; r++) {
       for (let i = 0; i <= rowMax(r); i++) {
         out.push({
-          key: `${r}:${i}`, label: `${String(i).padStart(2, '0')} · ${c.lookup?.[r]?.[i] ?? ''}`,
+          key: `${r}:${i}`, label: `${String(i).padStart(2, '0')} · ${nameAt(r, i) ?? ''}`,
           ...(c.bindTo2 && i === 0 ? { header: c.lookupRows?.[r] ?? `${bound2?.label ?? 'Rij'} ${r}` } : {}),
         });
       }
