@@ -27,6 +27,16 @@ moeten landen, als een soort automation-data (zoals in Logic)."
 > lijnen in ≣ Sporen. Afwijking: een song afspelen beweegt de knoppen niet
 > (de sporen zijn audio); de lijnen tonen de beweging. Open: stap 4
 > (bewerken) en ED-SM-12.
+>
+> **Stand 2026-12-24:** stap 4 gebouwd, in de MIDI-speler van een take
+> (besluit Mark: daar hoor je wat je verandert; de lijnen in ≣ Sporen blijven
+> alleen-lezen, want een spoor is audio). Per lijn ✎ tekenen, ≈ gladmaken en
+> ✕ wissen (`drawLane`, `smoothLane`, `eraseLane` in `automation.ts`), met
+> ↶ ongedaan en 💾 bewaar .auto.json. De speler speelt meteen het bewerkte
+> bestand. Niet gedekt: de CC-kopie van een gebonden knop in de .mid verandert
+> niet mee, en je tekent alleen in een lijn die al bestaat. Ook nieuw: een
+> oude opname volgt een hernoemde knop (`contractControl`, ED-ST-1 stap 6).
+> Open blijft ED-SM-12.
 
 Eerst de werkwijze, dan de techniek (les van de overdub-sporen:
 [overdub.md](overdub.md)).
@@ -113,7 +123,7 @@ Dat pad (`knobTour.ts`, `preview`) wordt daarvoor een gedeeld stuk.
    (Reaper).
 3. **Tonen**: de bewogen knoppen bij take en spoor, en de lanes in ≣ Sporen
    (besluit 2: allebei in deze ronde).
-4. **Bewerken.**
+4. **Bewerken.** ✅ 2026-12-24, in de MIDI-speler.
 
 ## 7. Vragen voor Mark
 

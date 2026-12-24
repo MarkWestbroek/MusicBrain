@@ -107,6 +107,22 @@ Restpunten van FW-MOD-1 en ED-PNL-1. Nog niet geflasht (de Teensy is weg).
   catalogus staan, en een korte naam mag geen zoekwoord van een andere
   module overschrijven.
 
+### 2026-12-24 — Knopbewegingen bewerken in de MIDI-speler (editor, ED-SM-10 stap 4)
+<!-- EN: Edit knob movements in the MIDI player -->
+- Onder de pianorol van een take heeft elke lijn drie knoppen: **✎**
+  tekenen (sleep in de lijn, de stand volgt je muis of vinger), **≈**
+  gladmaken (schokjes eruit, de vorm blijft; vaker klikken maakt hem
+  gladder) en **✕** wissen (de knop blijft op de stand van de patch).
+- De speler speelt meteen de bewerkte lijn. **↶ ongedaan** gaat stap voor
+  stap terug, **💾 bewaar .auto.json** schrijft het bestand om naast de .mid
+  te zetten.
+- De lijnen in ≣ Sporen blijven alleen-lezen: een spoor is audio, een lijn
+  veranderen zou daar het geluid niet veranderen.
+- Niet gedekt: de CC-kopie van een gebonden knop in de .mid verandert niet
+  mee, en tekenen kan alleen in een lijn die al bestaat.
+- Een oude opname volgt nu ook een hernoemde knop: een beweging op de oude
+  VIBE-knop `lamp` speelt op `lamp_age` (het gat uit ED-ST-1 stap 6).
+
 ### 2026-12-24 — AI-voorstel bij de patchcontrole (editor, ED-ST-1 stap 7)
 <!-- EN: AI proposal for what the patch check cannot repair for certain -->
 - De melding van de patchcontrole heeft onder Details per patch een knop

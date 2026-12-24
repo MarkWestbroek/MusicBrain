@@ -164,3 +164,66 @@ describe('afspelen in de MIDI-speler', () => {
     expect(src.automationCount()).toBe(0);
   });
 });
+
+describe('automation volgt het contract', () => {
+  it('een knop uit een oude opname speelt op zijn nieuwe naam, een verdwenen knop niet', async () => {
+    const { contractControl } = await import('./automation');
+    const file = { version: 1 as const, patchId: 'p', lengthMs: 1000, events: [], controls: {
+      'm1/lamp': { label: 'Lamp', typeId: 'tp_x', ordinal: 0 }, 'm1/oud': { label: 'Oud', typeId: 'tp_x', ordinal: 0 },
+      'm1/rate': { label: 'Rate', typeId: 'tp_x', ordinal: 0 }, 'm2/lamp': { label: 'Lamp', typeId: 'tp_y', ordinal: 0 } } };
+    const history = { firmwareVersion: '9', modules: { tp_x: { renames: { controls: { lamp: 'lamp_age' } }, removed: { controls: { oud: '8' } } } } };
+    expect(contractControl(file, 'm1', 'lamp', history)).toBe('lamp_age');
+    expect(contractControl(file, 'm1', 'oud', history)).toBeNull();
+    expect(contractControl(file, 'm1', 'rate', history)).toBe('rate');
+    expect(contractControl(file, 'm2', 'lamp', history)).toBe('lamp');     // ander type: ongemoeid
+    expect(contractControl(file, 'weg', 'lamp', history)).toBe('lamp');    // niet in het bestand: ongemoeid
+  });
+});
+
+describe('automation bewerken (stap 4)', () => {
+  const ev = (t: number, value: number | boolean, controlId = 'cutoff') => ({ t, moduleId: 'm1', controlId, value });
+  const file = (events: ReturnType<typeof ev>[]) => ({ version: 1 as const, patchId: 'p', lengthMs: 4000, events, controls: {
+    'm1/cutoff': { label: 'Cutoff', min: 0, max: 100, typeId: 'tp_x', ordinal: 0 }, 'm1/drive': { label: 'Drive', min: 0, max: 10, typeId: 'tp_x', ordinal: 0 },
+    'm1/sw': { label: 'Sw', typeId: 'tp_x', ordinal: 0 } } });
+
+  it('wissen haalt alleen die lijn weg, ook de beginstand', async () => {
+    const { eraseLane } = await import('./automation');
+    const f = file([ev(0, 10), ev(0, 3, 'drive'), ev(500, 40), ev(900, 5, 'drive')]);
+    const r = eraseLane(f, 'm1/cutoff');
+    expect(r.events.map((e) => e.controlId)).toEqual(['drive', 'drive']);
+    expect('m1/cutoff' in r.controls).toBe(false);
+    expect(f.events).toHaveLength(4);   // het origineel blijft heel
+  });
+
+  it('gladmaken haalt schokjes weg, houdt begin, eind en de grote lijn', async () => {
+    const { smoothLane } = await import('./automation');
+    // Een stijgende lijn van 0 naar 100 met om en om een schokje van ±6.
+    const raw = Array.from({ length: 41 }, (_, i) => ev(i * 50, Math.max(0, Math.min(100, i * 2.5 + (i % 2 ? 6 : -6)))));
+    raw[0] = ev(0, 0); raw[40] = ev(2000, 100);
+    const f = file([...raw, ev(0, 3, 'drive')]);
+    const r = smoothLane(f, 'm1/cutoff');
+    const mine = r.events.filter((e) => e.controlId === 'cutoff');
+    expect(mine[0]).toEqual(ev(0, 0));
+    expect(mine.at(-1)).toEqual(ev(2000, 100));
+    // Geen terugval meer: de lijn stijgt alleen nog.
+    const vals = mine.map((e) => e.value as number);
+    expect(vals.every((v, i) => i === 0 || v >= vals[i - 1]! - 0.001)).toBe(true);
+    expect(r.events.filter((e) => e.controlId === 'drive')).toEqual([ev(0, 3, 'drive')]);
+    // Een schakelaar blijft zoals hij is.
+    const sw = file([ev(0, false, 'sw'), ev(100, true, 'sw'), ev(200, false, 'sw')]);
+    expect(smoothLane(sw, 'm1/sw')).toBe(sw);
+  });
+
+  it('tekenen vervangt de lijn tussen het eerste en laatste getekende moment', async () => {
+    const { drawLane } = await import('./automation');
+    const f = file([ev(0, 10), ev(1000, 20), ev(1500, 30), ev(2000, 40), ev(3000, 50), ev(0, 3, 'drive')]);
+    const r = drawLane(f, 'm1/cutoff', [{ t: 1200, y: 0.5 }, { t: 1204, y: 0.6 }, { t: 1800, y: 1 }, { t: 2100, y: 0 }]);
+    const mine = r.events.filter((e) => e.controlId === 'cutoff');
+    // Ervoor en erna blijft staan; ertussen staan de getekende punten (te dicht op elkaar = de laatste wint).
+    expect(mine.map((e) => [e.t, e.value])).toEqual([[0, 10], [1000, 20], [1200, 60], [1800, 100], [2100, 0], [3000, 50]]);
+    expect(r.events.filter((e) => e.controlId === 'drive')).toHaveLength(1);
+    // Buiten het bereik getekend: begrensd op de knop en op de lengte van de take.
+    const edge = drawLane(f, 'm1/cutoff', [{ t: -50, y: 2 }, { t: 9000, y: -1 }]).events.filter((e) => e.controlId === 'cutoff');
+    expect(edge.map((e) => [e.t, e.value])).toEqual([[0, 100], [4000, 0]]);
+  });
+});

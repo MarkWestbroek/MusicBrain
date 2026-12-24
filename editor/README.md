@@ -318,7 +318,10 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   ≣ klapt het sporenpaneel open onder de balk (op het Front onder het
   toetsenbord, op Simulatie rechts).
   Knoppen die je tijdens de opname draait gaan mee, als `.auto.json` naast de
-  .mid. **▶ Opnieuw** speelt de take terug met noten én knopbewegingen; de
+  .mid. Onder de pianorol van de MIDI-speler kun je elke lijn bewerken:
+  **✎** tekenen (sleep in de lijn), **≈** gladmaken en **✕** wissen, met
+  **↶ ongedaan** en **💾 bewaar .auto.json**; je hoort het meteen bij
+  afspelen. **▶ Opnieuw** speelt de take terug met noten én knopbewegingen; de
   knoppen draaien mee en staan na het stoppen weer waar ze stonden.
 - **Stemtoon**: het keuzelijstje **A = …** naast ▶ Sim zet een persoonlijke
   stemtoon (bijvoorbeeld 432) voor elke patch; MIDI-IN schuift alle

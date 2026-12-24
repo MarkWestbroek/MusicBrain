@@ -19,6 +19,7 @@
 // (moduletype, volgnummer van dat type in de patch) in het bestand; daarmee
 // vindt het afspelen de module terug.
 
+import { CONTRACT_HISTORY, type ContractHistory } from './contractHistory';
 import { previewControl, showControl } from './controlPreview';
 import { onControlWrite, writePatchControl, type ControlWrite } from './setPatchControl';
 import { valueToCc } from './surfaceBridge';
@@ -208,6 +209,17 @@ export function resolveTarget(
   return sameType[info.ordinal] ?? null;
 }
 
+/** Hoe een knop uit een oude opname nu heet (het pad van het contract,
+ *  ED-ST-1 stap 6): de nieuwe naam bij een hernoeming, null als de knop
+ *  verdwenen is, anders dezelfde naam. Het moduletype komt uit het bestand. */
+export function contractControl(file: AutomationFile, moduleId: string, controlId: string,
+  history: ContractHistory = CONTRACT_HISTORY): string | null {
+  const h = history.modules[file.controls[keyOf(moduleId, controlId)]?.typeId ?? ''];
+  if (!h) return controlId;
+  if (h.removed?.controls && controlId in h.removed.controls) return null;
+  return h.renames?.controls?.[controlId] ?? controlId;
+}
+
 /** De echte sink: engine en Teensy via het previewpad, de panelen tonen het. */
 export function automationSink(file: AutomationFile, getProject: () => ModularProject): AutomationSink {
   /** key → doelen waarop de waarde nu staat (om terug te zetten). */
@@ -236,11 +248,14 @@ export function automationSink(file: AutomationFile, getProject: () => ModularPr
       if (!resolved.has(rk)) resolved.set(rk, resolveTarget(file, project, patch, e.moduleId));
       const mod = resolved.get(rk);
       if (!mod) return;
-      const { targets } = writePatchControl(project, patch.id, mod, e.controlId, e.value, { twins: Boolean(e.twins) });
+      // Een opname van vóór een hernoeming speelt op de knop zoals hij nu heet.
+      const controlId = contractControl(file, e.moduleId, e.controlId);
+      if (controlId === null) return;
+      const { targets } = writePatchControl(project, patch.id, mod, controlId, e.value, { twins: Boolean(e.twins) });
       if (targets.length === 0) return;
-      previewControl(e.controlId, targets, e.value);
-      showControl(targets, e.controlId, e.value);
-      touched.set(key, { patchId: patch.id, moduleId: mod, controlId: e.controlId, targets });
+      previewControl(controlId, targets, e.value);
+      showControl(targets, controlId, e.value);
+      touched.set(key, { patchId: patch.id, moduleId: mod, controlId, targets });
     },
     restore() {
       const project = getProject();
@@ -327,3 +342,77 @@ export function automationLanes(file: AutomationFile): AutomationLane[] {
   }
   return lanes;
 }
+
+// ── bewerken (stap 4) ─────────────────────────────────────────────────────
+// Drie bewerkingen op één lijn van een take, puur: ze geven een nieuw bestand
+// terug. De speler speelt het bewerkte bestand; bewaren schrijft een nieuwe
+// .auto.json. De CC-kopie van een gebonden knop in de .mid verandert niet mee.
+
+const sameKey = (e: AutomationEvent, key: string): boolean => keyOf(e.moduleId, e.controlId) === key;
+const byTime = (events: AutomationEvent[]): AutomationEvent[] =>
+  events.map((e, i) => ({ e, i })).sort((a, b) => a.e.t - b.e.t || a.i - b.i).map((x) => x.e);
+
+/** Het bereik van een lijn: uit het bestand, anders uit de waarden zelf. Null = geen getallen. */
+function laneRange(file: AutomationFile, key: string): { lo: number; hi: number } | null {
+  const nums = file.events.filter((e) => sameKey(e, key)).map((e) => e.value).filter((v): v is number => typeof v === 'number');
+  if (nums.length === 0) return null;
+  const info = file.controls[key];
+  const lo = info?.min ?? Math.min(...nums), hi = info?.max ?? Math.max(...nums);
+  return hi > lo ? { lo, hi } : null;
+}
+
+/** Wissen: de knop beweegt niet meer en blijft op de stand van de patch. */
+export function eraseLane(file: AutomationFile, key: string): AutomationFile {
+  const { [key]: _gone, ...controls } = file.controls; void _gone;
+  return { ...file, controls, events: file.events.filter((e) => !sameKey(e, key)) };
+}
+
+/** Gladmaken: schokjes eruit, de vorm blijft. Een voortschrijdend gemiddelde
+ *  over `windowMs`, daarna uitdunnen: een punt blijft alleen als de stand
+ *  minstens `epsilon` van het bereik verschilt van het vorige. Begin en eind
+ *  blijven staan. Schakelaars en aan/uit-knoppen blijven zoals ze zijn. */
+export function smoothLane(file: AutomationFile, key: string, windowMs = 240, epsilon = 0.01): AutomationFile {
+  const range = laneRange(file, key);
+  const mine = file.events.filter((e) => sameKey(e, key));
+  if (!range || mine.length < 3 || mine.some((e) => typeof e.value !== 'number')) return file;
+  const half = windowMs / 2;
+  const avg = mine.map((e, i) => {
+    if (i === 0 || i === mine.length - 1) return e.value as number;
+    let sum = 0, n = 0;
+    for (const o of mine) if (Math.abs(o.t - e.t) <= half) { sum += o.value as number; n++; }
+    return sum / n;
+  });
+  const step = (range.hi - range.lo) * epsilon;
+  const out: AutomationEvent[] = [];
+  mine.forEach((e, i) => {
+    const v = avg[i]!;
+    const prev = out.at(-1);
+    const ends = i === 0 || i === mine.length - 1;
+    if (!ends && prev && Math.abs((prev.value as number) - v) < step) return;
+    out.push({ ...e, value: v });
+  });
+  return { ...file, events: byTime([...file.events.filter((e) => !sameKey(e, key)), ...out]) };
+}
+
+/** Tekenen: de getekende punten (tijd in ms, hoogte 0..1) vervangen de lijn
+ *  tussen het eerste en het laatste getekende moment. Daarna gaat de lijn
+ *  verder zoals hij was. Hoogstens één punt per `AUTOMATION_MIN_MS`. */
+export function drawLane(file: AutomationFile, key: string, points: readonly { t: number; y: number }[]): AutomationFile {
+  const range = laneRange(file, key);
+  const mine = file.events.filter((e) => sameKey(e, key));
+  const sample = mine[0];
+  if (!range || !sample || points.length === 0) return file;
+  const sorted = [...points].sort((a, b) => a.t - b.t);
+  const from = Math.max(0, sorted[0]!.t), to = Math.min(file.lengthMs || Infinity, sorted.at(-1)!.t);
+  const drawn: AutomationEvent[] = [];
+  for (const p of sorted) {
+    const t = Math.round(Math.max(0, Math.min(file.lengthMs || p.t, p.t)));
+    const value = range.lo + Math.max(0, Math.min(1, p.y)) * (range.hi - range.lo);
+    const prev = drawn.at(-1);
+    if (prev && t - prev.t < AUTOMATION_MIN_MS) { prev.value = value; continue; }
+    drawn.push({ ...sample, t, value });
+  }
+  const kept = mine.filter((e) => e.t < from || e.t > to);
+  return { ...file, events: byTime([...file.events.filter((e) => !sameKey(e, key)), ...kept, ...drawn]) };
+}
+
