@@ -48,10 +48,8 @@ void mmb_on_control(int idx, float v) {
 }
 
 void mmb_process(int frames) {
-    // Letterlijk de firmware: thr_cv zet de drempel op de CV-wáárde in dB,
-    // dus een CV van 0..1 geeft een drempel van 0..1 dB. Dat lijkt een
-    // slordigheid (zie de todo), maar het is hardwaregedrag.
-    g_comp.threshold(mmb_connected(IN_THR) ? mmb_in0(IN_THR) : g_knobThr);
-    g_comp.drive(mmb_connected(IN_DRIVE) ? mmb_in0(IN_DRIVE) : g_knobDrive);
+    // "+"-ingangen, zoals de firmware sinds 0.5.123: knop + CV × knopbereik.
+    g_comp.threshold(mmb_knob_cv(g_knobThr, IN_THR, -48.0f, 0.0f));
+    g_comp.drive(mmb_knob_cv(g_knobDrive, IN_DRIVE, 0.0f, 1.0f));
     for (int k = 0; k < frames; ++k) MMB_OUTPUTS[0].buf[k] = g_comp.Tick(MMB_INPUTS[IN_AUDIO].buf[k]);
 }

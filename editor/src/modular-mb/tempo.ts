@@ -12,7 +12,7 @@ import type { ModularProject, Patch } from './types';
 export const TEMPO_TYPES: ReadonlySet<string> = new Set([
   'tp_mmb_arp', 'tp_mmb_clock', 'tp_mmb_euclid', 'tp_mmb_grids', 'tp_mmb_marbles', 'tp_mmb_rhythm', 'tp_mmb_turing',
 ]);
-export const MIN_BPM = 30, MAX_BPM = 300, DEFAULT_BPM = 120;
+export const MIN_BPM = 20, MAX_BPM = 300, DEFAULT_BPM = 120;
 export const clampTempo = (v: number): number =>
   (Number.isFinite(v) ? Math.max(MIN_BPM, Math.min(MAX_BPM, Math.round(v * 10) / 10)) : DEFAULT_BPM);
 const same = (a: number, b: number): boolean => Math.abs(a - b) < 0.06;

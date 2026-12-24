@@ -24,9 +24,12 @@ typeId's in het bestand, of met `[tp_...]` voor één type:
   - `contract-removed: port|control naam [since 0.5.109]`
   - `contract-remap: control naam since 0.5.90 map 0:8,1:9`
   - `contract-remap: control naam since 0.5.122 note "Eén zin voor de speler."`
+  - `contract-remap: port naam since 0.5.123 note "…"` (een poort die anders
+    is gaan werken; alleen met note)
 In het contract: `renames`, `removed` (waarde = fw-versie of ""), `remaps`;
 alleen aanwezig als er iets in staat. `since` bij een rename staat in
-`renamesSince`. Een remap met `map` rekent de editor alleen om voor een patch
+`renamesSince`. Dezelfde drie velden gaan ook naar
+`editor/contract-history.json`, voor de patchcontrole in de app. Een remap met `map` rekent de editor alleen om voor een patch
 die zijn contractversie kent; een `note` wordt alleen gemeld.
 
 Modules met een genegeerde controlId-parameter (één-control-modules) staan in
@@ -133,7 +136,7 @@ _RE_RENAME = re.compile(_TAG % "rename" + r'(?P<kind>port|control)\s+(?P<old>\w+
                         r'(?:\s+since\s+(?P<since>[\d.]+))?')
 _RE_REMOVED = re.compile(_TAG % "removed" + r'(?P<kind>port|control)\s+(?P<name>\w+)'
                          r'(?:\s+since\s+(?P<since>[\d.]+))?')
-_RE_REMAP = re.compile(_TAG % "remap" + r'control\s+(?P<name>\w+)\s+since\s+(?P<since>[\d.]+)\s+'
+_RE_REMAP = re.compile(_TAG % "remap" + r'(?P<kind>port|control)\s+(?P<name>\w+)\s+since\s+(?P<since>[\d.]+)\s+'
                        r'(?:map\s+(?P<map>[-\d.:,\s]+?)\s*$|note\s+"(?P<note>[^"]+)")', re.M)
 
 
@@ -180,12 +183,14 @@ def parse_history(text: str, tid: str, ports: list[str], controls: list[str]) ->
             raise ContractError(f"{tid}: {name} is zowel hernoemd als verwijderd")
         removed.setdefault(k, {})[name] = m.group("since") or ""
     for m in filter(mine, _RE_REMAP.finditer(text)):
-        name = m.group("name")
-        if name not in have["controls"]:
-            raise ContractError(f"{tid}: remap {name}: geen control")
-        entry: dict = {"control": name, "since": m.group("since")}
+        kind, name = m.group("kind"), m.group("name")
+        if name not in have[_KIND[kind]]:
+            raise ContractError(f"{tid}: remap {name}: geen {kind}")
+        entry: dict = {kind: name, "since": m.group("since")}
         if m.group("note"):
             entry["note"] = m.group("note")
+        elif kind == "port":
+            raise ContractError(f"{tid}: remap port {name}: een poort kan alleen een note hebben")
         else:
             pairs = [p.split(":") for p in m.group("map").replace(" ", "").split(",") if p]
             if not pairs or any(len(p) != 2 for p in pairs):
@@ -287,6 +292,20 @@ def main() -> int:
     with io.open(ver_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"$comment": "GEGENEREERD door tools/contract_dump.py",
                    "firmwareVersion": fw_version}, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    # Kopie van alleen de geschiedenis binnen editor/: de patchcontrole in de
+    # app zet oude patches om en kan niet buiten editor/ importeren.
+    # `renamesSince` gaat niet mee. De test contractHistory.test.ts eist dat
+    # deze kopie gelijk loopt met het contract.
+    hist = {tid: {k: m[k] for k in ("renames", "removed", "remaps") if k in m}
+            for tid, m in contract["modules"].items()}
+    hist_path = os.path.join(ROOT, "editor", "contract-history.json")
+    with io.open(hist_path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"$comment": "GEGENEREERD door tools/contract_dump.py: de hernoemingen, verwijderingen "
+                               "en waardeveranderingen uit "
+                               "firmware/app-modular-brain/contract/module-types.json",
+                   "firmwareVersion": fw_version,
+                   "modules": {tid: h for tid, h in hist.items() if h}}, f, indent=2, ensure_ascii=False)
         f.write("\n")
     print(f"contract: {len(modules)} modules -> {os.path.relpath(OUT_PATH, ROOT)} "
           f"(fw {fw_version})")

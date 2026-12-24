@@ -1030,7 +1030,7 @@ function mmbOut() {
       inPort ('l',  'L',  'audio', w*0.30, 92),
       inPort ('r',  'R',  'audio', w*0.70, 92),
     ],
-    notes: 'Stuurt aangesloten audio naar de master out. Mono-bron op L of R werkt ook.',
+    notes: 'Stuurt aangesloten audio naar de master out. L gaat naar links, R naar rechts: een mono-bron op alleen L klinkt alleen links. Wil je hem in het midden, steek dan een kabel in L én in R.',
   });
 }
 
@@ -2967,8 +2967,11 @@ function mmbPlaits() {
       knob('fine',   'Fine',   col(1), 96, { size: 'small', min: -100, max: 100, def: 0, unit: 'ct', color: '#f9fafb' }),
 
       inPort ('harmonics_cv', 'H+', 'cv', w*0.14, 106),
-      inPort ('timbre_cv',    'T+', 'cv', w*0.50, 106),
-      inPort ('morph_cv',     'M+', 'cv', w*0.86, 106),
+      inPort ('timbre_cv',    'T+', 'cv', w*0.38, 106),
+      inPort ('morph_cv',     'M+', 'cv', w*0.62, 106),
+      // Level: zoals op de echte Plaits. Met een kabel is dit het niveau van
+      // de ingebouwde LPG (een envelope erop = een VCA zonder losse VCA).
+      inPort ('level_cv',     'Level', 'cv', w*0.86, 106),
       inPort ('voct', 'V/Oct', 'cv',    w*0.14, 118),
       inPort ('gate', 'Trig',  'gate',  w*0.38, 118),
       outPort('out',  'Out',   'audio', w*0.62, 118),
@@ -3376,9 +3379,11 @@ function mmbPeaks() {
       knob('coarse','Coarse',w*0.72, 74, { size: 'small', min: -36, max: 36, def: 0, unit: 'semi', color: '#f9fafb' }),
       knob('level', 'Level', w/2,    92, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
 
-      inPort ('gate', 'Trig',  'gate', w*0.20, 110),
-      inPort ('voct', 'V/Oct', 'cv',   w*0.50, 110),
-      outPort('out',  'Out',   'audio', w*0.80, 110),
+      inPort ('gate', 'Trig',  'gate', w*0.14, 110),
+      inPort ('voct', 'V/Oct', 'cv',   w*0.38, 110),
+      // Accent: 0..1, hoe hard de slag is (zonder kabel vol).
+      inPort ('accent_cv', 'Acc', 'cv', w*0.62, 110),
+      outPort('out',  'Out',   'audio', w*0.86, 110),
     ],
     notes: 'Mutable Instruments Peaks drums (firmware tp_mmb_peaks, FW-AU-15): 808-achtige analoge-model-drums. Drum kiest Kick / Snare / Hat / FM; elke stijgende flank op Trig slaat de drum. Tone en Decay zijn de macro-knoppen; Snap = punch (kick) / snappy (snare) / FM-amount (fm). V/Oct + Coarse stemmen de kick/snare/fm. Eén drum per module — plaats er meerdere en klok ze met Marbles t1/t2 of een sequencer. Rendert op 48 kHz, geresampled naar 44.1.',
   });
@@ -3412,7 +3417,7 @@ function mmbComp() {
       inPort ('in',  'In',  'audio', w*0.30, 118),
       outPort('out', 'Out', 'audio', w*0.70, 118),
     ],
-    notes: 'Feed-forward peak-compressor met makeup-gain en een tanh soft-clip overdrive (firmware tp_mmb_comp, FW-FX-2). De Teensy Audio-lib heeft geen kant-en-klare compressor; dit is een custom AudioStream. \'drive\' voegt na de compressie warme saturatie toe; threshold en drive zijn ook als CV bestuurbaar.',
+    notes: 'Feed-forward peak-compressor met makeup-gain en een tanh soft-clip overdrive (firmware tp_mmb_comp, FW-FX-2). De Teensy Audio-lib heeft geen kant-en-klare compressor; dit is een custom AudioStream. \'drive\' voegt na de compressie warme saturatie toe; T+ en D+ tellen bij de knop op (CV ±1 = het hele knopbereik; sinds fw 0.5.123, daarvoor verving de kabel de knop).',
   });
 }
 
@@ -4985,7 +4990,7 @@ function mmbRhythm() {
       display('rhythmName', w*0.36, 24, { digits: 10, style: 'led-green', bindTo: 'rhythm', lookup: [RHYTHM_NAMES], text: 'Rock 1', size: 'medium' }),
       knob('rhythm', 'Rhythm', w*0.80, 26, { size: 'medium', min: 0, max: RHYTHM_NAMES.length - 1, def: 0, step: 1, color: '#fbbf24' }),
       sw('variation', 'Variation', w*0.14, 48, ['A', 'B', 'A+B'], 2),
-      knob('tempo', 'Tempo', w*0.42, 48, { size: 'large', min: 30, max: 300, def: 120, unit: 'bpm', color: '#f9fafb' }),
+      knob('tempo', 'Tempo', w*0.42, 48, { size: 'large', min: 20, max: 300, def: 120, unit: 'bpm', color: '#f9fafb' }),
       toggle('run', 'Run', w*0.68, 46, true),
       toggle('extclock', 'ExtClk', w*0.88, 46),
       knob('accent', 'Accent', col(0), 72, { size: 'small', min: 0, max: 1, def: 0.6, color: '#ef4444' }),

@@ -158,7 +158,7 @@ export const MODULE_HELP: Readonly<Record<string, ModuleHelp>> = {
   },
   tp_mmb_elements_reverb: {
     about: ['Plaatgalm (uit Mutable Instruments Elements).', 'Plate reverb (from Mutable Instruments Elements).'],
-    controls: { amount: ['Hoeveel galm.', 'How much reverb.'] },
+    controls: { amount: ['Hoeveel galm erbij komt. Het droge geluid blijft even luid: helemaal open is droog plus galm, niet alleen galm.', 'How much reverb is added. The dry sound stays at the same level: fully open is dry plus reverb, not reverb only.'] },
   },
   tp_mmb_synthex: {
     about: ['Naar de Elka Synthex: twee oscillatoren per stem door een vierpolig filter, met chorus.', 'After the Elka Synthex: two oscillators per voice through a four-pole filter, with chorus.'],

@@ -126,7 +126,7 @@ public:
                 break;
             }
             case Variation: variation_ = static_cast<int>(finiteClamp(value, 0, 2, 2) + 0.5f); break;
-            case Tempo: bpm_ = finiteClamp(value, 30, 300, 120); break;
+            case Tempo: bpm_ = finiteClamp(value, 20, 300, 120); break;
             case Run: running_ = value >= 0.5f; restart(); break;
             case ExtClock: { const bool on = value >= 0.5f; if (on != extClock_) haveBeat_ = false; extClock_ = on; break; }
             case Accent: accent_ = finiteClamp(value, 0, 1, 0.6f); break;

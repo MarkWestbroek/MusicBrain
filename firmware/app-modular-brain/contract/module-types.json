@@ -1,6 +1,6 @@
 {
   "$comment": "GEGENEREERD door tools/contract_dump.py — niet met de hand bewerken. Poort-ids zijn letterlijk wat de firmware accepteert (aliassen als out/out_l en naam/naam_cv staan er dus allebei in).",
-  "firmwareVersion": "0.5.122",
+  "firmwareVersion": "0.5.123",
   "modules": {
     "...": {
       "typeId": "...",
@@ -368,6 +368,18 @@
         "ratio",
         "release",
         "threshold"
+      ],
+      "remaps": [
+        {
+          "port": "thr_cv",
+          "since": "0.5.123",
+          "note": "De kabel telt nu bij de Thr-knop op in plaats van hem te vervangen; draai de knop bij als de compressie anders klinkt."
+        },
+        {
+          "port": "drive_cv",
+          "since": "0.5.123",
+          "note": "De kabel telt nu bij de Drive-knop op in plaats van hem te vervangen; draai de knop bij als de vervorming anders klinkt."
+        }
       ]
     },
     "tp_mmb_complex": {

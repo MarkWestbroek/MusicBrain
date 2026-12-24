@@ -17,6 +17,35 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-24 — fw 0.5.123: Compressor-CV telt op, ingangen op Plaits en Peaks, tempo vanaf 20
+<!-- EN: Comp CV inputs add to the knob; Level CV on Plaits and Accent CV on Peaks; tempo from 20 bpm everywhere -->
+Restpunten van FW-MOD-1 en ED-PNL-1. Nog niet geflasht (de Teensy is weg).
+- **Compressor (COMP): T+ en D+ tellen bij de knop op.** Een kabel verving
+  de knop en de CV werd als dB gelezen: een envelope van 0..1 gaf een drempel
+  van 0..1 dB, dus geen compressie. Nu geldt, zoals bij de andere
+  "+"-ingangen sinds 0.5.110: waarde = knop + CV × het knopbereik (drempel
+  −48…0 dB, drive 0…1). Een negatieve CV comprimeert meer. Firmware
+  (`KnobCv`) en wasm (`mmb_knob_cv`); test `sim/wasmCompCv.test.ts`.
+  **Bestaande patches** met een kabel op T+ of D+ klinken anders; het
+  contract heeft daarvoor een melding per poort (`contract-remap: port …`).
+- **Plaits heeft een Level-ingang, Peaks een Acc-ingang.** Firmware en wasm
+  hadden ze al; nu staan ze op het paneel. Level is het niveau van de
+  ingebouwde LPG zodra er een kabel in zit (envelope erop = geen losse VCA
+  nodig); Acc is hoe hard de slag is. De andere poorten op die rij zijn
+  opgeschoven.
+- **Tempo overal vanaf 20 bpm.** De Clock ging tot 20, het patchtempo, de
+  song en de ritmebox tot 30. Nu is het overal 20–300 (`tempo.ts`,
+  `sim/song.ts`, `rhythm_box.h`, paneel van RHYTHM).
+- **Teksten die niet klopten:** OUT zei dat een mono-bron op L of R werkt;
+  hij klinkt dan alleen op die kant (zo doen firmware en simulator het
+  allebei). De uitleg bij Amount van de Elements-galm zegt nu dat het droge
+  geluid even luid blijft.
+- `contract_dump.py` kent nu ook `contract-remap: port naam since … note "…"`
+  en schrijft `editor/contract-history.json` (de kopie voor de
+  patchcontrole in de app).
+- Niet gedaan: OUT zo maken dat één kabel op L naar beide kanten gaat. Dat
+  verandert hoe bestaande patches klinken; besluit van Mark.
+
 ### 2026-12-24 — Contract: hernoemde en verdwenen poorten en knoppen (geen nieuwe firmware, ED-ST-1 stap 6)
 <!-- EN: Contract records renamed and removed ports and controls -->
 - Een firmware-header kan nu vastleggen wat er met een poort of knop gebeurd

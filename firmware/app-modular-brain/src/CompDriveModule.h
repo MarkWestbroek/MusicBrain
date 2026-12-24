@@ -31,6 +31,12 @@
  * | `release`   | float | 10 … 1000  | 120     | Envelope release time (ms) |
  * | `makeup`    | float | 0 … 24 dB  | 0       | Output make-up gain        |
  * | `drive`     | float | 0 … 1      | 0.2     | Overdrive / saturation     |
+ *
+ * CV: `thr_cv` (ook `threshold`/`threshold_cv`) en `drive_cv` zijn
+ * "+"-ingangen: waarde = knop + CV × het knopbereik (drempel −48…0 dB,
+ * drive 0…1), begrensd. Een CV van −1…+1 zwaait dus over het hele bereik.
+ * Tot en met fw 0.5.122 verving een kabel de knop en werd de CV als dB
+ * gelezen (0…1 V = drempel 0…1 dB, dus geen compressie).
  */
 
 #include "AudioModule.h"
@@ -85,6 +91,8 @@ private:
 /** @brief Module wrapper around @ref AudioEffectCompDrive. */
 class CompDriveModule final : public AudioModule {
 public:
+    // contract-remap: port thr_cv since 0.5.123 note "De kabel telt nu bij de Thr-knop op in plaats van hem te vervangen; draai de knop bij als de compressie anders klinkt."
+    // contract-remap: port drive_cv since 0.5.123 note "De kabel telt nu bij de Drive-knop op in plaats van hem te vervangen; draai de knop bij als de vervorming anders klinkt."
     static constexpr const char* kTypeId = "tp_mmb_comp";
 
     explicit CompDriveModule(std::string_view id)
@@ -112,12 +120,12 @@ public:
             if (auto* i = std::get_if<int32_t> (&value)) return static_cast<float>(*i);
             return fallback;
         };
-        if      (controlId == "threshold") comp_.threshold(asFloat(-18.0f));
+        if      (controlId == "threshold") { thrKc_.knob = asFloat(-18.0f); comp_.threshold(thrKc_.value(kThrLo, kThrHi)); }
         else if (controlId == "ratio")     comp_.ratio(asFloat(4.0f));
         else if (controlId == "attack")    comp_.attack(asFloat(10.0f));
         else if (controlId == "release")   comp_.releaseTime(asFloat(120.0f));
         else if (controlId == "makeup")    comp_.makeup(asFloat(0.0f));
-        else if (controlId == "drive")     comp_.drive(asFloat(0.2f));
+        else if (controlId == "drive")     { driveKc_.knob = asFloat(0.2f); comp_.drive(driveKc_.value(0.0f, 1.0f)); }
     }
 
     // --- Port-kind / CV-bridge -----------------------------------------
@@ -136,8 +144,11 @@ public:
         return (portId == "out") ? PortKind::Audio : PortKind::None;
     }
     void writeCvPort(std::string_view portId, float value) override {
-        if      (portId == "thr_cv" || cvPortIs(portId, "threshold")) comp_.threshold(value);
-        else if (cvPortIs(portId, "drive"))                           comp_.drive(value);
+        if (portId == "thr_cv" || cvPortIs(portId, "threshold")) {
+            thrKc_.cv = value; comp_.threshold(thrKc_.value(kThrLo, kThrHi));
+        } else if (cvPortIs(portId, "drive")) {
+            driveKc_.cv = value; comp_.drive(driveKc_.value(0.0f, 1.0f));
+        }
     }
 
     /** @brief Register the compressor factory.  Idempotent. */
@@ -151,7 +162,10 @@ public:
     }
 
 private:
+    static constexpr float kThrLo = -48.0f, kThrHi = 0.0f;   ///< het bereik van de Thr-knop
     mutable AudioEffectCompDrive comp_;
+    KnobCv thrKc_{-18.0f, 0.0f};    ///< drempel: knop + CV (FW-MOD-1)
+    KnobCv driveKc_{0.2f, 0.0f};    ///< drive: knop + CV (FW-MOD-1)
 };
 
 }  // namespace mmb_link
