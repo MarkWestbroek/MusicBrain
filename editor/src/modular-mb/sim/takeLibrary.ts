@@ -144,7 +144,10 @@ export function addPatchSnapshot(
   const haveTypes = new Set(project.moduleTypes.map((t) => t.id));
   const types = snapshot.moduleTypes.filter((t) => !haveTypes.has(t.id)
     && [...modules, ...internals].some((m) => m.typeId === t.id));
-  const newPatch = { ...swap(patch), name, programNumber: undefined, saved: undefined, showingSaved: undefined };
+  // Het contract waarmee het bestand bewaard is gaat mee ("" = onbekend): de
+  // patchcontrole rekent daarmee en haalt het daarna weg (patchIntake.ts).
+  const newPatch = { ...swap(patch), name, programNumber: undefined, saved: undefined, showingSaved: undefined,
+    contractVersion: patch.contractVersion ?? snapshot.contractVersion ?? '' };
   const newRacks = racks.map((r) => swap(r));
   return {
     ...project,

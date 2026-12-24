@@ -81,6 +81,18 @@ Eén venster, in beide modi hetzelfde, met vier tabbladen:
 
 In de speelmodus blijft de keuzelijst klein: eigen patches, de basisset, en onderaan "Meer…" dat de kiezer opent (op de telefoon als volledig scherm, besluit 3). In Binnenkijken vervangt de kiezer Poly ▾, Solo ▾, Stress ▾, de vier seedknoppen en 📚 Pool.
 
+### 2.3 Het pad van het contract (stap 6, gebouwd 2026-12-24)
+
+Afgestemd met MODULES; Mark akkoord met het formaat en met de contractversie in het project.
+
+- **Firmware legt vast**, als commentaar in de header van de module: `// contract-rename: control lamp -> lamp_age`, `// contract-removed: port sync`, `// contract-remap: control q since 0.5.122 note "…"` (of `map 0:8,1:9`). Geen code, dus geen flash. `tools/contract_dump.py` zet het in `module-types.json` (`renames`, `removed`, `remaps`) en weigert onzin (doel bestaat niet, keten, oude naam bestaat nog).
+- **De editor leest de kopie** `editor/contract-history.json` (`contractHistory.ts`); een test houdt hem gelijk met het contract en met de moduletypes van de editor.
+- **De patchcontrole volgt het pad** vóór de gewone controle (`patchCheck.ts`): een hernoemde poort of knop wordt omgezet in kabels, knopstanden, onderschriften, fronts en de bewaarde versie; een verdwenen poort of knop gaat weg met de reden erbij; een knop die iets anders is gaan betekenen wordt omgerekend als er een tabel is en bekend is waarmee de patch bewaard is, en anders gemeld.
+- **Eén keer.** Het project draagt `contractVersion`; de controle zet hem na elke binnenkomst op het contract van de editor. Een patch die van elders komt (pool, take, SysEx) neemt de versie uit zijn bestand mee, of "onbekend". Onbekend = alleen melden, niet omrekenen. Hernoemen en weghalen kun je veilig herhalen en lopen altijd.
+- **Vastgelegd met terugwerkende kracht:** VIBE `lamp` → `lamp_age` (0.5.78), VCO poort `sync` weg (0.5.109), MS-20 `q` en `drive` (0.5.122, alleen een melding).
+- **Niet gedekt:** automation in takes en sporen verwijst nog op knopnaam; een heel moduletype hernoemen (formaat gereserveerd, niet gebouwd).
+- **Voor later (FW-SA-1):** als de Teensy patches zelfstandig van SD speelt, moet het omzetten gebeuren vóór het wegschrijven; de Teensy volgt zelf geen pad.
+
 ## 4. Eén transportbalk
 
 ▶ Sim, ⏺ opname, ♩ tempo (TAP en menu), ≣ Sporen, A = en MIDI worden één onderdeel, in beide modi op dezelfde plek: rechtsboven. Dat vervangt `SimQuickBar` en de transportknoppen in de werkbalk van het toetsenbord. De werkbalk van het toetsenbord houdt alleen wat bij het klavier hoort (octaaf, schuifstand, lange toetsen, volledig scherm, panic); op volledig scherm, waar de bovenbalk buiten beeld is, toont het podium de transportbalk compact.
@@ -223,7 +235,7 @@ Elke stap kan apart naar live. Stap 1 verandert niets aan wat je ziet.
 | 3 ✅ | Simulatie-tab in twee kolommen | Sporen en takes naast de engine | klein |
 | 4 ✅ | Register voor module-editors; openen vanaf paneel en front | ✎ op het paneel (Patcher, Rack), rechtsklik in het rack, knoppen boven het front; in de speelmodus alleen PAGE 4 (2026-12-24, `moduleEditors.ts`) | middel |
 | 5 ✅ | Patchkiezer met vier tabbladen | vervangt Poly ▾, Solo ▾, Stress ▾, de vier seedknoppen en 📚 Pool | middel |
-| 6 | Hernoemingen in het contract (firmware) | oude kabels worden omgezet in plaats van weggehaald | middel, vraagt een firmwarerelease |
+| 6 ✅ | Hernoemingen in het contract (firmware) | oude kabels en knopstanden worden omgezet in plaats van weggehaald; verdwenen poorten met reden; waardeveranderingen gemeld (2026-12-24, zonder flash; zie §2.3) | middel |
 | 7 | AI-reparatie van wat niet zeker is | voorstel na de melding, met goedkeuring | middel |
 | 8 ✅ | Bovenbalk opnieuw indelen, wat er nog over is | drie menu's plus een snelmenu met ☆ | klein |
 | 9 🟡 | Basisset naar of uit de pool | script klaar; insturen en in `centraal` zetten door Mark | klein |

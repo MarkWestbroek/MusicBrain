@@ -54,6 +54,23 @@
   catalogus staan, en een korte naam mag geen zoekwoord van een andere
   module overschrijven.
 
+### 2026-12-24 — Oude patches volgen hernoemde knoppen en poorten (editor, ED-ST-1 stap 6)
+<!-- EN: Old patches follow renamed knobs and ports -->
+- Heet een knop of poort in de firmware anders dan toen je de patch
+  bewaarde, dan zet de patchcontrole hem om: kabels, knopstanden,
+  onderschriften en fronts gaan mee. Voorheen ging de kabel weg en bleef
+  de stand ongebruikt liggen.
+- Is een poort of knop echt verdwenen, dan gaat hij weg met de reden erbij
+  ("bestaat niet meer sinds firmware 0.5.109").
+- Is een knop iets anders gaan betekenen, dan meldt de editor dat één keer.
+  Nu geldt dat voor Res en Drive van de MS-20 (sinds 0.5.122).
+- De firmware legt het pad vast (MODULES, `// contract-rename:` in de
+  module-headers); de editor leest het uit `editor/contract-history.json`.
+  Nu vastgelegd: VIBE `lamp` → `lamp_age`, VCO-poort `sync` weg.
+- Een project onthoudt met welk contract het bewaard is
+  (`contractVersion`), zodat een melding of omrekening maar één keer komt.
+- Geen nieuwe firmware nodig: er is niets te flashen.
+
 ### 2026-12-24 — ♩ tempo en ≣ Sporen ook na Binnenkijken (editor, ED-ST-1 stap 2)
 <!-- EN: Tempo and Tracks in the top-right bar after Look inside -->
 - De balk rechtsboven (▶ Sim, ⏺, A =, MIDI) heeft nu ook **♩ tempo** (tikken

@@ -1,0 +1,34 @@
+{
+  "$comment": "GEGENEREERD door tools/contract_dump.py: de hernoemingen, verwijderingen en waardeveranderingen uit firmware/app-modular-brain/contract/module-types.json",
+  "firmwareVersion": "0.5.122",
+  "modules": {
+    "tp_mmb_ms20": {
+      "remaps": [
+        {
+          "control": "q",
+          "since": "0.5.122",
+          "note": "Het filter gaat nu vanaf ongeveer 0,93 zelf zingen en de resonantie is bij drive boven 1 minder scherp; luister en stel bij."
+        },
+        {
+          "control": "drive",
+          "since": "0.5.122",
+          "note": "Drive is nu alleen de ingangsversterking en maakt de resonantie niet meer scherper; luister en stel bij."
+        }
+      ]
+    },
+    "tp_mmb_vco": {
+      "removed": {
+        "ports": {
+          "sync": "0.5.109"
+        }
+      }
+    },
+    "tp_mmb_vibe": {
+      "renames": {
+        "controls": {
+          "lamp": "lamp_age"
+        }
+      }
+    }
+  }
+}

@@ -18,7 +18,9 @@ describe('reviewProject', () => {
   it('laat een kloppend project ongemoeid en meldt niets', () => {
     const { p } = project();
     const r = reviewProject(p, 'test');
-    expect(r.project).toBe(p);
+    // Alleen de stempel van het contract komt erbij (stap 6); de patches blijven dezelfde.
+    expect(r.project.patches).toBe(p.patches);
+    expect(reviewProject(r.project, 'test').project).toBe(r.project);
     expect(r.report.patches).toEqual([]);
     expect(r.report.staleTypes).toEqual([]);
     expect(reportNeedsNotice(r.report)).toBe(false);

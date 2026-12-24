@@ -13,6 +13,7 @@
 // niet vanzelf: het vervangt panelen, en dat besluit is aan de gebruiker.
 
 import { checkPatch, repairPatch, type Finding } from './patchCheck';
+import { CONTRACT_VERSION } from './contractHistory';
 import { seedInternals } from './seedModules';
 import { getProject, updateProject } from './store';
 import { emptyModularProject, type ModularProject, type ModuleType } from './types';
@@ -59,19 +60,36 @@ export function staleModuleTypes(project: ModularProject, editorTypes: ModuleTyp
   return out;
 }
 
-/** Alle patches controleren en het zekere herstellen. Puur. */
+/** Met welk contract een patch bewaard is: zijn eigen stempel (net
+ *  binnengekomen; "" = onbekend), anders die van het project. `null` = onbekend. */
+function savedWith(patch: { contractVersion?: string }, project: ModularProject): string | null {
+  if (patch.contractVersion !== undefined) return patch.contractVersion || null;
+  return project.contractVersion ?? null;
+}
+
+/** Eén patch controleren en herstellen; daarna geldt de stempel van het project. */
+function reviewPatch(patch: ModularProject['patches'][number], project: ModularProject): { patch: ModularProject['patches'][number]; findings: Finding[] } {
+  const findings = checkPatch(patch, project, { savedWith: savedWith(patch, project) });
+  let fixed = repairPatch(patch, findings);
+  if (fixed.contractVersion !== undefined) { const { contractVersion: _v, ...rest } = fixed; void _v; fixed = rest; }
+  return { patch: fixed, findings };
+}
+
+/** Alle patches controleren en het zekere herstellen. Puur. Het project
+ *  krijgt de stempel van het contract van deze editor: wat hierna bewaard
+ *  wordt, past daarbij, en een waardeverandering wordt maar één keer gemeld. */
 export function reviewProject(project: ModularProject, source: string, editorTypes?: ModuleType[]): { project: ModularProject; report: IntakeReport } {
   const patches: PatchReport[] = [];
   let changed = false;
   const next = project.patches.map((patch) => {
-    const findings = checkPatch(patch, project);
-    if (findings.length) patches.push({ patchId: patch.id, patchName: patch.name, findings });
-    const fixed = repairPatch(patch, findings);
-    if (fixed !== patch) changed = true;
-    return fixed;
+    const r = reviewPatch(patch, project);
+    if (r.findings.length) patches.push({ patchId: patch.id, patchName: patch.name, findings: r.findings });
+    if (r.patch !== patch) changed = true;
+    return r.patch;
   });
+  const stamp = project.contractVersion !== CONTRACT_VERSION;
   return {
-    project: changed ? { ...project, patches: next } : project,
+    project: changed || stamp ? { ...project, patches: changed ? next : project.patches, contractVersion: CONTRACT_VERSION } : project,
     report: { source, patches, staleTypes: staleModuleTypes(project, editorTypes) },
   };
 }
@@ -79,7 +97,10 @@ export function reviewProject(project: ModularProject, source: string, editorTyp
 /** Herstel toepassen als bewerking (met undo) en de melding publiceren. */
 export function applyIntake(result: { project: ModularProject; report: IntakeReport }, get: () => ModularProject,
   update: (fn: (p: ModularProject) => ModularProject, opts: { forceCommit: boolean }) => void): void {
-  if (result.project !== get()) update(() => result.project, { forceCommit: true });
+  // Alleen de stempel erbij is geen bewerking: geen eigen undo-stap.
+  const before = get();
+  const onlyStamp = result.project !== before && result.project.patches === before.patches;
+  if (result.project !== before) update(() => result.project, { forceCommit: !onlyStamp });
   publishIntake({ ...result.report, after: get() });
 }
 
@@ -87,8 +108,9 @@ export function applyIntake(result: { project: ModularProject; report: IntakeRep
 export function admitPatch(project: ModularProject, patchId: string, source: string): { project: ModularProject; report: IntakeReport } {
   const patch = project.patches.find((x) => x.id === patchId);
   if (!patch) return { project, report: { source, patches: [], staleTypes: [] } };
-  const findings = checkPatch(patch, project);
-  const fixed = repairPatch(patch, findings);
+  // Een patch van elders zonder eigen stempel erft die van het project niet:
+  // onbekend is onbekend.
+  const { patch: fixed, findings } = reviewPatch(patch.contractVersion === undefined ? { ...patch, contractVersion: '' } : patch, project);
   return {
     project: fixed === patch ? project : { ...project, patches: project.patches.map((x) => (x.id === patchId ? fixed : x)) },
     report: { source, patches: findings.length ? [{ patchId, patchName: patch.name, findings }] : [], staleTypes: [] },

@@ -16,6 +16,8 @@
 //  Cable / signal types
 // ═══════════════════════════════════════════════════════════════════════
 
+import { CONTRACT_VERSION } from './contractHistory';
+
 export type SignalType = 'cv' | 'gate' | 'trigger' | 'audio' | 'midi';
 
 export const SIGNAL_COLOUR: Record<SignalType, string> = {
@@ -664,6 +666,10 @@ export interface Patch {
   id: string;
   name: string;
   description?: string;
+  /** Alleen op een patch die net van elders binnenkwam (pool, take, SysEx):
+   *  het contract waarmee hij bewaard is, "" = onbekend. De patchcontrole
+   *  haalt het weg; daarna geldt `contractVersion` van het project. */
+  contractVersion?: string;
   /** Map in de Patches-tab (vrije tekst, bijv. "Physical modelling"). Alleen
    *  organisatie in de editor; gaat niet naar de firmware. */
   folder?: string;
@@ -785,6 +791,10 @@ export interface ModularProject {
   name: string;
   description?: string;
   configVersion?: string;
+  /** Het firmwarecontract waar de patches in dit project bij passen
+   *  (ED-ST-1 stap 6). De patchcontrole zet het na elke controle; ontbreekt
+   *  het, dan is het project van vóór deze stempel of van elders. */
+  contractVersion?: string;
 
   categories:  ModuleCategory[];
   moduleTypes: ModuleType[];
@@ -844,6 +854,8 @@ export function emptyModularProject(): ModularProject {
   return {
     version: 2,
     name: 'ModularMB',
+    // Wat hier vanaf nu in komt, wordt met het contract van deze editor gemaakt.
+    contractVersion: CONTRACT_VERSION,
     categories:  defaultCategories(),
     moduleTypes: [],
     modules:     [],

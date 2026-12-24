@@ -12,6 +12,7 @@ import {
   resolveControls, resolvePorts,
   type Control, type ControlValue, type ModularProject, type ModuleInstance, type Patch, type Port,
 } from './types';
+import { CONTRACT_HISTORY, CONTRACT_VERSION, versionBefore, type ContractHistory } from './contractHistory';
 
 export type FindingKind =
   | 'unknown-module'      // kabel naar een module die niet in het project staat
@@ -22,7 +23,10 @@ export type FindingKind =
   | 'out-of-range'        // getal buiten min..max, of geen bestaande schakelstand
   | 'bad-value'           // waarde van het verkeerde soort (tekst op een knop)
   | 'unknown-control'     // stand voor een control die het type niet heeft
-  | 'front-target';       // front-item zonder module, control of poort
+  | 'front-target'        // front-item zonder module, control of poort
+  | 'renamed'             // poort of knop heet anders in de firmware: omgezet (contractHistory.ts)
+  | 'removed'             // poort of knop bestaat niet meer in de firmware: weggehaald, met reden
+  | 'value-changed';      // knop betekent iets anders sinds een firmwareversie
 
 /** fix = deterministisch te herstellen; ask = vraagt een besluit; info = ter kennisgeving. */
 export type Severity = 'fix' | 'ask' | 'info';
@@ -39,6 +43,151 @@ export interface Finding {
   /** Voor `front-target`: welk front en welk item (index). */
   frontId?: string;
   itemIndex?: number;
+  /** Voor `renamed` en `removed`: poort of knop, de oude naam en (bij renamed) de nieuwe. */
+  what?: 'port' | 'control';
+  from?: string;
+  to?: string;
+}
+
+export interface CheckOptions {
+  /** De geschiedenis van het contract; standaard die van deze editor. */
+  history?: ContractHistory;
+  /** Het contract waarmee de patch bewaard is. Weggelaten = dat van deze
+   *  editor (een seed, een patch die je nu maakt); `null` = onbekend. */
+  savedWith?: string | null;
+}
+
+// ── Het pad van het contract volgen: hernoemd, verdwenen, andere betekenis ──
+
+const renameKey = (o: Record<string, unknown> | undefined, from: string, to: string): Record<string, unknown> | undefined => {
+  if (!o || !(from in o)) return o;
+  const { [from]: old, ...rest } = o;
+  return to in rest ? rest : { ...rest, [to]: old };   // de nieuwe naam wint als hij er al staat
+};
+const dropKey = (o: Record<string, unknown> | undefined, key: string): Record<string, unknown> | undefined => {
+  if (!o || !(key in o)) return o;
+  const { [key]: _gone, ...rest } = o; void _gone;
+  return rest;
+};
+
+type Snapshot = Pick<Patch, 'connections' | 'controlState' | 'fronts'> & { controlLabels?: Patch['controlLabels'] };
+
+/** Eén naam omzetten (of met `to === null` weghalen) overal waar een patch hem noemt. */
+function renameIn<T extends Snapshot>(p: T, moduleId: string, what: 'port' | 'control', from: string, to: string | null): T {
+  let next = p;
+  if (what === 'port') {
+    const hit = (e: { moduleId: string; portId: string }): boolean => e.moduleId === moduleId && e.portId === from;
+    if (p.connections.some((c) => hit(c.from) || hit(c.to))) {
+      next = { ...next, connections: to === null
+        ? p.connections.filter((c) => !hit(c.from) && !hit(c.to))
+        : p.connections.map((c) => (hit(c.from) || hit(c.to) ? { ...c,
+            from: hit(c.from) ? { ...c.from, portId: to } : c.from,
+            to: hit(c.to) ? { ...c.to, portId: to } : c.to } : c)) };
+    }
+  } else {
+    const state = p.controlState[moduleId];
+    if (state && from in state) {
+      const s = (to === null ? dropKey(state, from) : renameKey(state, from, to)) as Record<string, ControlValue>;
+      next = { ...next, controlState: { ...p.controlState, [moduleId]: s } };
+    }
+    const labels = p.controlLabels?.[moduleId];
+    if (labels && from in labels) {
+      const l = (to === null ? dropKey(labels, from) : renameKey(labels, from, to)) as Record<string, string>;
+      next = { ...next, controlLabels: { ...p.controlLabels, [moduleId]: l } };
+    }
+  }
+  if (p.fronts?.some((f) => f.items.some((it) => it.kind !== 'group' && it.moduleId === moduleId
+    && (what === 'port' ? it.kind === 'port' && it.portId === from : it.kind === 'control' && it.controlId === from)))) {
+    next = { ...next, fronts: p.fronts.map((f) => ({ ...f, items: f.items.flatMap((it) => {
+      if (it.kind === 'group' || it.moduleId !== moduleId) return [it];
+      if (what === 'port' && it.kind === 'port' && it.portId === from) return to === null ? [] : [{ ...it, portId: to }];
+      if (what === 'control' && it.kind === 'control' && it.controlId === from) return to === null ? [] : [{ ...it, controlId: to }];
+      return [it];
+    }) })) };
+  }
+  return next;
+}
+
+function mentions(p: Snapshot, moduleId: string, what: 'port' | 'control', id: string): boolean {
+  if (what === 'port') {
+    if (p.connections.some((c) => (c.from.moduleId === moduleId && c.from.portId === id) || (c.to.moduleId === moduleId && c.to.portId === id))) return true;
+  } else if ((p.controlState[moduleId] && id in p.controlState[moduleId]!) || (p.controlLabels?.[moduleId] && id in p.controlLabels[moduleId]!)) return true;
+  return !!p.fronts?.some((f) => f.items.some((it) => it.kind !== 'group' && it.moduleId === moduleId
+    && (what === 'port' ? it.kind === 'port' && it.portId === id : it.kind === 'control' && it.controlId === id)));
+}
+
+/** Wat het contract over deze patch zegt. `fix` is al zeker; de rest is een melding. */
+function historyFindings(patch: Patch, project: ModularProject, history: ContractHistory, savedWith: string | null): Finding[] {
+  const out: Finding[] = [];
+  const modById = new Map(project.modules.map((m) => [m.id, m]));
+  const name = (m: ModuleInstance): string => m.name || m.typeId;
+  const soort = (w: 'port' | 'control'): string => (w === 'port' ? 'poort' : 'knop');
+  for (const id of patchModuleIds(patch, project)) {
+    const m = modById.get(id);
+    const h = m ? history.modules[m.typeId] : undefined;
+    if (!m || !h) continue;
+    // Een eigen paneel (override) dat de oude naam nog echt heeft, blijft zoals het is.
+    const has = (w: 'port' | 'control', x: string): boolean => (w === 'port'
+      ? resolvePorts(m, project.moduleTypes).some((p) => p.id === x)
+      : resolveControls(m, project.moduleTypes).some((c) => c.id === x));
+    for (const what of ['port', 'control'] as const) {
+      const key = what === 'port' ? 'ports' : 'controls';
+      for (const [from, to] of Object.entries(h.renames?.[key] ?? {})) {
+        if (has(what, from) || !mentions(patch, id, what, from)) continue;
+        out.push({ kind: 'renamed', severity: 'fix', moduleId: id, what, from, to,
+          message: `${name(m)}: ${soort(what)} ${from} heet nu ${to}; omgezet` });
+      }
+      for (const [from, since] of Object.entries(h.removed?.[key] ?? {})) {
+        if (has(what, from) || !mentions(patch, id, what, from)) continue;
+        out.push({ kind: 'removed', severity: 'fix', moduleId: id, what, from,
+          message: `${name(m)}: ${soort(what)} ${from} bestaat niet meer${since ? ` sinds firmware ${since}` : ''}; ${what === 'port' ? 'de kabel' : 'de stand'} is weggehaald` });
+      }
+    }
+    for (const r of h.remaps ?? []) {
+      if (savedWith !== null && !versionBefore(savedWith, r.since)) continue;   // al bewaard met de nieuwe betekenis
+      if (r.port) {
+        // Een poort die iets anders doet: alleen als er een kabel op zit.
+        const pid = r.port;
+        if (!patch.connections.some((c) => (c.to.moduleId === id && c.to.portId === pid) || (c.from.moduleId === id && c.from.portId === pid))) continue;
+        const pl = resolvePorts(m, project.moduleTypes).find((x) => x.id === pid)?.name || pid;
+        out.push({ kind: 'value-changed', severity: 'ask', moduleId: id,
+          message: `${name(m)}: ${pl} werkt anders sinds firmware ${r.since}. ${r.note ?? 'Luister en stel bij.'}` });
+        continue;
+      }
+      if (!r.control) continue;
+      const c = resolveControls(m, project.moduleTypes).find((x) => x.id === r.control);
+      const label = c?.label || r.control;
+      const v = patch.controlState[id]?.[r.control];
+      const mapped = r.map && typeof v === 'number' ? r.map[String(v)] : undefined;
+      if (savedWith !== null && mapped !== undefined) {
+        if (mapped !== v) out.push({ kind: 'value-changed', severity: 'fix', moduleId: id, controlId: r.control, value: mapped,
+          message: `${name(m)}: ${label} is omgenummerd sinds firmware ${r.since}: ${v} wordt ${mapped}` });
+        continue;
+      }
+      if (r.map && v === undefined) continue;   // geen stand bewaard: de standaard van nu geldt
+      out.push({ kind: 'value-changed', severity: 'ask', moduleId: id, controlId: r.control,
+        message: `${name(m)}: ${label} werkt anders sinds firmware ${r.since}. ${r.note ?? 'De stand is niet zeker om te rekenen; luister en stel bij.'}` });
+    }
+  }
+  return out;
+}
+
+/** De zekere stappen uit de geschiedenis toepassen (ook op de bewaarde versie). */
+function applyHistory(patch: Patch, fixes: Finding[]): Patch {
+  let next = patch;
+  for (const f of fixes) {
+    if (f.kind === 'renamed' || f.kind === 'removed') {
+      const to = f.kind === 'renamed' ? f.to! : null;
+      next = renameIn(next, f.moduleId!, f.what!, f.from!, to);
+      if (next.saved) {
+        const s = renameIn(next.saved as Snapshot, f.moduleId!, f.what!, f.from!, to);
+        if (s !== next.saved) next = { ...next, saved: s as Patch['saved'] };
+      }
+    } else if (f.kind === 'value-changed' && f.value !== undefined) {
+      next = { ...next, controlState: { ...next.controlState, [f.moduleId!]: { ...next.controlState[f.moduleId!], [f.controlId!]: f.value } } };
+    }
+  }
+  return next;
 }
 
 /** Signaalsoorten die elkaar verdragen. CV en gate/trigger mengen mag
@@ -96,8 +245,12 @@ function patchModuleIds(patch: Patch, project: ModularProject): Set<string> {
   return ids;
 }
 
-export function checkPatch(patch: Patch, project: ModularProject): Finding[] {
-  const out: Finding[] = [];
+export function checkPatch(original: Patch, project: ModularProject, opts: CheckOptions = {}): Finding[] {
+  // Eerst het pad van het contract: wat hernoemd of verdwenen is, telt
+  // daarna niet nog eens als "poort bestaat niet".
+  const savedWith = opts.savedWith === undefined ? CONTRACT_VERSION : opts.savedWith;
+  const out: Finding[] = historyFindings(original, project, opts.history ?? CONTRACT_HISTORY, savedWith);
+  const patch = applyHistory(original, out.filter((f) => f.severity === 'fix'));
   const modById = new Map(project.modules.map((m) => [m.id, m]));
   const typeIds = new Set(project.moduleTypes.map((t) => t.id));
   const name = (m: ModuleInstance): string => m.name || m.typeId;
@@ -174,6 +327,7 @@ export function checkPatch(patch: Patch, project: ModularProject): Finding[] {
 export function repairPatch(patch: Patch, findings: Finding[]): Patch {
   const fixes = findings.filter((f) => f.severity === 'fix');
   if (!fixes.length) return patch;
+  patch = applyHistory(patch, fixes);
   const dropCables = new Set(fixes.filter((f) => f.kind === 'unknown-module' || f.kind === 'missing-port').map((f) => f.connectionId!));
   const values = fixes.filter((f) => f.kind === 'out-of-range' || f.kind === 'bad-value');
   const frontDrops = new Map<string, Set<number>>();
