@@ -70,11 +70,13 @@ export class ScreenKeyboardSource extends BaseSource {
     this.active = true;
     window.addEventListener('keydown', this.kd);
     window.addEventListener('keyup',   this.ku);
+    window.addEventListener('change',  this.onChange, true);
   }
   stop(): void {
     this.active = false;
     window.removeEventListener('keydown', this.kd);
     window.removeEventListener('keyup',   this.ku);
+    window.removeEventListener('change',  this.onChange, true);
     this.down.forEach((n) => this.emit({ kind: 'noteOff', note: n }));
     this.down.clear();
   }
@@ -115,15 +117,30 @@ export class ScreenKeyboardSource extends BaseSource {
     return tag === 'textarea' || !!t?.isContentEditable;
   }
 
+  private static isSelect(t: EventTarget | null): t is HTMLSelectElement {
+    return (t as HTMLElement | null)?.tagName?.toLowerCase() === 'select';
+  }
+  private lastKey = -1e9;
+  /** Een keuzelijst die met de muis of vinger is gezet, laat de focus los:
+   *  anders springt hij bij elke noottoets naar een naam met die letter.
+   *  Wie met de pijltjes door de lijst loopt, houdt de focus. */
+  private onChange = (e: Event): void => {
+    if (!ScreenKeyboardSource.isSelect(e.target)) return;
+    if (performance.now() - this.lastKey < 400) return;
+    e.target.blur();
+  };
+
   private kd = (e: KeyboardEvent): void => {
+    this.lastKey = performance.now();
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (ScreenKeyboardSource.isTyping(e)) return;
     const k = e.key.toLowerCase();
-    if (k === 'z') { e.preventDefault(); this.octave = Math.max(0, this.octave - 1); return; }
-    if (k === 'x') { e.preventDefault(); this.octave = Math.min(8, this.octave + 1); return; }
+    if (k === 'z') { e.preventDefault(); if (ScreenKeyboardSource.isSelect(e.target)) e.target.blur(); this.octave = Math.max(0, this.octave - 1); return; }
+    if (k === 'x') { e.preventDefault(); if (ScreenKeyboardSource.isSelect(e.target)) e.target.blur(); this.octave = Math.min(8, this.octave + 1); return; }
     const off = ScreenKeyboardSource.KEYMAP[k];
     if (off === undefined) return;
     e.preventDefault();
+    if (ScreenKeyboardSource.isSelect(e.target)) e.target.blur();
     this.pressNote(this.octave * 12 + 12 + off);
   };
   private ku = (e: KeyboardEvent): void => {

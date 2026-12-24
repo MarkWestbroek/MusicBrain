@@ -32,10 +32,12 @@ afterEach(() => vi.unstubAllGlobals());
 describe('computertoetsen als noten', () => {
   it('speelt door als een keuzelijst de focus heeft, zonder dat de lijst verspringt', () => {
     const k = setup();
-    const e = k.press('a', { tagName: 'SELECT' });
+    let blurred = 0;
+    const e = k.press('a', { tagName: 'SELECT', blur: () => { blurred++; } });
     expect(k.events.map((x) => x.kind)).toEqual(['noteOn']);
     expect(e.prevented).toBe(true);
-    expect(k.press('z', { tagName: 'SELECT' }).prevented).toBe(true);
+    expect(blurred).toBe(1);
+    expect(k.press('z', { tagName: 'SELECT', blur: () => {} }).prevented).toBe(true);
   });
 
   it('speelt door op een schuif, maar niet in een tekstveld', () => {
