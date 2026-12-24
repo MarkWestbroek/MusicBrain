@@ -798,10 +798,10 @@
     (net /LEDK_A
       (pins U1-23 R2-1)
     )
-    (net /DBG_TX
+    (net /DBG_RX
       (pins U1-36 J4-1)
     )
-    (net /DBG_RX
+    (net /DBG_TX
       (pins U1-37 J4-2)
     )
     (net /AXON_TX
@@ -886,7 +886,7 @@
       (pins J3-13 R18-1 C22-1)
     )
     (class kicad_default /ACTLED /ACT_K /AXON_RX /AXON_TX /BOOT /CC1 /CC2
-      /DBG_RX /DBG_TX /ESP_EN /EXRES /LEDK /LEDK_A /LINKLED /LINK_K /RCT /RD_N
+      /DBG_TX /DBG_RX /ESP_EN /EXRES /LEDK /LEDK_A /LINKLED /LINK_K /RCT /RD_N
       /RD_P /RXN /RXP /RXTRM /SHLD /TCT /TOCAP /TXN /TXP /V12O /VBUS /W_CS
       /W_INT /W_MISO /W_MOSI /W_RST /W_SCLK /XI /XO GND
       (circuit
@@ -953,7 +953,7 @@
     (via "Via[0-1]_500:300_um"  168000 -102000 (net GND)(type route))
     (via "Via[0-1]_500:300_um"  102000 -143000 (net GND)(type route))
     (via "Via[0-1]_500:300_um"  168000 -143000 (net GND)(type route))
-    (via "Via[0-1]_500:300_um"  135000 -101500 (net /DBG_TX)(type route))
+    (via "Via[0-1]_500:300_um"  135000 -101500 (net /DBG_RX)(type route))
     (via "Via[0-1]_500:300_um"  112000 -128000 (net GND)(type route))
     (via "Via[0-1]_500:300_um"  128000 -130000 (net GND)(type route))
     (via "Via[0-1]_500:300_um"  140000 -128000 (net GND)(type route))

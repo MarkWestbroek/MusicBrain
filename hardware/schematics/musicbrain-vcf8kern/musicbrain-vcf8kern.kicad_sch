@@ -5,9 +5,9 @@
   (uuid "efc80000-0000-4000-8000-000000000000")
   (paper "A3")
   (title_block
-    (title "MusicBrain VCF8-kern (rev 0.1)")
-    (date "2026-07-20")
-    (rev "0.1")
+    (title "MusicBrain VCF8-kern (rev 0.2)")
+    (date "2026-12-24")
+    (rev "0.2")
     (company "MusicBrain project")
     (comment 1 "Kernkaart 110x70, kernslot-contract v1.1 (poly-analog-spec B7)")
     (comment 2 "8x SSI2140 cascade + pole-mixing (Fig20/AN701) - 1 pagina per stem")

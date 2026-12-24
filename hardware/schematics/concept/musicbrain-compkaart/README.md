@@ -50,7 +50,7 @@ Pico-2-achtig bordje, STM32G431-core ~€6); dochter A ≈ €10 (THAT2181).
 
 - **MCU-keuze**: één breadboard-avond (SPI-slave op CS2 vs. ADC/DAC aan
   boord) — zie plan §5.
-- THAT2181-pinout tegen de datasheet; SYM-trim.
+- SYM-trim. (THAT2181-pinout nagelopen en hersteld per datasheet, 2026-12-24.)
 - ADC-ingang: 12-bit resolutie geeft ~−72 dB vloer in de detector — voor de
   opto/vari-mu-stijl ruim; voor "knie op −40 dB" checken.
 - Bus-protocol op CS2: register-map (parameters in, GR/knopstanden uit) —

@@ -17,8 +17,8 @@ import os
 
 OUT_DIR = r"d:\Git\Muziek\MusicBrain\hardware\schematics\musicbrain-dac8"
 os.makedirs(OUT_DIR, exist_ok=True)
-DATE = "2026-07-16"
-REV = "2.0"
+DATE = "2026-12-24"
+REV = "2.1"   # 2.1: ADR421 VOUT = pin 6 (2.0 had pin 8 = TP)
 
 GEBRUIKT = {'GND', '+12V', '-12V', '+3V3', '/SCLK', '/MOSI', '/MISO', '/CS',
             '/LDAC'}
@@ -46,9 +46,11 @@ s = Sch("d0900000-0000-4000-8000-000000000000", "musicbrain-dac8",
 s.libs += [R_SYM, C_SYM, CP_SYM, FLAG_SYM,
            conn_symbol("Conn_02x12", 12), conn1_symbol("Conn_01x10", 10),
            box_symbol("AD5754", AD_L, AD_R, width=20.32),
+           # ADR421 SOIC-8 per datasheet Rev. J p.9: 2 VIN, 4 GND, 5 TRIM,
+           # 6 VOUT; 1 en 8 = TP (testpin, NIET aansluiten), 3/7 NIC
            box_symbol("ADR421",
                       [("2", "VIN", "power_in"), ("4", "GND", "power_in")],
-                      [("8", "VOUT", "output")]),
+                      [("6", "VOUT", "output")]),
            power_symbol("GND", False), power_symbol("+3V3", True),
            power_symbol("+12V", True), power_symbol("-12V", False)]
 
@@ -197,7 +199,7 @@ def admap(sfx, sdin, sdo):
 
 J1_MAP = bus.j1_map(b, GEBRUIKT)
 J2_MAP = b.nm({'1': 'GND', '10': 'GND', **{str(k+1): f'/CV{k}' for k in range(1, 9)}})
-U3_MAP = b.nm({'2': '+12V', '4': 'GND', '8': '/VREF'})
+U3_MAP = b.nm({'2': '+12V', '4': 'GND', '6': '/VREF'})
 
 b.fp(bus.HDR_BUS[0], bus.HDR_BUS[1], 'J1', 'BUS',
      CX + bus.BUS_HALF, bus.BY1 - bus.CONN_INSET, 270, J1_MAP)
@@ -266,6 +268,16 @@ ses = os.path.join(OUT_DIR, "musicbrain-dac8.ses")
 if os.path.exists(ses):
     nt, nv = apply_ses(b, ses)
     print(f"SES: {nt} sporen, {nv} vias overgenomen")
+    # rev 2.1: de SES is nog van 2.0 (VREF eindigt daar op U3-pin 8 = TP).
+    # Alleen dat laatste stuk gaat nu naar pin 6 (VOUT); rest ongewijzigd.
+    # Bij een verse SES vervalt dit blok vanzelf (asserts slaan dan aan).
+    _oud = [i for i, t in enumerate(b.tracks)
+            if t[0] == b.NI['/VREF'] and tuple(t[3][-1]) == (160.975, 114.095)]
+    assert len(_oud) == 1, 'verse SES? controleer VREF bij U3'
+    _n, _l, _w, _pts = b.tracks[_oud[0]]
+    assert tuple(_pts[0]) == (163.3526, 121.1873)
+    b.tracks[_oud[0]] = (_n, _l, _w, [_pts[0], (163.3526, 118.0),
+                         (161.9876, 116.635), P['U3']['6']])
     print(f"snap_stubs: {b.snap_stubs()} stubs aangevuld")
 
 # GND-hechtvia's: hoeken/randen + eiland-via's uit gnd_stitch.json

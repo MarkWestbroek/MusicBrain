@@ -132,7 +132,7 @@ PCB steunt beide; het is een bestockings-/BOM-keuze, geen bordwijziging.
   geïntegreerde magnetics; gaat sowieso met een lintkabel naar het paneel, dus
   rechte of haakse header maakt alleen uit voor de kabelbocht. Geen bord-Ethernet-
   connector: dat zit op het paneel.
-- **J4 (1×3, noordrand)** — **debug-UART (UART0, TX0/RX0/GND)**, alleen tijdens
+- **J4 (1×3, noordrand)** — **debug-UART (UART0, pin 1..3 = RX0/TX0/GND)**, alleen tijdens
   firmware-bring-up. **Naar de noordrand verplaatst (2026-07-20)**: de DBG-pinnen
   (module 36/37) liggen op de NO-hoek van de module, dus dit was een korte,
   makkelijke route (loterij meteen DRC 0/0). Zo staat J4 weg van de zuidrand

@@ -6,8 +6,8 @@
   (paper "A3")
   (title_block
     (title "MusicBrain VCF8-kern - in/uit + DACs + buffers")
-    (date "2026-07-20")
-    (rev "0.1")
+    (date "2026-12-24")
+    (rev "0.2")
     (company "MusicBrain project")
 
   )
@@ -119,7 +119,7 @@
           (number "4" (effects (font (size 1.0 1.0)))))
         (pin output line (at 11.43 1.27 180) (length 2.54)
           (name "VOUT" (effects (font (size 1.27 1.27))))
-          (number "8" (effects (font (size 1.0 1.0)))))
+          (number "6" (effects (font (size 1.0 1.0)))))
       )
     )
     (symbol "Custom:DAC128S085"

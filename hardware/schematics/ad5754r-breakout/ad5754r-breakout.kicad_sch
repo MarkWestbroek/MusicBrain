@@ -6,8 +6,8 @@
 	(paper "A4")
 	(title_block
 		(title "MusicBrain - AD5754 Quad DAC Breakout")
-		(date "2026-07-03")
-		(rev "2.0")
+		(date "2026-12-24")
+		(rev "2.1")
 		(company "MusicBrain project")
 		(comment 1 "Quad 16-bit DAC, bipolar +/-5V, TSSOP-24-EP, SPI")
 		(comment 2 "AD5754BREZ (non-R) + ADR421 external 2.5V reference (mandatory)")
@@ -1215,7 +1215,7 @@
 				(pin no_connect line
 					(at -7.62 5.08 0)
 					(length 2.54)
-					(name "NC"
+					(name "TP"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1287,7 +1287,7 @@
 				(pin no_connect line
 					(at 7.62 -2.54 180)
 					(length 2.54)
-					(name "NC"
+					(name "TRIM"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -1305,14 +1305,14 @@
 				(pin no_connect line
 					(at 7.62 0 180)
 					(length 2.54)
-					(name "NC"
+					(name "TP"
 						(effects
 							(font
 								(size 1.27 1.27)
 							)
 						)
 					)
-					(number "6"
+					(number "8"
 						(effects
 							(font
 								(size 1 1)
@@ -1348,7 +1348,7 @@
 							)
 						)
 					)
-					(number "8"
+					(number "6"
 						(effects
 							(font
 								(size 1 1)

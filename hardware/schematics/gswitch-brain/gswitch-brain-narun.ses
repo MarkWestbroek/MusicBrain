@@ -2307,7 +2307,7 @@
           (type protect)
         )
       )
-      (net /DBG_TX
+      (net /DBG_RX
         (via "Via[0-1]_500:300_um" 1120000 -1363880
           (type protect)
         )
@@ -2357,7 +2357,7 @@
           (type protect)
         )
       )
-      (net /DBG_RX
+      (net /DBG_TX
         (via "Via[0-1]_500:300_um" 1874690 -1205580
           (type protect)
         )

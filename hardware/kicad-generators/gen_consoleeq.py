@@ -35,8 +35,8 @@ Bitmap 74HC595 #1 (QA..QH): HPF_A0 HPF_A1 HPF_BYP LOW_A0 LOW_A1 MID_A0
 MID_A1 MID_A2; #2: LOW_BC MID_BC HI_BC (1 = cut) + 5 reserve (CLR_BYP...).
 DAC128S085 A/B/C = gain LOW/MID/HIGH (0 V = vol, 3V3 = uit), D-H reserve.
 
-Pinouts ADG408/ADG409/THAT2181 uit het geheugen opgetekend: VERIFIEREN tegen
-de datasheets voor er een PCB komt (zie README, status concept).
+Pinouts ADG408/ADG409/THAT2181 op 2026-12-24 nagelopen tegen de datasheets
+(ADG klopte; THAT2181 was fout genummerd en is hersteld).
 """
 import os
 import sys
@@ -90,10 +90,10 @@ M408_L = [("1", "A0", "input"), ("2", "EN", "input"), ("3", "V-", "power_in"),
 M408_R = [("16", "A1", "input"), ("15", "A2", "input"), ("14", "GND", "power_in"),
           ("13", "V+", "power_in"), ("12", "S5", "passive"), ("11", "S6", "passive"),
           ("10", "S7", "passive"), ("9", "S8", "passive")]
-# THAT2181 SIP-8: 1 Ec+ 2 Ec- 3 GND 4 SYM 5 V- 6 OUT 7 V+ 8 IN
-VCA_L = [("1", "Ec+", "input"), ("2", "Ec-", "input"), ("3", "GND", "power_in"),
+# THAT2181 SIP-8 (datasheet tabel 1): 1 IN 2 Ec+ 3 Ec- 4 SYM 5 V- 6 GND 7 V+ 8 OUT
+VCA_L = [("2", "Ec+", "input"), ("3", "Ec-", "input"), ("6", "GND", "power_in"),
          ("4", "SYM", "input")]
-VCA_R = [("8", "IN", "input"), ("7", "V+", "power_in"), ("6", "OUT", "output"),
+VCA_R = [("1", "IN", "input"), ("7", "V+", "power_in"), ("8", "OUT", "output"),
          ("5", "V-", "power_in")]
 
 s = Sch("c0e40000-0000-4000-8000-000000000001", NAME,
@@ -101,7 +101,7 @@ s = Sch("c0e40000-0000-4000-8000-000000000001", NAME,
         REV, DATE,
         ("CONCEPT: schema zonder PCB. Slot 2x12 (spi-bus-spec v2.0), busvoeding +/-12V, 3V3",
          "Audio analoog J2 IN->UIT; Brain stuurt gains (DAC128S085) en logica (2x 74HC595 op CS2=IRQ)",
-         "Mux-pinouts (ADG408/409) en THAT2181 VERIFIEREN tegen datasheet voor een PCB"))
+         "Pinouts ADG408/409 en THAT2181 per datasheet nagelopen (2026-12-24)"))
 s.libs += [R_SYM, C_SYM, CP_SYM, FLAG_SYM,
            conn_symbol("Conn_02x12", 12), conn1_symbol("Conn_01x10", 10),
            box_symbol("TL074", TL_L, TL_R),

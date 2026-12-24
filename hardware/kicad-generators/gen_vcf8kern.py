@@ -1,4 +1,4 @@
-"""MusicBrain VCF8-kern (rev 0.1) - 8-stemmige multimode VCF-kernkaart.
+"""MusicBrain VCF8-kern (rev 0.2) - 8-stemmige multimode VCF-kernkaart.
 
 Poly-analog-spoor (doc/poly-analog-spec.md, VCF8 + B3/B7/B10). Staande
 kernkaart (kernslot-contract v1.1, B7) achter de VCF8-backbone. 110x92,
@@ -44,8 +44,8 @@ from cardlib import Board
 OUT_DIR = os.path.abspath(os.path.join(
     os.path.dirname(__file__), '..', 'schematics', 'musicbrain-vcf8kern'))
 os.makedirs(OUT_DIR, exist_ok=True)
-DATE = "2026-07-20"
-REV = "0.1"
+DATE = "2026-12-24"
+REV = "0.2"   # 0.2: ADR421 VOUT = pin 6 (0.1 had pin 8 = TP)
 
 POWER = {'GND', '+12V', '-12V', '+3V3'}
 
@@ -136,7 +136,8 @@ def dac_nm():
             '16': 'SCLK2'}
 
 
-ADR_NM = {'2': '+12V', '4': 'GND', '8': 'VREF'}
+# ADR421 SOIC-8: VOUT = pin 6; 1/8 = TP, niet aansluiten (datasheet Rev. J p.9)
+ADR_NM = {'2': '+12V', '4': 'GND', '6': 'VREF'}
 LM311_NM = {'1': 'TG', '2': 'TIN', '3': 'GND', '4': '-12V', '5': None,
             '6': None, '7': 'TOUT', '8': '+12V'}
 Q1_NM = {'1': 'TEN', '2': 'GND', '3': 'TG'}
@@ -275,7 +276,7 @@ TL_R = [("14", "OUT4", "output"), ("13", "IN4-", "input"), ("12", "IN4+", "input
         ("11", "V-", "power_in"), ("10", "IN3+", "input"), ("9", "IN3-", "input"),
         ("8", "OUT3", "output")]
 ADR_L = [("2", "VIN", "power_in"), ("4", "GND", "power_in")]
-ADR_R = [("8", "VOUT", "output")]
+ADR_R = [("6", "VOUT", "output")]
 Q_L = [("1", "G", "input"), ("2", "S", "passive")]
 Q_R = [("3", "D", "passive")]
 
@@ -555,7 +556,7 @@ def io_sheet():
 
 
 def root_sheet():
-    d = SH.Doc(ROOT_UUID, PROJ, "MusicBrain VCF8-kern (rev 0.1)", REV, DATE, 1,
+    d = SH.Doc(ROOT_UUID, PROJ, f"MusicBrain VCF8-kern (rev {REV})", REV, DATE, 1,
                ("Kernkaart 110x70, kernslot-contract v1.1 (poly-analog-spec B7)",
                 "8x SSI2140 cascade + pole-mixing (Fig20/AN701) - 1 pagina per stem",
                 "cutoff 2x AD5754 daisy; Q DAC128S085; tune LM311+4051; audio jack8"))
@@ -944,6 +945,20 @@ if os.path.exists(ses):
         return key in _dels or (key[1], key[0]) in _dels
     b.tracks[:] = [(n, l, w, pts) for (n, l, w, pts) in b.tracks
                    if not (len(pts) == 2 and _seg_in(pts[0], pts[1]))]
+    # Rev 0.2: U33 (ADR421) VOUT = pin 6. De SES is nog van 0.1 en eindigt op
+    # pin 8 (TP); vervang alleen die aftakking door pin 6 -> via -> VREF-baan.
+    _v = {((151.475, 153.095), (154.7582, 153.095)),
+          ((155.0286, 153.095), (154.7582, 153.095))}
+    _nt = len(b.tracks)
+    b.tracks[:] = [t for t in b.tracks
+                   if not (t[0] == b.NI['VREF'] and len(t[3]) == 2
+                           and tuple(map(tuple, t[3])) in _v)]
+    assert _nt - len(b.tracks) == 2, 'verse SES? controleer VREF bij U33'
+    b.vias[:] = [v for v in b.vias
+                 if not (v[0] == b.NI['VREF'] and (v[1], v[2]) == (154.7582, 153.095))]
+    b.T('VREF', 'F.Cu', 0.2, b.P['U33']['6'], (153.725, 155.635), (153.91, 155.45))
+    b.V('VREF', 153.91, 155.45)
+    b.T('VREF', 'B.Cu', 0.2, (153.91, 155.45), (155.1275, 155.45))
     b.T('CS', 'F.Cu', 0.25, (155.6, 184.6), b.P['J1']['11'])
     b.T('AOUT2', 'B.Cu', 0.25, (175.0, 102.8), b.P['J3']['3'])
     b.T('AIN7', 'F.Cu', 0.25, (135.0, 102.8), b.P['J2']['8'])
@@ -1049,4 +1064,4 @@ if os.path.exists(ses):
 
 
 b.write(os.path.join(OUT_DIR, "musicbrain-vcf8kern.kicad_pcb"))
-print("written musicbrain-vcf8kern (rev 0.1)")
+print(f"written musicbrain-vcf8kern (rev {REV})")

@@ -5,8 +5,13 @@ modules aan: sequenties, LFO's, envelopes of random spanningen naar
 elke Eurorack-ingang, sample-synchroon over alle kanalen (LDAC).
 Combineer met een jack8 als front.
 
-**Status**: rev 2.0 — ERC 0, netlijst pad-voor-pad geverifieerd, DRC 0/0.
+**Status**: rev 2.1 — ERC 0, netlijst pad-voor-pad geverifieerd, DRC 0/0.
 **Spec**: `doc/spi-bus-spec.md` v2.0. Bord **60 × 45 mm**, 2 lagen.
+
+> **Rev 2.1 (2026-12-24) vervangt 2.0 — rev 2.0 niet bestellen.** VREF hing aan
+> pin 8 van de ADR421; dat is een testpin (TP, niet aansluiten). De uitgang
+> VOUT zit op **pin 6** (datasheet Rev. J, p. 9). Alleen het laatste stuk
+> VREF-spoor bij de ADR421 is verlegd; plaatsing en overig koper zijn gelijk.
 
 ## Gen 2 (rev 2.0, 2026-07-16)
 

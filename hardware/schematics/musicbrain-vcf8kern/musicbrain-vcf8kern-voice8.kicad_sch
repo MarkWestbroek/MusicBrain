@@ -6,8 +6,8 @@
   (paper "A3")
   (title_block
     (title "MusicBrain VCF8-kern - stem 8")
-    (date "2026-07-20")
-    (rev "0.1")
+    (date "2026-12-24")
+    (rev "0.2")
     (company "MusicBrain project")
 
   )

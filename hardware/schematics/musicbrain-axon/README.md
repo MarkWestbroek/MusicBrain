@@ -57,7 +57,9 @@ Nog niet besteld; eerst firmware-bring-up-plan.
   SS34 (bus-5V wint als beide aangesloten zijn). Daarna gaat firmware
   via WiFi-OTA.
 - **U3 AMS1117-3.3** + ferriet naar de analoge 3V3 van de W5500.
-- **J4 DEBUG (1×3)**: UART0 TX/RX/GND.
+- **J4 DEBUG (1×3)**: UART0, pin 1 = RX (in, module-pin 36), pin 2 = TX (uit,
+  module-pin 37), pin 3 = GND. (Tot 2026-12-24 stonden RX en TX verwisseld in
+  schema en docs; het koper is niet veranderd.)
 
 ## Firmware-kant (nog te bouwen)
 

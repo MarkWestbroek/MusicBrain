@@ -4,7 +4,12 @@
 ±10 V-uitgangen zonder een slot te gebruiken; jacks via de jack4.
 
 **Status**: schema ERC-schoon; PCB volledig geroute (DRC 0 fouten,
-0 unconnected). Bord: 50×35 mm, 2 lagen. Rev 2.0.
+0 unconnected). Bord: 50×35 mm, 2 lagen. Rev 2.1.
+
+> **Rev 2.1 (2026-12-24) vervangt 2.0 — rev 2.0 niet bestellen.** VREF hing aan
+> pin 8 van de ADR421; dat is een testpin (TP, niet aansluiten). De uitgang
+> VOUT zit op **pin 6** (datasheet Rev. J, p. 9). Alleen het laatste stuk
+> VREF-spoor bij de ADR421 is verlegd; plaatsing en overig koper zijn gelijk.
 
 ## Wat het is
 

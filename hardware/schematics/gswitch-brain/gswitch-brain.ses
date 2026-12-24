@@ -1699,7 +1699,7 @@
           )
         )
       )
-      (net /DBG_RX
+      (net /DBG_TX
         (wire
           (path F.Cu 2000
             1874692 -1205582

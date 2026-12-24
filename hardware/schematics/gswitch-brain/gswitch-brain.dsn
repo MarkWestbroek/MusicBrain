@@ -1112,10 +1112,10 @@
     (net /B_DRETJ
       (pins J11-6 R22-1)
     )
-    (net /DBG_TX
+    (net /DBG_RX
       (pins U1-36 J9-1)
     )
-    (net /DBG_RX
+    (net /DBG_TX
       (pins U1-37 J9-2)
     )
     (net /A_CLK
@@ -1233,7 +1233,7 @@
       /A_DATA5 /A_DATAJ /A_DRETJ /A_EN /A_EN5 /A_ENJ /A_LATCH /A_LATCH5 /A_LATCHJ
       /BCK_EN /BOOT /BST /BTN1 /BTN2 /BTN3 /BTN4 /B_CLK /B_CLK5 /B_CLKJ /B_DATA
       /B_DATA5 /B_DATAJ /B_DRETJ /B_EN /B_EN5 /B_ENJ /B_LATCH /B_LATCH5 /B_LATCHJ
-      /CC1 /CC2 /DBG_RX /DBG_TX /DRET_A /DRET_B /ENC_A /ENC_B /ENC_SW /ESP_EN
+      /CC1 /CC2 /DBG_TX /DBG_RX /DRET_A /DRET_B /ENC_A /ENC_B /ENC_SW /ESP_EN
       /FB /LEDK /LEDK_A /MIDI_RX /MIDI_TX /MIN4 /MIN5 /MINA /MOUT4 /MOUT5
       /MTX5 /MTXN /RAWF /SCL /SDA /SPARE1 /SPARE2 /SPARE3 /SPARE4 /SPARE5
       /SPARE6 /SW /VBUS GND
@@ -1426,9 +1426,9 @@
     (wire (path F.Cu 200  133500 -147712  133912 -148125  133912 -149006)(net /A_DRETJ)(type route))
     (wire (path F.Cu 200  171350 -152460  173500 -150310  173500 -147712)(net /B_DRETJ)(type route))
     (wire (path F.Cu 200  116588 -121446  111031 -127002  111031 -132035  108876 -134190
-            108876 -139664  108040 -140500)(net /DBG_RX)(type route))
-    (wire (path B.Cu 200  187469 -120558  184836 -117926  120108 -117926  116588 -121446)(net /DBG_RX)(type route))
-    (wire (path F.Cu 200  192750 -122400  189311 -122400  187469 -120558)(net /DBG_RX)(type route))
+            108876 -139664  108040 -140500)(net /DBG_TX)(type route))
+    (wire (path B.Cu 200  187469 -120558  184836 -117926  120108 -117926  116588 -121446)(net /DBG_TX)(type route))
+    (wire (path F.Cu 200  192750 -122400  189311 -122400  187469 -120558)(net /DBG_TX)(type route))
     (wire (path F.Cu 200  175250 -123670  176252 -123670  176612 -124031  176612 -131631
             177275 -132293)(net /A_DATA)(type route))
     (wire (path F.Cu 200  146941 -141809  146777 -141972  146301 -141972  144325 -143948
@@ -1541,12 +1541,12 @@
     (wire (path B.Cu 200  144074 -135570  144385 -135259  171611 -135259  175109 -131762
             177503 -131762  181158 -135416  181158 -138476)(net /MIDI_TX)(type route))
     (wire (path B.Cu 200  124400 -129261  155132 -129261  157036 -127357  169145 -127357
-            177842 -118660  183412 -118660)(net /DBG_TX)(type route))
+            177842 -118660  183412 -118660)(net /DBG_RX)(type route))
     (wire (path F.Cu 200  192750 -123670  189455 -123670  186021 -120236  184989 -120236
-            183412 -118660)(net /DBG_TX)(type route))
-    (wire (path F.Cu 200  112000 -136388  119127 -129261  124400 -129261)(net /DBG_TX)(type route))
+            183412 -118660)(net /DBG_RX)(type route))
+    (wire (path F.Cu 200  112000 -136388  119127 -129261  124400 -129261)(net /DBG_RX)(type route))
     (wire (path B.Cu 200  105500 -140500  106602 -140500  106602 -140362  110576 -136388
-            112000 -136388)(net /DBG_TX)(type route))
+            112000 -136388)(net /DBG_RX)(type route))
     (wire (path F.Cu 200  166461 -147751  166500 -147712)(net /B_LATCH5)(type route))
     (wire (path F.Cu 200  165761 -149006  165761 -148452  166461 -147751)(net /B_LATCH5)(type route))
     (wire (path F.Cu 200  166500 -147712  166500 -147712  166461 -147751)(net /B_LATCH5)(type route))
@@ -1630,8 +1630,8 @@
     (via "Via[0-1]_500:300_um"  173802 -131948 (net /DRET_A)(type route))
     (via "Via[0-1]_500:300_um"  136566 -141850 (net /DRET_A)(type route))
     (via "Via[0-1]_500:300_um"  133912 -149006 (net /A_DRETJ)(type route))
-    (via "Via[0-1]_500:300_um"  116588 -121446 (net /DBG_RX)(type route))
-    (via "Via[0-1]_500:300_um"  187469 -120558 (net /DBG_RX)(type route))
+    (via "Via[0-1]_500:300_um"  116588 -121446 (net /DBG_TX)(type route))
+    (via "Via[0-1]_500:300_um"  187469 -120558 (net /DBG_TX)(type route))
     (via "Via[0-1]_500:300_um"  146941 -141809 (net /A_DATA)(type route))
     (via "Via[0-1]_500:300_um"  177275 -132293 (net /A_DATA)(type route))
     (via "Via[0-1]_500:300_um"  145958 -143025 (net /A_LATCH)(type route))
@@ -1667,9 +1667,9 @@
     (via "Via[0-1]_500:300_um"  134792 -122062 (net /MIDI_TX)(type route))
     (via "Via[0-1]_500:300_um"  144500 -125565 (net /MIDI_TX)(type route))
     (via "Via[0-1]_500:300_um"  144074 -135570 (net /MIDI_TX)(type route))
-    (via "Via[0-1]_500:300_um"  183412 -118660 (net /DBG_TX)(type route))
-    (via "Via[0-1]_500:300_um"  124400 -129261 (net /DBG_TX)(type route))
-    (via "Via[0-1]_500:300_um"  112000 -136388 (net /DBG_TX)(type route))
+    (via "Via[0-1]_500:300_um"  183412 -118660 (net /DBG_RX)(type route))
+    (via "Via[0-1]_500:300_um"  124400 -129261 (net /DBG_RX)(type route))
+    (via "Via[0-1]_500:300_um"  112000 -136388 (net /DBG_RX)(type route))
     (via "Via[0-1]_500:300_um"  150624 -140816 (net /B_LATCH5)(type route))
     (via "Via[0-1]_500:300_um"  143280 -143021 (net /B_LATCH5)(type route))
     (via "Via[0-1]_500:300_um"  142297 -145274 (net /B_LATCH5)(type route))

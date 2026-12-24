@@ -1637,7 +1637,7 @@
           (type protect)
         )
       )
-      (net /DBG_TX
+      (net /DBG_RX
         (wire
           (path F.Cu 2500
             1360000 -1018000
@@ -1674,7 +1674,7 @@
           (type protect)
         )
       )
-      (net /DBG_RX
+      (net /DBG_TX
         (wire
           (path F.Cu 2500
             1317500 -1119000

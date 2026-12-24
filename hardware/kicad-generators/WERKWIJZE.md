@@ -194,6 +194,20 @@ Freerouting alléén redde het niet; het winnende recept:
   breed (0,25-spoor past met 0,29 marge); front-koppel-standaard socket
   x=16,5 / pin 1 op 43,57 van de bovenrand; hartlijn 8,0 van de westrand.
 
+## Pinout-poort — vóór een bord "bestelbaar" heet
+
+ERC, netcheck en DRC vergelijken schema en bord met elkaar. Is het **symbool**
+fout genummerd, dan zijn ze alle drie groen terwijl het bord niet werkt
+(gevonden 2026-12-24: MCP23017 op enc5front 2.0, ADR421 op dac8 2.0, breakout
+2.0 en vcf8kern 0.1). Daarom per nieuw onderdeel:
+
+1. Pinnummers uit de tabel van **exact het gebruikte package** halen, en die
+   datasheet met paginanummer in een commentaar bij het symbool zetten.
+2. Daarnaast vergelijken met het symbool in de KiCad-bibliotheek, als dat er is.
+3. PCB-padmap uit dezelfde tabel afleiden als het symbool (`mcp_map` in
+   `gen_enc5front.py`), geen tweede lijst met losse nummers.
+4. Testpinnen en "do not connect" blijven echt open.
+
 ## Richting JLCPCB
 
 - `bash make_fab.sh "<bord1>,<bord2>"` doet alles: gerbers (`--no-protel-ext

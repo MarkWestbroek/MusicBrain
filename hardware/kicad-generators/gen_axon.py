@@ -50,7 +50,7 @@ ESP_L = [("1", "GND", "power_in"), ("2", "3V3", "power_in"),
          ("21", "IO13", "bidirectional")]
 ESP_R = [("41", "EP", "power_in"), ("40", "GND", "power_in"),
          ("39", "IO1", "bidirectional"), ("38", "IO2", "bidirectional"),
-         ("37", "RXD0", "bidirectional"), ("36", "TXD0", "bidirectional"),
+         ("37", "TXD0", "bidirectional"), ("36", "RXD0", "bidirectional"),
          ("35", "IO42", "bidirectional"), ("34", "IO41", "bidirectional"),
          ("33", "IO40", "bidirectional"), ("32", "IO39", "bidirectional"),
          ("31", "IO38", "bidirectional"), ("30", "IO37", "bidirectional"),
@@ -178,7 +178,7 @@ sbox("U1", "ESP32-S3-WROOM-1U", 60, 120,
      ["GND", "+3V3", "ESP_EN", None, None, None, None, None, None,
       "AXON_TX", "AXON_RX", None, "USB_DM", "USB_DP", None, None,
       "W_INT", "W_CS", "W_MOSI", "W_SCLK", "W_MISO"],
-     ["GND", "GND", None, None, "DBG_RX", "DBG_TX", None, None, None,
+     ["GND", "GND", None, None, "DBG_TX", "DBG_RX", None, None, None,
       None, None, None, None, None, "BOOT", None, None, None,
       "LEDK_A", "W_RST"],
      "RF_Module:ESP32-S3-WROOM-1U", width=25.4)
@@ -214,7 +214,7 @@ def hdr1xn(ref, val, x, y, nets):
 
 hdr1xn("J1", "BUSBOARD (J25+J19)", 30, 55,
        ["+5V", "GND", "GND", "AXON_RX", "AXON_TX", "GND"])
-hdr1xn("J4", "DEBUG", 30, 80, ["DBG_TX", "DBG_RX", "GND"])
+hdr1xn("J4", "DEBUG", 30, 80, ["DBG_RX", "DBG_TX", "GND"])
 sbox("U3", "AMS1117-33", 70, 55, ["+5V", "GND"], ["+3V3"],
      "Package_TO_SOT_SMD:SOT-223-3_TabPin2")
 sC("C1", "22u", 95, 50, "+5V", "GND")
@@ -455,7 +455,7 @@ b.fp('RF_Module.pretty\\ESP32-S3-WROOM-1U.kicad_mod',
          '17': '/W_INT', '18': '/W_CS', '19': '/W_MOSI', '20': '/W_SCLK',
          '21': '/W_MISO',
          '22': '/W_RST', '23': '/LEDK_A', '27': '/BOOT',
-         '36': '/DBG_TX', '37': '/DBG_RX',
+         '36': '/DBG_RX', '37': '/DBG_TX',
          '40': 'GND', '41': 'GND'}), skip_pad_drill=0.2)
 b.fp_texts[-1] = b.fp_texts[-1].replace(
     '${KICAD10_3DMODEL_DIR}/RF_Module.3dshapes/ESP32-S3-WROOM-1U.step',
@@ -508,7 +508,7 @@ b.fp('Connector_PinHeader_2.54mm.pretty\\PinHeader_2x07_P2.54mm_Vertical.kicad_m
            '13': '/SHLD', '14': 'GND'}))
 b.fp('Connector_PinHeader_2.54mm.pretty\\PinHeader_1x03_P2.54mm_Vertical.kicad_mod',
      'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical', 'J4',
-     'DEBUG', 136, 101.8, 0, b.nm({'1': '/DBG_TX', '2': '/DBG_RX',
+     'DEBUG', 136, 101.8, 0, b.nm({'1': '/DBG_RX', '2': '/DBG_TX',
                                    '3': 'GND'}))
 ref_off(2.54, 3.0)   # J4-ref zuid van de header (noordrand: default clipt)
 

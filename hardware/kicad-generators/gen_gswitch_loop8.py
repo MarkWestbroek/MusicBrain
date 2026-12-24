@@ -75,7 +75,7 @@ HC595_R = [("16", "VCC", "power_in"), ("15", "Q0", "output"), ("1", "Q1", "outpu
            ("5", "Q5", "output"), ("6", "Q6", "output"), ("7", "Q7", "output"),
            ("9", "Q7S", "output")]
 ULN_L = [(str(p), f"I{p}", "input") for p in range(1, 9)] + [("9", "GND", "power_in")]
-ULN_R = [("10", "COM", "passive")] + [(str(p), f"O{p-10}", "output")
+ULN_R = [("10", "COM", "passive")] + [(str(p), f"O{19-p}", "output")
                                       for p in range(18, 10, -1)]
 AMS_L = [("3", "VIN", "power_in"), ("1", "GND", "power_in")]
 AMS_R = [("2", "VOUT", "power_out")]

@@ -1,4 +1,8 @@
-# musicbrain-vcf8kern — 8× multimode VCF-kernkaart (rev 0.1)
+# musicbrain-vcf8kern — 8× multimode VCF-kernkaart (rev 0.2)
+
+> **Rev 0.2 (2026-12-24) vervangt 0.1 — rev 0.1 niet bestellen.** VREF hing
+> aan pin 8 van de ADR421 (testpin); VOUT zit op **pin 6** (datasheet Rev. J,
+> p. 9). Alleen die aftakking bij U33 is verlegd. ERC 0, netcheck OK, DRC 0/0.
 
 Kernkaart van het **poly-analog-spoor** (`doc/poly-analog-spec.md`, VCF8 +
 B3/B7/B10): 8 identieke SSI2140-stemmen met **pole-mixing multimode** (8 modes

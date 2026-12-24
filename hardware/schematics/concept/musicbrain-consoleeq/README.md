@@ -50,8 +50,8 @@ Schatting €35; met een uitgangstransformatortje (Color) €50.
 
 ## Open punten / te verifiëren vóór een PCB
 
-- **Pinouts ADG408/ADG409/THAT2181** zijn uit het geheugen opgetekend —
-  tegen de datasheets leggen (les vcf8kern).
+- ✅ **Pinouts ADG408/ADG409/THAT2181** op 2026-12-24 nagelopen tegen de
+  datasheets: ADG408/409 klopten, THAT2181 was fout genummerd en is hersteld.
 - Logica-niveaus: ADG4xx op ±12 V met 3,3 V-logica (VINH 2,4 V): datasheet
   checken; anders 74HCT595 op 5 V.
 - Fase: drie inverterende cellen = netto inversie; buffer of Rf-keuze om

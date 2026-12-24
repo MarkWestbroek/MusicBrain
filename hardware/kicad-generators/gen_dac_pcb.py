@@ -117,7 +117,8 @@ U1_MAP = nm({'1': '-12V', '3': '/VOUTA', '4': '/VOUTB', '5': '+3V3',
              '11': 'Net-(U1-~{CLR})', '14': '+3V3', '15': 'GND', '16': '/SDO',
              '17': '/VREF', '18': 'GND', '19': 'GND', '20': 'GND', '21': 'GND',
              '22': '/VOUTD', '23': '/VOUTC', '24': '+12V', '25': '-12V'})
-U2_MAP = nm({'2': '+12V', '4': 'GND', '8': '/VREF'})
+# ADR421: VOUT = pin 6; pin 8 = TP, niet aansluiten (datasheet Rev. J p.9)
+U2_MAP = nm({'2': '+12V', '4': 'GND', '6': '/VREF'})
 J1_MAP = nm({'1': 'GND', '2': '/SYNC', '3': '/SDO', '4': '/SDIN', '5': '/SCLK',
              '6': 'GND', '7': '+3V3', '8': 'GND', '9': '-12V', '10': '+12V'})
 J2_MAP = nm({'1': 'GND', '2': 'Net-(J2-Pin_2)', '3': 'Net-(J2-Pin_3)', '4': 'Net-(J2-Pin_4)', '5': 'Net-(J2-Pin_5)'})
@@ -193,8 +194,8 @@ header = f'''(kicad_pcb
   (paper "A4")
   (title_block
     (title "MusicBrain - AD5754 Quad DAC Breakout")
-    (date "2026-07-03")
-    (rev "2.0")
+    (date "2026-12-24")
+    (rev "2.1")
     (company "MusicBrain project")
   )
   (layers
@@ -233,7 +234,7 @@ edge = f'''
   (gr_rect (start {BX0} {BY0}) (end {BX1} {BY1})
     (stroke (width 0.1) (type default)) (fill none)
     (layer "Edge.Cuts") (uuid "b0000000-0000-4000-8000-0000000000e1"))
-  (gr_text "AD5754 DAC breakout  rev 2.0" (at 125 137.5 0) (layer "F.SilkS")
+  (gr_text "AD5754 DAC breakout  rev 2.1" (at 125 137.5 0) (layer "F.SilkS")
     (uuid "b0000000-0000-4000-8000-0000000000t1")
     (effects (font (size 1.2 1.2) (thickness 0.2))))
 '''
@@ -330,10 +331,12 @@ T('+12V', 'F.Cu', PWR, (130.05, 110.3), (130.05, 110.9))
 T('+12V', 'B.Cu', PWR, (129.2, 110.3), (129.2, 114.425))
 V('+12V', 129.2, 114.425)
 T('+12V', 'F.Cu', SW, (129.2, 114.425), (128.65, 114.425))
-# --- VREF: U2.8 -> C6 -> up east flank -> REFIN (pin 17) ---
-T('/VREF', 'F.Cu', SW, (128.475, 129.095), (133.4, 129.095), (133.4, 118.975),
+# --- VREF: U2.6 (VOUT) -> C6 -> up east flank -> REFIN (pin 17) ---
+T('/VREF', 'F.Cu', SW, (128.475, 131.635), (130.2, 131.635), (130.835, 131),
+  (131.55, 131))
+T('/VREF', 'F.Cu', SW, (131.55, 129.095), (133.4, 129.095), (133.4, 118.975),
   (128.65, 118.975))
-T('/VREF', 'F.Cu', SW, (131.55, 129.095), (131.55, 130.275))
+T('/VREF', 'F.Cu', SW, (131.55, 129.095), (131.55, 131))
 # --- VOUT lanes ---
 T('/VOUTA', 'F.Cu', SW, (122.125, 115.725), (120.85, 115.725))
 V('/VOUTA', 120.85, 115.725)

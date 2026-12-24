@@ -47,9 +47,9 @@ TL_L = [("1", "OUT1", "output"), ("2", "IN1-", "input"), ("3", "IN1+", "input"),
 TL_R = [("14", "OUT4", "output"), ("13", "IN4-", "input"), ("12", "IN4+", "input"),
         ("11", "V-", "power_in"), ("10", "IN3+", "input"), ("9", "IN3-", "input"),
         ("8", "OUT3", "output")]
-VCA_L = [("1", "Ec+", "input"), ("2", "Ec-", "input"), ("3", "GND", "power_in"),
+VCA_L = [("2", "Ec+", "input"), ("3", "Ec-", "input"), ("6", "GND", "power_in"),
          ("4", "SYM", "input")]
-VCA_R = [("8", "IN", "input"), ("7", "V+", "power_in"), ("6", "OUT", "output"),
+VCA_R = [("1", "IN", "input"), ("7", "V+", "power_in"), ("8", "OUT", "output"),
          ("5", "V-", "power_in")]
 # 74LVC1G125 SOT-23-5: 1 OE 2 A 3 GND 4 Y 5 VCC
 BUF_L = [("1", "~{OE}", "input"), ("2", "A", "input"), ("3", "GND", "power_in")]
@@ -273,7 +273,7 @@ s.text("COMP-KAART (concept 0.1c): audio analoog J2 IN -> buffer -> gain-element
        "ingangssignaal (1,65 V - 0,3.Vin), DAC_CV stuurt het element, DAC_GR levert de gr-CV (J2 pin 4).\\n"
        "Brain: parameters/status over CS2 (= IRQ-lijn, B2/B4); MISO tri-state (1G125). Pots P1-P4 op\\n"
        "J3 -> module-ADC (touch, B9). CS/LDAC ongebruikt in deze rev. MCU-keuze open (RP2350/STM32G4):\\n"
-       "daarom een module-header met benoemde signalen. THAT2181-pinout verifieren voor een PCB.", 20, 20)
+       "daarom een module-header met benoemde signalen. THAT2181-pinout per datasheet (2026-12-24).", 20, 20)
 s.write(os.path.join(OUT_DIR, NAME + ".kicad_sch"))
 
 pro = os.path.join(OUT_DIR, NAME + ".kicad_pro")

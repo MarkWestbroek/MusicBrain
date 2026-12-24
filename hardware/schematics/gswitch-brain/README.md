@@ -67,7 +67,7 @@ pin 4 voert 12 V!
 | J6 knoppen | BTN1 · BTN2 · BTN3 · BTN4 · GND |
 | J7 encoder | ENC_A · GND · ENC_B · ENC_SW · GND |
 | J8 spare | +3V3 · GND · SPARE1…SPARE6 |
-| J9 debug-UART | TX · RX · GND |
+| J9 debug-UART | RX (in) · TX (uit) · GND |
 
 **J1 — voeding (2,1 mm barrel):** center = **GND**, mantel = +12 V
 (center-negatief, pedaalconventie); ompoolbeveiligd (P-FET) en

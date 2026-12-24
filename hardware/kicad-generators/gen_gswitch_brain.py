@@ -47,7 +47,7 @@ ESP_L = [("1", "GND", "power_in"), ("2", "3V3", "power_in"),
          ("21", "IO13", "bidirectional")]
 ESP_R = [("41", "EP", "power_in"), ("40", "GND", "power_in"),
          ("39", "IO1", "bidirectional"), ("38", "IO2", "bidirectional"),
-         ("37", "RXD0", "bidirectional"), ("36", "TXD0", "bidirectional"),
+         ("37", "TXD0", "bidirectional"), ("36", "RXD0", "bidirectional"),
          ("35", "IO42", "bidirectional"), ("34", "IO41", "bidirectional"),
          ("33", "IO40", "bidirectional"), ("32", "IO39", "bidirectional"),
          ("31", "IO38", "bidirectional"), ("30", "IO37", "bidirectional"),
@@ -198,7 +198,7 @@ sbox("U1", "ESP32-S3-WROOM-1U", 60, 120,
      ["GND", "+3V3", "ESP_EN", "A_CLK", "A_DATA", "A_LATCH", "A_EN",
       "B_CLK", "B_DATA", "B_LATCH", "B_EN", "DRET_A", "USB_DM", "USB_DP",
       None, None, "DRET_B", "SDA", "MIDI_RX", "MIDI_TX", "SCL"],
-     ["GND", "GND", "SPARE6", "SPARE5", "DBG_RX", "DBG_TX", "LEDK_A",
+     ["GND", "GND", "SPARE6", "SPARE5", "DBG_TX", "DBG_RX", "LEDK_A",
       "ENC_SW", "ENC_B", "ENC_A", "BTN4", "BTN3", "BTN2", "BTN1",
       "BOOT", None, "SPARE4", "SPARE3", "SPARE2", "SPARE1"],
      "RF_Module:ESP32-S3-WROOM-1U", width=25.4)
@@ -360,7 +360,7 @@ hdr1xn("J6", "KNOPPEN", 330, 75, ["BTN1", "BTN2", "BTN3", "BTN4", "GND"])
 hdr1xn("J7", "ENCODER", 330, 95, ["ENC_A", "GND", "ENC_B", "ENC_SW", "GND"])
 hdr1xn("J8", "SPARE", 355, 60, ["+3V3", "GND", "SPARE1", "SPARE2", "SPARE3",
                                 "SPARE4", "SPARE5", "SPARE6"])
-hdr1xn("J9", "DEBUG", 355, 85, ["DBG_TX", "DBG_RX", "GND"])
+hdr1xn("J9", "DEBUG", 355, 85, ["DBG_RX", "DBG_TX", "GND"])
 
 # montagegaten (GND-pad = chassis op de brain)
 for k, ref in enumerate(("H1", "H2", "H3", "H4")):
@@ -619,7 +619,7 @@ b.fp('RF_Module.pretty\\ESP32-S3-WROOM-1U.kicad_mod',
          '23': '/SPARE2', '24': '/SPARE3', '25': '/SPARE4',
          '27': '/BOOT', '28': '/BTN1', '29': '/BTN2', '30': '/BTN3',
          '31': '/BTN4', '32': '/ENC_A', '33': '/ENC_B', '34': '/ENC_SW',
-         '35': '/LEDK_A', '36': '/DBG_TX', '37': '/DBG_RX', '38': '/SPARE5',
+         '35': '/LEDK_A', '36': '/DBG_RX', '37': '/DBG_TX', '38': '/SPARE5',
          '39': '/SPARE6', '40': 'GND', '41': 'GND'}), skip_pad_drill=0.2)
 # de KiCad-lib heeft geen -1U-STEP; het -1-model (25,5 met antennezone)
 # prikt in de DIN erboven -> eigen 1U-model (gen_3dshapes.py)
@@ -697,7 +697,7 @@ b.fp('Connector_PinHeader_2.54mm.pretty\\PinHeader_1x08_P2.54mm_Vertical.kicad_m
                                    '7': '/SPARE5', '8': '/SPARE6'}))
 b.fp('Connector_PinHeader_2.54mm.pretty\\PinHeader_1x03_P2.54mm_Vertical.kicad_mod',
      'Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical', 'J9',
-     'DEBUG', 105.5, 140.5, 90, b.nm({'1': '/DBG_TX', '2': '/DBG_RX',
+     'DEBUG', 105.5, 140.5, 90, b.nm({'1': '/DBG_RX', '2': '/DBG_TX',
                                       '3': 'GND'}))
 
 # R/C-strooigoed
@@ -899,7 +899,7 @@ if os.path.exists(SES_FILE):
     print('auto-skip (herroute in volgende ronde):', sorted(auto_skip))
     # Hybride narun: 7 netten die ronde 6 niet haalde, apart nageroutet
     # (alles protected, alleen deze uit de DSN gestript — WERKWIJZE).
-    NARUN_NETS = ('/CC1', '/MIDI_TX', '/DBG_TX', '/B_LATCH5', '/A_CLKJ',
+    NARUN_NETS = ('/CC1', '/MIDI_TX', '/DBG_RX', '/B_LATCH5', '/A_CLKJ',
                   '/BOOT', '/B_CLK', '/ESP_EN', '/A_CLK', '/A_EN', '/B_EN5')
     NARUN_SES = SES_FILE.replace('.ses', '-narun.ses')
     if os.path.exists(NARUN_SES):
