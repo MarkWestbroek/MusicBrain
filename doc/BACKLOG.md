@@ -265,7 +265,7 @@ Uit [`doc/plans/modulecollectie-analyse-2026-10.md`](plans/modulecollectie-analy
 | ED-PNL-1 | 3 | ⏳ | **Ingangen die de firmware heeft maar het paneel niet** (audit 2026-10-12, na Elements in fw 0.5.111): ~~Clouds Mix CV en Pitch CV~~ (op het paneel, 2026-10-12), Plaits Level CV, Peaks Accent CV (firmware + wasm hebben ze), Compressor Threshold CV (alleen firmware). Daarnaast: CV-ingangen die de originelen van Rings, Plaits en Clouds wel hebben en wij niet nalopen. |
 | ED-PNL-2 | 3 | ⏳ | **Paneelweergave: origineel / dag / nacht** (Mark 2026-10-12: "een dag en nacht stand of 'origineel' of donker stand komt nog wel een keer"). Bv. Elements op zijn crème MI-paneel naast de donkere MMB-weergave. |
 | FW-SA-1 | 2 | ⏳ | **Zelfstandig spelen: patches op de SD-kaart** (genoteerd 2026-10-11, Marks vraag). De Teensy bewaart na het uitzetten niets behalve de sample- en lyricbanken (`/mmb/banks`, `/mmb/lyrics`): patches, knopstanden en de CMI-golfvormen komen bij elke start van de editor. Voor spelen zonder pc moeten de patches op de kaart, **en de CMI-tabellen erbij** (de Teensy kan geen golfvormen uit een Page 4-profiel rekenen): per patch de uitgerekende tabel (~8 KB per CMI-stem), of de hele CMI-bank (32 tabellen, ~270 KB) om op de Teensy zelf van klank te wisselen (knop of program change). Zie [`plans/fairlight.md`](plans/fairlight.md) §8. |
-| ED-RC-1 | 3 | ⏳ | **Receptcatalogus bijwerken**: `recipe/catalog.ts` kent de modules van 2026-10-01 en 2026-10-02 niet, dus een recept of de AI kan ze niet kiezen. |
+| ED-RC-1 | 3 | ✅ | **Receptcatalogus bijgewerkt** (2026-12-24, zie RELEASE-LOG): alle interne modules staan in `recipe/catalog.ts` met korte naam, soort en zoekwoorden; `recipe/catalog.test.ts` eist dat een nieuwe module erin komt. |
 
 ---
 

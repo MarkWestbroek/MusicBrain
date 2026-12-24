@@ -17,6 +17,22 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-24 — Recepten en de AI kennen alle modules (editor, ED-RC-1)
+<!-- EN: Recipes and the AI know every module -->
+- De receptcatalogus (`editor/src/modular-mb/recipe/catalog.ts`) miste 44
+  modules: alles van oktober en later, zoals SID, Synthex, CMI, E-piano,
+  Organ, Acid, Mixtur, Martenot, Drive, Tube, Wah, Rotary, Shimmer, Clock,
+  Euclid, Ratchet en Arp. Ze hebben nu een korte naam, een soort en
+  zoekwoorden in het Nederlands en Engels.
+- Daardoor vind je ze met Ctrl+K op gewone woorden ("leslie", "rhodes",
+  "303", "mellotron", "fuzz", "roffel") en kan de AI ze in een recept kiezen.
+- Drie woorden wijzen nu naar de module die ervoor gemaakt is: "overdrive"
+  naar Drive (was de compressor) en "ring modulator" naar Ringmod (was
+  Warps). "tremolo" ging al naar Tremolo.
+- Nieuwe test `recipe/catalog.test.ts`: elke interne module moet in de
+  catalogus staan, en een korte naam mag geen zoekwoord van een andere
+  module overschrijven.
+
 ### 2026-12-24 — ♩ tempo en ≣ Sporen ook na Binnenkijken (editor, ED-ST-1 stap 2)
 <!-- EN: Tempo and Tracks in the top-right bar after Look inside -->
 - De balk rechtsboven (▶ Sim, ⏺, A =, MIDI) heeft nu ook **♩ tempo** (tikken
