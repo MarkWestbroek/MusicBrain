@@ -1,6 +1,6 @@
 {
   "$comment": "GEGENEREERD door tools/contract_dump.py: de hernoemingen, verwijderingen en waardeveranderingen uit firmware/app-modular-brain/contract/module-types.json",
-  "firmwareVersion": "0.5.124",
+  "firmwareVersion": "0.5.125",
   "modules": {
     "tp_mmb_comp": {
       "remaps": [

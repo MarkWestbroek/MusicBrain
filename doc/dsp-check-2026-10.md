@@ -274,6 +274,49 @@ auto-wah-test van de sampler (`wasmSamplerWah.test.ts`) staat daarom op res
 0,7 in plaats van 0,55. Rekentijd op de Teensy: niet gemeten (de Teensy is
 weg); het aantal tanh per sample is gelijk gebleven.
 
+## 9. Tube Amp en Fuzz (fw 0.5.125)
+
+**Oorzaak Tube Amp.** De sterkste alias (108 Hz bij een sinus van 3457 Hz)
+was de 51e harmonische, teruggevouwen rond de 4×-rate: trap 2 maakt van de
+uitgang van trap 1 opnieuw een blokgolf. ADAA op trap 2 alleen haalde die weg
+en legde de volgende bloot: 837 Hz, de 13e harmonische rond 44,1 kHz. Die
+ontstaat niet in één trap. Het decimatiefilter van `Oversampler4` laat tussen
+22 en 28 kHz nog iets door (overgangsband); dat vouwt terug naar 16–22 kHz,
+en de volgende trap mengt het met de gewone boventonen naar beneden. Eén trap
+alleen haalt −83 dB, twee achter elkaar −53, met de eindtrap erbij −43.
+
+**Wat niet hielp.** Alles binnen één oversampler zetten zonder meer: −31 dB,
+slechter dan het was. Een trap die een sprong krijgt, moet de nuldoorgang
+tussen twee samples schatten, en ADAA doet dat met een rechte lijn: de
+flank komt een fractie van een sample te vroeg of te laat, en dat is
+aliasing. Het terugrekenen tussen de trappen gaf, als bijwerking, juist een
+nette flank.
+
+**Wat wel hielp.** Eén oversampler, en tussen de trappen een laagdoorlaat op
+de hoge rate (biquad, 18 kHz, Butterworth), wat een echte buistrap ook heeft
+(Miller-capaciteit). Dan is de flank een paar samples breed en klopt de
+rechte lijn. Met ADAA op beide triodes en de eindtrap:
+
+| Geval | signaal | voor → na |
+|---|---|---|
+| Tube Amp vol | sinus 3457 Hz | −38 → **−69 dB** |
+| Tube Amp vol | zaag A3 | −70 → **−93 dB** |
+| Drive Fuzz vol | sinus 3457 Hz | −44 → **−61 dB** |
+| Drive Fuzz vol | zaag A3 | −65 → **−76 dB** |
+
+Per onderdeel (Tube Amp, sinus): zonder ADAA −38; alleen trap 2 −46; beide
+triodes −57; ook de eindtrap −69 (18 kHz) of −76 (14 kHz, maar dan −2 dB op
+10 kHz bij een schoon signaal zonder kast). Een eenpolig filter in plaats van
+de biquad: −56. Fuzz: dezelfde laagdoorlaat (14 kHz) tussen de twee trappen;
+de rest is de 53e harmonische rond de 4×-rate, de grens van eerste-orde ADAA.
+
+**Rekentijd.** ADAA vraagt de primitieve van de vorm, en die bevat een
+logaritme; `std::log` kostte in fw 0.5.107 te veel. `adaa.h` heeft nu
+`fastLog` (exponent uit de bits, atanh-reeks, fout < 1e-7), `fastExp` en
+`tanhFast`, doorlopend over de octaafgrenzen. Op een vlak stuk valt ADAA
+terug op de vorm zelf, dus ook die moet goedkoop zijn. Niet gemeten op de
+Teensy (die is weg): na het flashen `bench` voor `tube` en `drive`.
+
 ## Bronnen
 
 - **ADAA** (`mmb_dsp/adaa.h`): J. D. Parker, V. Zavalishin, E. Le Bihan,

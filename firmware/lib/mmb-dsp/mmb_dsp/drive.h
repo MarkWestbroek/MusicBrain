@@ -19,10 +19,15 @@
 // De clippers lopen vier keer overbemonsterd (oversample.h) én met ADAA
 // (adaa.h): een harde knik maakte anders zoveel boventonen dat ze ook op de
 // 4×-rate terugvouwden (doc/dsp-check-2026-10.md). De uitgang begrenst zacht
-// in plaats van hard af te knippen. Het is een eigen
+// in plaats van hard af te knippen. Tussen de twee trappen van de Fuzz zit
+// een laagdoorlaat op 14 kHz (de condensator over elke trap van het
+// origineel): de tweede trap krijgt dan een flank die over meerdere samples
+// loopt in plaats van een sprong, en legt de nuldoorgang op de goede plek
+// (fw 0.5.125; een sinus van 3,5 kHz aliaste -44 dB, nu -61). Het is een eigen
 // model op het oor en op de schema-topologie, geen component-voor-component
 // simulatie. Header-only; gedeeld door Teensy en browser.
 #include "adaa.h"
+#include "biquad.h"
 #include "oversample.h"
 
 namespace mmb_dsp {
@@ -39,6 +44,7 @@ public:
         sampleRate_ = finiteClamp(sampleRate, 8000, 192000, 44100);
         oversampler_.Init();
         smooth_ = 1 - std::exp(-1 / (0.005f * sampleRate_));
+        fuzzLp_ = rbj::lowPass(14000.0f, 0.6f, sampleRate_ * Oversampler4::kFactor);
     }
 
     void setControl(int control, float value) {
@@ -98,10 +104,12 @@ public:
                 float& state = interStage_;
                 Adaa1& a1 = adaa1_;
                 Adaa1& a2 = adaa2_;
-                wet = oversampler_.process(driven, [gain, interHp, &state, &a1, &a2](float s) {
-                    const float first = a1.process(s * gain, TanhShape::f, TanhShape::anti);
+                const BiquadCoef& lp = fuzzLp_;
+                BiquadState& lpState = fuzzLpState_;
+                wet = oversampler_.process(driven, [gain, interHp, &state, &a1, &a2, &lp, &lpState](float s) {
+                    const float first = biquadTick(lp, lpState, a1.process(s * gain, TanhShapeFast::f, TanhShapeFast::anti));
                     state += interHp * (first - state);     // koppelcondensator tussen de trappen
-                    return a2.process((first - state) * gain * 0.5f, TanhShape::f, TanhShape::anti);
+                    return a2.process((first - state) * gain * 0.5f, TanhShapeFast::f, TanhShapeFast::anti);
                 });
             }
             // Toonregeling.
@@ -134,6 +142,8 @@ private:
     Adaa1 adaa1_, adaa2_;
     SoftLimit outLimit_{0.9f};
 
+    BiquadCoef fuzzLp_;
+    BiquadState fuzzLpState_;
     Oversampler4 oversampler_;
     DryDelay dry_;
     float sampleRate_ = 44100, smooth_ = 0.01f;

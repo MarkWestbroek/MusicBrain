@@ -1,7 +1,8 @@
 // Aliasing en intermodulatie van de vervormers (doc/dsp-check-2026-10.md),
 // met een grens per geval: zo glijdt het niet ongemerkt terug. De grenzen
 // liggen ~6 dB boven wat de kernen nu halen (fw 0.5.102, ADAA in Drive, Tube
-// en de uitgang van de e-piano; fw 0.5.103 de eigen Ladder).
+// en de uitgang van de e-piano; fw 0.5.103 de eigen Ladder; fw 0.5.125 Fuzz
+// en Tube Amp).
 
 import { describe, expect, it } from 'vitest';
 
@@ -27,11 +28,14 @@ describe('aliasing van de vervormers', () => {
   const cases: [string, string, Record<string, number>, string, string, number, number][] = [
     ['Drive Overdrive vol', 'tp_mmb_drive', { drive: 1, mode: 0, mix: 1 }, 'in', 'out', -66, -90],
     ['Drive Distortion vol', 'tp_mmb_drive', { drive: 1, mode: 1, mix: 1 }, 'in', 'out', -60, -90],
-    ['Drive Fuzz vol', 'tp_mmb_drive', { drive: 1, mode: 2, mix: 1 }, 'in', 'out', -38, -59],
-    // Tube zonder ADAA in de triodes (fw 0.5.107): een log per oversampled
-    // sample was te duur op de Teensy (één Tube kostte 139 % cpu).
+    // Fuzz: laagdoorlaat tussen de twee trappen (fw 0.5.125); daarvoor −44 dB.
+    ['Drive Fuzz vol', 'tp_mmb_drive', { drive: 1, mode: 2, mix: 1 }, 'in', 'out', -54, -70],
+    // Tube Studio zonder ADAA (fw 0.5.107): een log per oversampled sample was
+    // te duur op de Teensy (één Tube kostte 139 % cpu).
     ['Tube Studio vol', 'tp_mmb_tube', { drive: 1, mode: 0, mix: 1 }, 'in_l', 'out_l', -74, -93],
-    ['Tube Amp vol', 'tp_mmb_tube', { drive: 1, mode: 1, mix: 1 }, 'in_l', 'out_l', -37, -61],
+    // Tube Amp: de hele keten binnen één oversampler, met ADAA en een logaritme
+    // zonder bibliotheekaanroep (fw 0.5.125); daarvoor −38 dB.
+    ['Tube Amp vol', 'tp_mmb_tube', { drive: 1, mode: 1, mix: 1 }, 'in_l', 'out_l', -62, -87],
     // Ladder: eigen kern sinds fw 0.5.103 (mmb_dsp/ladder.h). De versie uit
     // de Teensy Audio Library aliaste hier −35 dB (zaag, Drive 4).
     ['Ladder open, drive 4', 'tp_mmb_ladder', { cutoff: 18000, q: 0, drive: 4 }, 'in', 'out', -60, -100],

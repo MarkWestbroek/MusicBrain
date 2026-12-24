@@ -28,7 +28,20 @@
 // harmonische) en een uitgangstrafo die het laag iets verzadigt. Geen
 // toonstack, geen kast; Mix maakt het parallel.
 //
-// De niet-lineaire delen lopen vier keer overbemonsterd. Eigen model op
+// De niet-lineaire delen lopen vier keer overbemonsterd. In de Amp-stand
+// loopt de hele keten (trap 1, trap 2, toonstack, eindtrap) binnen één
+// oversampler op de hoge rate (fw 0.5.125). Eerder had elke trap een eigen
+// oversampler: wat bij het terugrekenen naar de basisrate net boven 22 kHz
+// doorlekte, mengde de volgende trap naar het hoorbare gebied (een sinus
+// van 3,5 kHz op vol: -38 dB). Nu:
+//   - na trap 1 en vóór de eindtrap een laagdoorlaat op 18 kHz (de
+//     Miller-capaciteit van een echte trap), zodat de volgende trap een flank
+//     krijgt in plaats van een sprong;
+//   - ADAA (adaa.h) op beide triodes en de eindtrap, met een logaritme
+//     zonder bibliotheekaanroep (`fastLog`): `std::log` per sample kostte op
+//     de Teensy te veel (fw 0.5.107).
+// Samen -69 dB voor dezelfde sinus, met één oversampler in plaats van drie.
+// De Studio-stand is ongewijzigd. Eigen model op
 // gedrag en topologie, geen simulatie per onderdeel. Stereo: twee gelijke
 // kanalen. Header-only; gedeeld door Teensy en browser.
 #include "biquad.h"
@@ -47,7 +60,7 @@ public:
     void Init(float sampleRate) {
         *this = Tube();
         sampleRate_ = finiteClamp(sampleRate, 8000, 192000, 44100);
-        for (Channel& c : channel_) { c.os1.Init(); c.os2.Init(); c.osPower.Init(); }
+        for (Channel& c : channel_) c.os.Init();
         for (int k = 0; k < kControls; ++k) control_[k] = kDefaults[k];
         prepare();
     }
@@ -79,30 +92,50 @@ public:
             Channel& c = channel_[ch];
             for (int frame = 0; frame < frames; ++frame) {
                 const float x = input ? finiteClamp(input[frame], -4, 4, 0) : 0;
-                // Eerste trap (beide standen).
-                float y = triodeStage(c.os1, c.shift1, c.dc1, x * gain1, bias, amp);
-                float dry = c.dry.process(x);
+                const float dry = c.dry.process(x);                 // even lang onderweg als de oversampler
+                float y;
                 if (amp) {
-                    y = biquadTick(interstage_, c.inter, y);                // koppelcondensator + kathode
-                    y = triodeStage(c.os2, c.shift2, c.dc2, y * gain2, bias, true);
-                    dry = c.dryB.process(dry);                                // even lang als de tweede trap
-                    // Toonstack.
-                    y = biquadTick(stackLow_, c.stack[0], y);
-                    y = biquadTick(stackMid_, c.stack[1], y);
-                    y = biquadTick(stackHigh_, c.stack[2], y);
+                    float buffer[Oversampler4::kFactor];
+                    c.os.up(x * gain1, buffer);
                     // Eindtrap met sag: de voeding volgt het niveau en zakt in.
-                    const float level = std::fabs(y);
-                    c.sag += (level > c.sag ? sagAttack_ : sagRelease_) * (level - c.sag);
-                    const float supply = 1.0f / (1.0f + control_[Sag] * 1.5f * c.sag);
                     // Een lagere voeding verlaagt het plafond: eerder clippen, zachter.
-                    y = c.osPower.process(y, [supply](float s) { return supply * std::tanh(s * 1.6f / supply) / 1.6f * 1.2f; });
-                    dry = c.dry2.process(dry);                                // de eindtrap loopt ook overbemonsterd
+                    const float supply = 1.0f / (1.0f + control_[Sag] * 1.5f * c.sag);
+                    const float powerGain = 1.6f / supply, powerOut = supply * 0.75f;
+                    float drive1 = 0, drive2 = 0, level = 0;
+                    for (float& v : buffer) {
+                        // Eerste trap.
+                        const float grid1 = v + bias - c.shift1;
+                        float s = c.adaa1.process(grid1, triode, triodeAnti);
+                        if (s > 0) drive1 += s;                         // roosterstroom loopt via de roosterweerstand: begrensd
+                        c.dc1 += dcCoefficientOs_ * (s - c.dc1);        // de asymmetrie maakt een gelijkspanning: de koppelcondensator haalt die weg
+                        s = biquadTick(interstage_, c.inter, s - c.dc1); // kathode
+                        s = biquadTick(miller_, c.miller[0], s);
+                        // Tweede trap.
+                        const float grid2 = s * gain2 + bias - c.shift2;
+                        s = c.adaa2.process(grid2, triode, triodeAnti);
+                        if (s > 0) drive2 += s;
+                        c.dc2 += dcCoefficientOs_ * (s - c.dc2);
+                        s -= c.dc2;
+                        // Toonstack.
+                        s = biquadTick(stackLow_, c.stack[0], s);
+                        s = biquadTick(stackMid_, c.stack[1], s);
+                        s = biquadTick(stackHigh_, c.stack[2], s);
+                        s = biquadTick(miller_, c.miller[1], s);
+                        level += std::fabs(s);
+                        v = powerOut * c.adaaPower.process(s * powerGain, TanhShapeFast::f, TanhShapeFast::anti);
+                    }
+                    y = c.os.down(buffer);
+                    c.shift1 = nextShift(c.shift1, drive1, 1.0f);
+                    c.shift2 = nextShift(c.shift2, drive2, 1.0f);
+                    level *= 0.25f;
+                    c.sag += (level > c.sag ? sagAttack_ : sagRelease_) * (level - c.sag);
                     y = biquadTick(presence_, c.presence, y);
                     if (control_[Cab] >= 0.5f) {
                         for (int s = 0; s < 4; ++s) y = biquadTick(cab_[s], c.cab[s], y);
                     }
                     y *= 0.9f;
                 } else {
+                    y = studioStage(c, x * gain1, bias);
                     // Uitgangstrafo: het laag verzadigt het eerst.
                     const float low = biquadTick(transformerLow_, c.trafo, y);
                     y += 0.25f * (std::tanh(low * 2.0f) * 0.5f - low);
@@ -123,6 +156,12 @@ public:
         return u / (1 - 0.4f * u);                            // richting cutoff: de versterking neemt geleidelijk af (gekromd, dus ook hier even boventonen), plafond -2,5
     }
 
+    /** De primitieve van `triode` (voor ADAA). */
+    static float triodeAnti(float u) {
+        if (u >= 0) return u - fastLog(1 + u);
+        return -2.5f * u - 6.25f * fastLog(1 - 0.4f * u);
+    }
+
     /** De studiotrap: één doorlopend gekromde karakteristiek (versterking
      *  neemt toe naar boven), dus vooral de tweede harmonische; pas bij
      *  verzadiging komt de derde erbij. */
@@ -135,29 +174,34 @@ public:
 private:
     static constexpr float kMaxShift = 1.2f;                     // hoe ver het werkpunt kan wegzakken
     struct Channel {
-        Oversampler4 os1, os2, osPower;
+        Oversampler4 os;
+        Adaa1 adaa1, adaa2, adaaPower;
         SoftLimit outLimit{0.9f};
-        DryDelay dry, dryB, dry2;
-        BiquadState inter, stack[3], presence, cab[4], trafo;
+        DryDelay dry;
+        BiquadState miller[2], inter, stack[3], presence, cab[4], trafo;
         float shift1 = 0, shift2 = 0, dc1 = 0, dc2 = 0, sag = 0;
     };
 
-    /** Eén triodetrap: overbemonsterd, met bias-verschuiving en DC-blokker. */
-    float triodeStage(Oversampler4& os, float& shift, float& dc, float u, float bias, bool hot) {
-        // De verschuiving volgt het deel boven nul (roosterstroom) en lekt weg.
-        // Studio: zuiver klasse A, nauwelijks roosterstroom en dus nauwelijks verschuiving.
-        const float charge = blockCharge_ * (hot ? 1.0f : 0.1f), leak = blockLeak_;
+    /** Bias-verschuiving: volgt het deel boven nul (roosterstroom, opgeteld
+     *  over de vier samples) en lekt weg. Studio is zuiver klasse A: nauwelijks
+     *  roosterstroom en dus nauwelijks verschuiving (`scale` 0,1). */
+    float nextShift(float shift, float drive, float scale) const {
+        shift += blockCharge_ * scale * drive * 0.25f - blockLeak_ * shift;
+        return shift < 0 ? 0 : shift > kMaxShift ? kMaxShift : shift;
+    }
+
+    /** De studiotrap: overbemonsterd, met bias-verschuiving en DC-blokker. */
+    float studioStage(Channel& c, float u, float bias) {
         float drive = 0;
-        const float y = os.process(u, [&](float s) {
+        const float shift = c.shift1;
+        const float y = c.os.process(u, [&](float s) {
             const float grid = s + bias - shift;
-            if (grid > 0) drive += grid / (1 + grid);           // roosterstroom loopt via de roosterweerstand: begrensd
-            return hot ? triode(grid) : studioTriode(grid);
+            if (grid > 0) drive += grid / (1 + grid);
+            return studioTriode(grid);
         });
-        shift += charge * drive * 0.25f - leak * shift;
-        shift = shift < 0 ? 0 : shift > kMaxShift ? kMaxShift : shift;
-        // De asymmetrie maakt een gelijkspanning: de koppelcondensator haalt die weg.
-        dc += dcCoefficient_ * (y - dc);
-        return y - dc;
+        c.shift1 = nextShift(c.shift1, drive, 0.1f);
+        c.dc1 += dcCoefficient_ * (y - c.dc1);
+        return y - c.dc1;
     }
 
     void prepare() {
@@ -167,7 +211,11 @@ private:
         blockLeak_ = 1 - std::exp(-1 / (0.08f * sr));         // herstelt in ~80 ms
         sagAttack_ = 1 - std::exp(-1 / (0.02f * sr));
         sagRelease_ = 1 - std::exp(-1 / (0.25f * sr));
-        interstage_ = rbj::lowShelf(250.0f, -4.0f, 0.7f, sr);   // kathode: minder laag in de tweede trap
+        // Wat tussen de trappen van de Amp-stand zit, rekent op de hoge rate.
+        const float osr = sr * Oversampler4::kFactor;
+        dcCoefficientOs_ = 1 - std::exp(-2 * 3.14159265f * 12.0f / osr);
+        miller_ = rbj::lowPass(18000.0f, 0.7071f, osr);
+        interstage_ = rbj::lowShelf(250.0f, -4.0f, 0.7f, osr);  // kathode: minder laag in de tweede trap
         const int stack = static_cast<int>(control_[Stack] + 0.5f);
         const float bass = (control_[Bass] - 0.5f) * 2, mid = (control_[Mid] - 0.5f) * 2, treble = (control_[Treble] - 0.5f) * 2;
         // Karakter per stack: middenfrequentie en hoe diep het gat in rust is.
@@ -175,9 +223,9 @@ private:
         static constexpr float kScoop[3] = {-9, -4, -2};
         static constexpr float kLowHz[3] = {110, 90, 120};
         static constexpr float kHighHz[3] = {2200, 2800, 3200};
-        stackLow_ = rbj::lowShelf(kLowHz[stack], bass * 10.0f, 0.8f, sr);
-        stackMid_ = rbj::peak(kMidHz[stack], kScoop[stack] + mid * 9.0f, 0.7f, sr);
-        stackHigh_ = rbj::highShelf(kHighHz[stack], treble * 10.0f + (stack == 2 ? 2.0f : 0.0f), 0.8f, sr);
+        stackLow_ = rbj::lowShelf(kLowHz[stack], bass * 10.0f, 0.8f, osr);
+        stackMid_ = rbj::peak(kMidHz[stack], kScoop[stack] + mid * 9.0f, 0.7f, osr);
+        stackHigh_ = rbj::highShelf(kHighHz[stack], treble * 10.0f + (stack == 2 ? 2.0f : 0.0f), 0.8f, osr);
         presence_ = rbj::highShelf(3500.0f, (control_[Presence] - 0.5f) * 12.0f, 0.8f, sr);
         cab_[0] = rbj::highPass(80.0f, 0.7f, sr);
         cab_[1] = rbj::peak(110.0f, 3.0f, 1.2f, sr);
@@ -189,8 +237,8 @@ private:
     Channel channel_[2];
     float control_[kControls] = {};
     float sampleRate_ = 44100, driveCv_ = 0;
-    float dcCoefficient_ = 0, blockCharge_ = 0, blockLeak_ = 0, sagAttack_ = 0, sagRelease_ = 0;
-    BiquadCoef interstage_, stackLow_, stackMid_, stackHigh_, presence_, cab_[4], transformerLow_;
+    float dcCoefficient_ = 0, dcCoefficientOs_ = 0, blockCharge_ = 0, blockLeak_ = 0, sagAttack_ = 0, sagRelease_ = 0;
+    BiquadCoef miller_, interstage_, stackLow_, stackMid_, stackHigh_, presence_, cab_[4], transformerLow_;
 };
 
 }  // namespace mmb_dsp
