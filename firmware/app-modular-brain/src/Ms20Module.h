@@ -112,6 +112,8 @@ private:
 /** @brief Module wrapper around @ref AudioFilterKorg35. */
 class Ms20Module final : public AudioModule {
 public:
+    // contract-remap: control q since 0.5.122 note "Het filter gaat nu vanaf ongeveer 0,93 zelf zingen en de resonantie is bij drive boven 1 minder scherp; luister en stel bij."
+    // contract-remap: control drive since 0.5.122 note "Drive is nu alleen de ingangsversterking en maakt de resonantie niet meer scherper; luister en stel bij."
     static constexpr const char* kTypeId = "tp_mmb_ms20";
 
     explicit Ms20Module(std::string_view id)

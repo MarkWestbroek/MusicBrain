@@ -43,6 +43,7 @@ namespace mmb_link {
 /** @brief Voltage-controlled oscillator backed by `AudioSynthWaveform`. */
 class VcoModule final : public AudioModule {
 public:
+    // contract-removed: port sync since 0.5.109
     static constexpr const char* kTypeId = "tp_mmb_vco";
 
     explicit VcoModule(std::string_view id)

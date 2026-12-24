@@ -17,6 +17,27 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-24 — Contract: hernoemde en verdwenen poorten en knoppen (geen nieuwe firmware, ED-ST-1 stap 6)
+<!-- EN: Contract records renamed and removed ports and controls -->
+- Een firmware-header kan nu vastleggen wat er met een poort of knop gebeurd
+  is, als commentaar (de binary verandert niet, fw blijft 0.5.122):
+  `contract-rename: control lamp -> lamp_age since 0.5.78`,
+  `contract-removed: port sync since 0.5.109`,
+  `contract-remap: control q since 0.5.122 note "…"` (of `map 0:8,1:9`).
+  Met `[tp_...]` achter het woord geldt een regel voor één type in een
+  bestand met meerdere types.
+- `tools/contract_dump.py` zet ze in `module-types.json` als `renames`,
+  `renamesSince`, `removed` en `remaps`, alleen bij modules waar iets
+  staat. Het script weigert een hernoeming waarvan het doel niet bestaat,
+  een oude naam die nog bestaat, en ketens.
+- Met terugwerkende kracht vastgelegd (uit de 103 versies van het contract
+  in git): Vibe `lamp` → `lamp_age` (0.5.78), VCO-poort `sync` verdwenen
+  (0.5.109), en bij de MS-20 een melding voor `q` en `drive` (0.5.122).
+  Plaits 0.5.90 hoort er niet bij: daar veranderden alleen de labels.
+- De editor gebruikt dit nog niet; de patchcontrole die oude patches omzet
+  volgt apart (regel bij een nieuwe hernoeming: zet hem in de header en
+  draai `python tools/contract_dump.py`).
+
 ### 2026-12-24 — Recepten en de AI kennen alle modules (editor, ED-RC-1)
 <!-- EN: Recipes and the AI know every module -->
 - De receptcatalogus (`editor/src/modular-mb/recipe/catalog.ts`) miste 44

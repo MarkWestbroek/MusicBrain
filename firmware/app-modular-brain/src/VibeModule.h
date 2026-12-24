@@ -56,6 +56,7 @@ private:
 
 class VibeModule final : public AudioModule {
 public:
+    // contract-rename: control lamp -> lamp_age since 0.5.78
     static constexpr const char* kTypeId = "tp_mmb_vibe";
     explicit VibeModule(std::string_view id) : AudioModule(kTypeId, id) {}
 
