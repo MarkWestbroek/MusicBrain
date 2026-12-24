@@ -107,6 +107,13 @@ Restpunten van FW-MOD-1 en ED-PNL-1. Nog niet geflasht (de Teensy is weg).
   catalogus staan, en een korte naam mag geen zoekwoord van een andere
   module overschrijven.
 
+### 2026-12-24 — Computertoetsen blijven spelen na een patch- of bankkeuze (editor)
+
+- De toetsen A S D F … vielen uit zodra je een patch of bank koos: de
+  keuzelijst hield de focus en de toetsen golden als typen in die lijst.
+  Ze spelen nu door op een keuzelijst, schuif of vinkje; in een tekst- of
+  getalveld blijft een letter een letter. De lijst verspringt niet mee.
+
 ### 2026-12-24 — Knopbewegingen bewerken in de MIDI-speler (editor, ED-SM-10 stap 4)
 <!-- EN: Edit knob movements in the MIDI player -->
 - Onder de pianorol van een take heeft elke lijn drie knoppen: **✎**

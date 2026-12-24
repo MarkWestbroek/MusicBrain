@@ -102,19 +102,25 @@ export class ScreenKeyboardSource extends BaseSource {
   /** Willekeurige CC vanaf het schermtoetsenbord (sustain 64, pedaalschuif). */
   cc(controller: number, value: number): void { this.emit({ kind: 'cc', controller, value: Math.max(0, Math.min(127, Math.round(value))) }); }
 
-  /** Tikt de gebruiker in een tekstveld, dan is 'a' een letter — geen noot. */
+  /** Tikt de gebruiker in een tekstveld, dan is 'a' een letter — geen noot.
+   *  Een keuzelijst telt niet mee: na het kiezen van een patch of bank houdt
+   *  die de focus, en dan moeten de toetsen blijven spelen. */
   private static isTyping(e: KeyboardEvent): boolean {
     const t = e.target as HTMLElement | null;
     const tag = t?.tagName?.toLowerCase();
-    return tag === 'input' || tag === 'textarea' || tag === 'select' || !!t?.isContentEditable;
+    if (tag === 'input') {
+      const type = (t as HTMLInputElement).type;
+      return !['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'file'].includes(type);
+    }
+    return tag === 'textarea' || !!t?.isContentEditable;
   }
 
   private kd = (e: KeyboardEvent): void => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (ScreenKeyboardSource.isTyping(e)) return;
     const k = e.key.toLowerCase();
-    if (k === 'z') { this.octave = Math.max(0, this.octave - 1); return; }
-    if (k === 'x') { this.octave = Math.min(8, this.octave + 1); return; }
+    if (k === 'z') { e.preventDefault(); this.octave = Math.max(0, this.octave - 1); return; }
+    if (k === 'x') { e.preventDefault(); this.octave = Math.min(8, this.octave + 1); return; }
     const off = ScreenKeyboardSource.KEYMAP[k];
     if (off === undefined) return;
     e.preventDefault();
