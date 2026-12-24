@@ -16,9 +16,11 @@ else
   echo "kicad-cli niet gevonden (PATH of /Applications/KiCad/...)"; exit 1
 fi
 
-if command -v python3 >/dev/null 2>&1; then
+# 'command -v' alleen is niet genoeg: op Windows bestaat python3 soms als
+# Store-stubje dat niets uitvoert. Kies de eerste die echt start.
+if python3 -c "" >/dev/null 2>&1; then
   PY="python3"
-elif command -v python >/dev/null 2>&1; then
+elif python -c "" >/dev/null 2>&1; then
   PY="python"
 else
   echo "python niet gevonden"; exit 1

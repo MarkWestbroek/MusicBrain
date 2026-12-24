@@ -4,7 +4,13 @@
 menu- en parameterbediening van het systeem, via de i2criser aan de
 bus.
 
-**Status**: rev 2.0 — ERC 0, netlijst pad-voor-pad geverifieerd, DRC 0/0. Bord **30×110 mm**, 2 lagen.
+**Status**: rev 2.1 (2026-12-24) — ERC 0, netlijst pad-voor-pad geverifieerd, DRC 0/0. Bord **30×110 mm**, 2 lagen.
+
+> **Rev 2.1 vervangt 2.0 — rev 2.0 niet bestellen.** In 2.0 was het
+> MCP23017-symbool verkeerd genummerd voor de QFN-28 (VDD op pad 8, enz.);
+> het bord volgde dat symbool. Rev 2.1 volgt het package-diagram van
+> DS20001952C p.1 en is opnieuw gerouteerd; U1/U2 staan 180° gedraaid.
+> `rel-v0.2/` bevat nog de foute 2.0-stand en is alleen historie.
 **Riser**: `musicbrain-i2criser/` (domme I²C-doorlus; de generieke riser past NIET meer — rev 2.0 gebruikt de 1×10-front-koppeling).
 
 ## Wat het is
@@ -69,10 +75,15 @@ INTA van beide chips deelt /IRQ → **IOCON.ODR = 1 (open-drain) + MIRROR**.
 
 Koper via de freerouting-pijplijn (DSN → Docker-freerouting → SES native in
 de generator), clearance **0,15 mm** (netclass in het .kicad_pro; JLC kan
-0,127). X_E7S is een handroute (oostcorridor).
+0,127). Geen handroutes meer sinds rev 2.1.
 
-1. ⚠️ **QFN-pinvolgorde** (pin 1 = GPB1, EP = VSS, DS20001952) vóór
-   assemblage-order nogmaals tegen de datasheet houden.
+1. ✅ **QFN-pinvolgorde** (rev 2.1) tegen DS20001952C p.1 nagelopen, alle
+   28 pinnen: 1–4 = GPB4–7, 5 = VDD, 6 = VSS, 7 = NC, 8 = SCL, 9 = SDA,
+   10 = NC, 11–13 = A0–A2, 14 = /RESET, 15 = INTB, 16 = INTA,
+   17–24 = GPA0–7, 25–28 = GPB0–3, EP = VSS. De padmaps op het bord komen
+   uit dezelfde tabel als het symbool (`mcp_map` in de generator).
+   Nog wel: de **rotatie van U1/U2 (nu 180°)** in de JLC-placement-preview
+   controleren (pin-1-stip).
 2. ⚠️ **Pin-1-oriëntatie** socket ↔ i2criser-J2 bij de eerste fysieke
    passing verifiëren.
 

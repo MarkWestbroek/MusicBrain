@@ -16,7 +16,7 @@ Vul zelf *aantal besteld* en *besteldatum* in bij het bestellen.
 | musicbrain-riser | 2.0 | bestelbaar | gen 2: 40×45, 2×12 vólledige bus incl. audio (dev-bord delegates) | — (PCB-only) | | | |
 | musicbrain-pot8front | 1.1 | bestelbaar | ⚠️ SHAFT_OFFSET (4,5 aanname) aan fysieke pot meten vóór paneel-fab | — (geen SMD) | 30 | 10 | |
 | musicbrain-potriser | 2.0 | bestelbaar | gen 2: 40×45, slot 2×12; pin-1-passing checken | rot checken: MCP3208 (SOIC-16) | | | |
-| musicbrain-enc5front | 2.0 | bestelbaar | 30 mm breed, uiterst links/rechts; ⚠️ QFN-pinout checken vóór assemblage | 3D-model J1/J2 nudge (render, cosmetisch); rot QFN ✅ | 10 | 53 | |
+| musicbrain-enc5front | 2.1 | bestelbaar | 30 mm breed, uiterst links/rechts; rev 2.1 = QFN-pinout hersteld per DS20001952C (rev 2.0 was fout: niet bestellen) | 3D-model J1/J2 nudge (render, cosmetisch); rot QFN opnieuw checken (U1/U2 nu 180°) | 10 | 53 | |
 | musicbrain-i2criser | 2.0 | bestelbaar | gen 2: 40×45, slot 2×12 | — (PCB-only) | | | |
 | musicbrain-axon | 0.1 | bestelbaar | ESP32-S3-netbridge (Axon): WiFi+W5500-UTP, editor-API, UART naar DLG1; voeding via J25 | rot checken (ESP32-module, W5500, USB-C) | | | |
 | musicbrain-busboard | 3.1 | bestelbaar | gen 2: 203,2×128,5 (40 HP), slots 2×12 gecentreerd, audio + J24-hub, MIDI 2×2, USB-host, 1A-regelaar, J25 Axon-voeding | rot checken (nieuwe placement); connectoren + oriëntatie nalopen; U1 Teensy = 2× female 1×24 (bv. C2883741) zelf solderen, Teensy-met-pinnen erin prikken (besluit Mark: vervangbaar) | | | |

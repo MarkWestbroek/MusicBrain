@@ -1,4 +1,4 @@
-"""MusicBrain ENC5-FRONT rev 2.0: slim front - 5x EC11E (verticaal, drukas
+"""MusicBrain ENC5-FRONT rev 2.1: slim front - 5x EC11E (verticaal, drukas
 bedraad) + 2 drukknopjes + 2x MCP23017 (QFN) + expansieheader voor het
 display-deel (2 encoders + 4 knoppen) -> 32 GPIO-bits totaal.
 
@@ -15,15 +15,20 @@ graden gedraaid (pinnenrij horizontaal): breedte 14,2 op de hartlijn 8,0 ->
 de socketkolom blijft over de hele lengte vrij. Steek 17,6 mm
 (paneelknoppen tot ~17 mm). Drukassen S1/S2 nu WEL bedraad.
 
-U1 (0x20): GPA0-7 = E1A..E4B, GPB0/1 = E5A/B, GPB2-6 = E1S..E5S, GPB7 vrij.
+U1 (0x20): GPA0-7 = E1A..E4B, GPB0-3 = E1S..E4S, GPB4/5 = X_SP1/2, GPB6/7 vrij.
 U2 (0x21): GPA0-7 = X_E6A,B,S / X_E7A,B,S / X_K1,K2; GPB0/1 = X_K3/K4,
-GPB2/3 = K1/K2 (knopjes op het bord), GPB4/5 = X_SP1/2, GPB6/7 vrij.
+GPB2/3 = K1/K2 (knopjes op het bord), GPB4-6 = E5A,B,S, GPB7 vrij.
+(= de lijsten U1L/U1R/U2L/U2R hieronder en de README; die zijn leidend.)
 INTA van beide chips -> /IRQ (open-drain + mirror in fw!). GPPU aan in fw.
 J2-expansie (2x8, achterzijde): 1=GND 2=+3V3 3..8=E6A,E6B,E6S,E7A,E7B,E7S
 9..12=K1..K4 13/14=SP1/2 15/16=GND.
 
-QFN-pinvolgorde per DS20001952 (pin 1 = GPB1, EP = VSS) - voor assemblage
-nogmaals tegen de datasheet houden (openstaande check).
+Rev 2.1 (2026-12-24): QFN-pinnummering hersteld. Rev 2.0 had een verschoven
+SOIC-achtige nummering (VDD=8, GPB1=1, ...); de MCP23017-E/ML (QFN-28) is per
+DS20001952C p.1: 1-4 = GPB4-7, 5 = VDD, 6 = VSS, 7 = NC, 8 = SCL, 9 = SDA,
+10 = NC, 11-13 = A0-A2, 14 = /RESET, 15 = INTB, 16 = INTA, 17-24 = GPA0-7,
+25-28 = GPB0-3, EP (29) = VSS. De PCB-padmaps worden uit dezelfde tabel
+afgeleid als het symbool (mcp_map), dus ze kunnen niet meer uiteenlopen.
 """
 import sys
 import os as _os
@@ -35,8 +40,8 @@ import os
 
 OUT_DIR = r"d:\Git\Muziek\MusicBrain\hardware\schematics\musicbrain-enc5front"
 os.makedirs(OUT_DIR, exist_ok=True)
-DATE = "2026-07-11"
-REV = "2.0"
+DATE = "2026-12-24"
+REV = "2.1"
 
 HART = 108.0
 PITCH = 17.6                                     # EC11-courtyard gedraaid = 17,5
@@ -56,20 +61,22 @@ s = Sch("d0720000-0000-4000-8000-000000000000", "musicbrain-enc5front",
         "MusicBrain ENC5-FRONT - 5x encoder + 2 knoppen + display-expansie", REV, DATE,
         ("Slim front: 2x MCP23017 (0x20/0x21); 1x10-socket achterop op de i2criser",
          "Front-koppel-standaard x=116,5 / pin1 y=143,57; hartlijn 8,0; steek 17,6"))
-MCP_L = [("28", "GPB0", "bidirectional"), ("1", "GPB1", "bidirectional"),
-         ("2", "GPB2", "bidirectional"), ("3", "GPB3", "bidirectional"),
-         ("4", "GPB4", "bidirectional"), ("5", "GPB5", "bidirectional"),
-         ("6", "GPB6", "bidirectional"), ("7", "GPB7", "bidirectional"),
-         ("8", "VDD", "power_in"), ("9", "VSS", "power_in"),
-         ("11", "SCL", "input"), ("12", "SDA", "bidirectional"),
+# MCP23017-E/ML, QFN-28 - pinnummers per DS20001952C p.1 (package-diagram).
+# NC-pinnen 7 en 10 staan niet in het symbool.
+MCP_L = [("25", "GPB0", "bidirectional"), ("26", "GPB1", "bidirectional"),
+         ("27", "GPB2", "bidirectional"), ("28", "GPB3", "bidirectional"),
+         ("1", "GPB4", "bidirectional"), ("2", "GPB5", "bidirectional"),
+         ("3", "GPB6", "bidirectional"), ("4", "GPB7", "bidirectional"),
+         ("5", "VDD", "power_in"), ("6", "VSS", "power_in"),
+         ("8", "SCL", "input"), ("9", "SDA", "bidirectional"),
          ("29", "EP", "power_in")]
-MCP_R = [("14", "GPA0", "bidirectional"), ("15", "GPA1", "bidirectional"),
-         ("16", "GPA2", "bidirectional"), ("17", "GPA3", "bidirectional"),
-         ("18", "GPA4", "bidirectional"), ("19", "GPA5", "bidirectional"),
-         ("20", "GPA6", "bidirectional"), ("21", "GPA7", "bidirectional"),
-         ("22", "INTA", "open_collector"), ("23", "INTB", "open_collector"),
-         ("24", "~{RESET}", "input"), ("25", "A2", "input"),
-         ("26", "A1", "input"), ("27", "A0", "input")]
+MCP_R = [("17", "GPA0", "bidirectional"), ("18", "GPA1", "bidirectional"),
+         ("19", "GPA2", "bidirectional"), ("20", "GPA3", "bidirectional"),
+         ("21", "GPA4", "bidirectional"), ("22", "GPA5", "bidirectional"),
+         ("23", "GPA6", "bidirectional"), ("24", "GPA7", "bidirectional"),
+         ("16", "INTA", "open_collector"), ("15", "INTB", "open_collector"),
+         ("14", "~{RESET}", "input"), ("13", "A2", "input"),
+         ("12", "A1", "input"), ("11", "A0", "input")]
 ENC_SYM = box_symbol("EC11E_SW",
                      [("A", "A", "passive"), ("C", "C", "passive"), ("B", "B", "passive")],
                      [("S1", "S1", "passive"), ("S2", "S2", "passive")], width=12.7)
@@ -157,7 +164,7 @@ for ref, x in (("C10", 100), ("C11", 112)):
 s.wire(20, 190, 25.08, 190); s.power("power:GND", 20, 190); s.flag(25.08, 190)
 s.wire(20, 182, 25.08, 182); s.power("power:+3V3", 20, 182); s.flag(25.08, 182)
 
-s.text("ENC5-FRONT 2.0: U1 (0x20, noord) = E1-E4 A/B + drukas + J2-spares; U2 (0x21,\\n"
+s.text("ENC5-FRONT 2.1: U1 (0x20, noord) = E1-E4 A/B + drukas + J2-spares; U2 (0x21,\\n"
        "zuid) = E5 A/B/S + knopjes K1/K2 + display-expansie (2 enc + 4 knoppen via J2).\\n"
        "INTA beide chips -> /IRQ: open-drain (IOCON.ODR) + mirror + GPPU aan in de fw!", 20, 200)
 s.write(os.path.join(OUT_DIR, "musicbrain-enc5front.kicad_sch"))
@@ -171,20 +178,19 @@ b = Board("MusicBrain ENC5-FRONT", REV, (128.9, 155, 90), 100, 100, 130, 210, NE
 b.silk_name = 'enc5front'
 b.paper = "A3"
 
-U1_MAP = b.nm({'28': '/E1S', '1': '/E2S', '2': '/E3S', '3': '/E4S',
-               '4': '/X_SP1', '5': '/X_SP2',
-               '8': '+3V3', '9': 'GND', '11': '/SCL', '12': '/SDA',
-               '14': '/E1A', '15': '/E1B', '16': '/E2A', '17': '/E2B',
-               '18': '/E3A', '19': '/E3B', '20': '/E4A', '21': '/E4B',
-               '22': '/IRQ', '24': '+3V3', '25': 'GND', '26': 'GND',
-               '27': 'GND', '29': 'GND'})
-U2_MAP = b.nm({'28': '/X_K3', '1': '/X_K4', '2': '/K1', '3': '/K2', '4': '/E5A',
-               '5': '/E5B', '6': '/E5S',
-               '8': '+3V3', '9': 'GND', '11': '/SCL', '12': '/SDA',
-               '14': '/X_E6A', '15': '/X_E6B', '16': '/X_E6S', '17': '/X_E7A',
-               '18': '/X_E7B', '19': '/X_E7S', '20': '/X_K1', '21': '/X_K2',
-               '22': '/IRQ', '24': '+3V3', '25': 'GND', '26': 'GND',
-               '27': '+3V3', '29': 'GND'})
+def mcp_map(L, R):
+    """pad -> net uit dezelfde tabellen als het schema (symboolpinnen MCP_L/
+    MCP_R + de aansluitlijsten U?L/U?R): een bron, geen losse nummers."""
+    m = {}
+    for pins, acts in ((MCP_L, L), (MCP_R, R)):
+        for (num, _name, _typ), act in zip(pins, acts):
+            if act is not None:
+                m[num] = act if act in ('GND', '+3V3') else '/' + act
+    return b.nm(m)
+
+
+U1_MAP = mcp_map(U1L, U1R)
+U2_MAP = mcp_map(U2L, U2R)
 
 # encoders: rot 90 -> as (anchor_x + 2.5, anchor_y - 7.5) op de hartlijn;
 # pinnenrij A/C/B zuid-horizontaal, S1/S2 noord-horizontaal, socketkolom vrij
@@ -200,16 +206,18 @@ for k in range(2):
     b.fp('Button_Switch_THT.pretty\\SW_PUSH_6mm.kicad_mod',
          'Button_Switch_THT:SW_PUSH_6mm', f'SW{6+k}', '6mm tact',
          HART - 3.25, BTN_Y[k] - 2.25, 0, b.rc(f'/K{k+1}', 'GND'))
-# MCP's + ontkoppeling in de ooststrook (voorzijde)
+# MCP's + ontkoppeling in de ooststrook (voorzijde). Rot 180 (rev 2.1):
+# pads 15-21 (INT + GPA0-4) west naar de encoders, 22-28 (GPA5-7, GPB0-3)
+# zuid naar J2/knopjes, 1-7 oost (corridor naar J2), bus/straps noord.
 b.fp('Package_DFN_QFN.pretty\\QFN-28-1EP_6x6mm_P0.65mm_EP4.25x4.25mm.kicad_mod',
      'Package_DFN_QFN:QFN-28-1EP_6x6mm_P0.65mm_EP4.25x4.25mm',
-     'U1', 'MCP23017-E/ML', 124, 122, 0, U1_MAP)
+     'U1', 'MCP23017-E/ML', 124, 122, 180, U1_MAP)
 b.fp('Capacitor_SMD.pretty\\C_0805_2012Metric.kicad_mod',
      'Capacitor_SMD:C_0805_2012Metric', 'C10', '100n', 124, 114.6, 0,
      b.rc('+3V3', 'GND'))    # noord van U1: zuidzijde vrijhouden voor routing
 b.fp('Package_DFN_QFN.pretty\\QFN-28-1EP_6x6mm_P0.65mm_EP4.25x4.25mm.kicad_mod',
      'Package_DFN_QFN:QFN-28-1EP_6x6mm_P0.65mm_EP4.25x4.25mm',
-     'U2', 'MCP23017-E/ML', 124, 176, 0, U2_MAP)
+     'U2', 'MCP23017-E/ML', 124, 176, 180, U2_MAP)
 b.fp('Capacitor_SMD.pretty\\C_0805_2012Metric.kicad_mod',
      'Capacitor_SMD:C_0805_2012Metric', 'C11', '100n', 124, 169.8, 0,
      b.rc('+3V3', 'GND'))    # noord van U2: zuidzijde vrijhouden voor J2-routes
@@ -267,12 +275,9 @@ _backside_conn('Header_2x08_backside', 'J2', 122.77, 189.8, 2, 8, J2PIN_PCB,
 
 # ---- SEEDS: handroutes die freerouting structureel niet vond ----
 # (deze staan al in de PCB voor de DSN-export en gaan als (type protect) mee)
-SEEDS = {'/X_E7S'}
-# X_E7S: oostcorridor op B; J2-pad 8 -> U2-pad 19
-b.T('/X_E7S', 'B.Cu', 0.25, (125.31, 197.42), (128.7, 197.42), (128.7, 175.35),
-    (128.05, 175.35))
-b.V('/X_E7S', 128.05, 175.35)
-b.T('/X_E7S', 'F.Cu', 0.25, (128.05, 175.35), (126.8375, 175.35))
+# (rev 2.0 had hier een X_E7S-seed naar het oude pad 19; met de herstelde
+#  pinnummering ligt dat pad elders - opnieuw beoordelen na de eerste ronde)
+SEEDS = set()
 
 # ---- overige koper komt van freerouting (SES native ingelezen) ----
 from seslib import apply_ses

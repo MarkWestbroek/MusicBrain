@@ -28,7 +28,7 @@ KANAAL = 'stable'
 PINS = [('busboard', 'v3.1'), ('adc8', 'v2.0'), ('dac8', 'v2.0'),
         ('gate8', 'v2.0'), ('gatein8', 'v2.0'), ('jack8', 'v2.0'),
         ('jack4', 'v2.0'), ('riser', 'v2.0'), ('potriser', 'v2.0'),
-        ('i2criser', 'v2.0'), ('pot8front', 'v1.1'), ('enc5front', 'v2.0'),
+        ('i2criser', 'v2.0'), ('pot8front', 'v1.1'), ('enc5front', 'v2.1'),
         ('ad5754r-breakout', 'v1.0'),
         ('matrix', 'v0.3c'),            # poly-analog patchmatrix (center-variant)
         ('vcf8kern', 'v0.1'),           # poly-analog 8x multimode VCF-kernkaart

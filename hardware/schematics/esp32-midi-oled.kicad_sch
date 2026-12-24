@@ -91,7 +91,8 @@
     )
 
     ;; ── Custom:74AHC1G125 ─────────────────────────────────────────────────
-    ;; Single non-inverting buffer; pins: 1=A 2=GND 3=Y 4=/OE 5=VCC
+    ;; Single non-inverting buffer; SOT-23-5 (SN74AHC1G125 DBV): 1=/OE 2=A 3=GND 4=Y 5=VCC
+    ;; (gecorrigeerd 2026-12-24: stond als 1=A 2=GND 3=Y 4=/OE)
     (symbol "Custom:74AHC1G125"
       (property "Reference" "U" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
       (property "Value" "74AHC1G125" (at 0 -5.08 0) (effects (font (size 1.27 1.27))))
@@ -103,13 +104,13 @@
       )
       (symbol "74AHC1G125_1_1"
         (pin input  line (at -6.35 1.27 0) (length 2.54)
-          (name "A"   (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+          (name "A"   (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
         (pin power_in line (at 0 -6.35 90) (length 2.54)
-          (name "GND" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+          (name "GND" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
         (pin output line (at 6.35 0 180) (length 2.54)
-          (name "Y"   (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+          (name "Y"   (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
         (pin input  line (at -6.35 -1.27 0) (length 2.54)
-          (name "/OE" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
+          (name "/OE" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
         (pin power_in line (at 0 6.35 270) (length 2.54)
           (name "VCC" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
       )

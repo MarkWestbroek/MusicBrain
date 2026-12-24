@@ -21,8 +21,7 @@
       )
     )
     (boundary
-      (path pcb 0  129400 -209400  100600 -209400  100600 -100600  129400 -100600
-            129400 -209400)
+      (path pcb 0  100600.0 -209400.0  129400.0 -209400.0  129400.0 -100600.0  100600.0 -100600.0  100600.0 -209400.0)
     )
     
     
@@ -30,7 +29,7 @@
     (rule
       (width 200)
       (clearance 160)
-      (clearance 50 (type smd_smd))
+      (clearance 37.5 (type smd_smd))
     )
   )
   (placement
@@ -46,8 +45,8 @@
       (place SW7 104750 -200750 front 0 (PN "6mm tact"))
     )
     (component "Package_DFN_QFN:QFN-28-1EP_6x6mm_P0.65mm_EP4.25x4.25mm"
-      (place U1 124000 -122000 front 0 (PN "MCP23017-E/ML"))
-      (place U2 124000 -176000 front 0 (PN "MCP23017-E/ML"))
+      (place U1 124000 -122000 front 180 (PN "MCP23017-E/ML"))
+      (place U2 124000 -176000 front 180 (PN "MCP23017-E/ML"))
     )
     (component Capacitor_SMD:C_0805_2012Metric
       (place C10 124000 -114600 front 0 (PN 100n))
@@ -148,10 +147,10 @@
       (pin Round[A]Pad_2000.000000_um (rotate 90) 2@1 6500 -4500)
     )
     (image "Package_DFN_QFN:QFN-28-1EP_6x6mm_P0.65mm_EP4.25x4.25mm"
-      (outline (polygon signal 0  2345 3245  3245 3245  3245 2345  3595 2345  3595 -2345
-            3245 -2345  3245 -3245  2345 -3245  2345 -3595  -2345 -3595
-            -2345 -3245  -3245 -3245  -3245 -2345  -3595 -2345  -3595 2345
-            -3245 2345  -3245 3245  -2345 3245  -2345 3595  2345 3595))
+      (outline (polygon signal 0  -2345 -3245  -3245 -3245  -3245 -2345  -3595 -2345  -3595 2345
+            -3245 2345  -3245 3245  -2345 3245  -2345 3595  2345 3595  2345 3245
+            3245 3245  3245 2345  3595 2345  3595 -2345  3245 -2345  3245 -3245
+            2345 -3245  2345 -3595  -2345 -3595))
       (outline (path signal 120  -3110 3110  -2360 3110))
       (outline (path signal 120  -3110 2360  -3110 3110))
       (outline (path signal 120  -3110 -3110  -3110 -2360))
@@ -300,109 +299,113 @@
     )
   )
   (network
-    
+    (net GND
+      (pins SW1-C SW1-S2 SW2-C SW2-S2 SW3-C SW3-S2 SW4-C SW4-S2 SW5-C SW5-S2 SW6-2
+        SW6-2@1 SW7-2 SW7-2@1 U1-6 U1-11 U1-12 U1-13 U1-29 C10-2 U2-6 U2-12 U2-13
+        U2-29 C11-2 J1-1 J2-1 J2-15 J2-16)
+    )
     (net +3V3
-      (pins U1-8 U1-24 C10-1 U2-8 U2-24 U2-27 C11-1 J1-10 J2-2)
+      (pins U1-5 U1-14 C10-1 U2-5 U2-11 U2-14 C11-1 J1-10 J2-2)
     )
     (net /SDA
-      (pins U1-12 U2-12 J1-2)
+      (pins U1-9 U2-9 J1-2)
     )
     (net /SCL
-      (pins U1-11 U2-11 J1-3)
+      (pins U1-8 U2-8 J1-3)
     )
     (net /IRQ
-      (pins U1-22 U2-22 J1-4)
+      (pins U1-16 U2-16 J1-4)
     )
     (net /E1A
-      (pins SW1-A U1-14)
+      (pins SW1-A U1-17)
     )
     (net /E1B
-      (pins SW1-B U1-15)
+      (pins SW1-B U1-18)
     )
     (net /E2A
-      (pins SW2-A U1-16)
+      (pins SW2-A U1-19)
     )
     (net /E2B
-      (pins SW2-B U1-17)
+      (pins SW2-B U1-20)
     )
     (net /E3A
-      (pins SW3-A U1-18)
+      (pins SW3-A U1-21)
     )
     (net /E3B
-      (pins SW3-B U1-19)
+      (pins SW3-B U1-22)
     )
     (net /E4A
-      (pins SW4-A U1-20)
+      (pins SW4-A U1-23)
     )
     (net /E4B
-      (pins SW4-B U1-21)
+      (pins SW4-B U1-24)
     )
     (net /E5A
-      (pins SW5-A U2-4)
+      (pins SW5-A U2-1)
     )
     (net /E5B
-      (pins SW5-B U2-5)
+      (pins SW5-B U2-2)
     )
     (net /E1S
-      (pins SW1-S1 U1-28)
+      (pins SW1-S1 U1-25)
     )
     (net /E2S
-      (pins SW2-S1 U1-1)
+      (pins SW2-S1 U1-26)
     )
     (net /E3S
-      (pins SW3-S1 U1-2)
+      (pins SW3-S1 U1-27)
     )
     (net /E4S
-      (pins SW4-S1 U1-3)
+      (pins SW4-S1 U1-28)
     )
     (net /E5S
-      (pins SW5-S1 U2-6)
+      (pins SW5-S1 U2-3)
     )
     (net /K1
-      (pins SW6-1 SW6-1@1 U2-2)
+      (pins SW6-1 SW6-1@1 U2-27)
     )
     (net /K2
-      (pins SW7-1 SW7-1@1 U2-3)
+      (pins SW7-1 SW7-1@1 U2-28)
     )
     (net /X_E6A
-      (pins U2-14 J2-3)
+      (pins U2-17 J2-3)
     )
     (net /X_E6B
-      (pins U2-15 J2-4)
+      (pins U2-18 J2-4)
     )
     (net /X_E6S
-      (pins U2-16 J2-5)
+      (pins U2-19 J2-5)
     )
     (net /X_E7A
-      (pins U2-17 J2-6)
+      (pins U2-20 J2-6)
     )
     (net /X_E7B
-      (pins U2-18 J2-7)
+      (pins U2-21 J2-7)
     )
     (net /X_E7S
-      (pins U2-19 J2-8)
+      (pins U2-22 J2-8)
     )
     (net /X_K1
-      (pins U2-20 J2-9)
+      (pins U2-23 J2-9)
     )
     (net /X_K2
-      (pins U2-21 J2-10)
+      (pins U2-24 J2-10)
     )
     (net /X_K3
-      (pins U2-28 J2-11)
+      (pins U2-25 J2-11)
     )
     (net /X_K4
-      (pins U2-1 J2-12)
+      (pins U2-26 J2-12)
     )
     (net /X_SP1
-      (pins U1-4 J2-13)
+      (pins U1-1 J2-13)
     )
     (net /X_SP2
-      (pins U1-5 J2-14)
+      (pins U1-2 J2-14)
     )
     (class kicad_default +3V3 /E1A /E1B /E1S /E2A /E2B /E2S /E3A /E3B /E3S
       /E4A /E4B /E4S /E5A /E5B /E5S /IRQ /K1 /K2 /SCL /SDA /X_E6A /X_E6B /X_E6S
-      /X_E7A /X_E7B /X_E7S /X_K1 /X_K2 /X_K3 /X_K4 /X_SP1 /X_SP2 
+      /X_E7A /X_E7B /X_E7S /X_K1 /X_K2 /X_K3 /X_K4 /X_SP1 /X_SP2 GND
       (circuit
         (use_via "Via[0-1]_600:300_um")
       )
@@ -413,19 +416,16 @@
     )
   )
   (wiring
-    (wire (path B.Cu 250  125310 -197420  128700 -197420  128700 -175350  128050 -175350)(net /X_E7S)(type protect))
-    (wire (path F.Cu 250  128050 -175350  126838 -175350)(net /X_E7S)(type protect))
-    (via "Via[0-1]_500:300_um"  128050 -175350 (net /X_E7S)(type protect))
-    (via "Via[0-1]_500:300_um"  101500 -101500 (type protect))
-    (via "Via[0-1]_500:300_um"  128500 -101500 (type protect))
-    (via "Via[0-1]_500:300_um"  101500 -208500 (type protect))
-    (via "Via[0-1]_500:300_um"  128500 -208500 (type protect))
-    (via "Via[0-1]_500:300_um"  102000 -155000 (type protect))
-    (via "Via[0-1]_500:300_um"  119300 -115000 (type protect))
-    (via "Via[0-1]_500:300_um"  119300 -135000 (type protect))
-    (via "Via[0-1]_500:300_um"  119300 -155000 (type protect))
-    (via "Via[0-1]_500:300_um"  119300 -175000 (type protect))
-    (via "Via[0-1]_500:300_um"  119300 -195000 (type protect))
-    (via "Via[0-1]_500:300_um"  102000 -190500 (type protect))
+    (via "Via[0-1]_500:300_um"  101500 -101500 (net GND)(type route))
+    (via "Via[0-1]_500:300_um"  128500 -101500 (net GND)(type route))
+    (via "Via[0-1]_500:300_um"  101500 -208500 (net GND)(type route))
+    (via "Via[0-1]_500:300_um"  128500 -208500 (net GND)(type route))
+    (via "Via[0-1]_500:300_um"  102000 -155000 (net GND)(type route))
+    (via "Via[0-1]_500:300_um"  119300 -115000 (net GND)(type route))
+    (via "Via[0-1]_500:300_um"  119300 -135000 (net GND)(type route))
+    (via "Via[0-1]_500:300_um"  119300 -155000 (net GND)(type route))
+    (via "Via[0-1]_500:300_um"  119300 -175000 (net GND)(type route))
+    (via "Via[0-1]_500:300_um"  119300 -195000 (net GND)(type route))
+    (via "Via[0-1]_500:300_um"  102000 -190500 (net GND)(type route))
   )
 )

@@ -1,5 +1,5 @@
 {
- "titel": "musicbrain-enc5front rev 2.0 — aansluitoverzicht",
+ "titel": "musicbrain-enc5front rev 2.1 — aansluitoverzicht",
  "bbox_mm": [
   100.0,
   100.0,
@@ -11,15 +11,15 @@
    "label": "Socket_1x10_backside (J1)",
    "mm": [
     116.5,
-    155.0
+    143.57
    ],
    "kant": "rechts"
   },
   {
    "label": "Header_2x08_backside (J2)",
    "mm": [
-    124.0,
-    198.7
+    122.77,
+    189.8
    ],
    "kant": "rechts"
   }
