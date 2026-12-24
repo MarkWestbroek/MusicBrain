@@ -9,6 +9,8 @@ import { updateProject, useModularProject, uid } from './store';
 import { ControlLabelFields, setControlLabel } from './controlLabels';
 import { FrontFields } from './FrontFields';
 import { FrontMenu, type FrontMenuAnchor } from './FrontMenu';
+import { ModuleEditorButton } from './ModuleEditorButton';
+import { editorsFor, openModuleEditor } from './moduleEditors';
 import { ModulePanel } from './ModulePanel';
 import { compactRack as compactRackLayout } from './rackLayout';
 import { takeRackFocus } from './rackFocus';
@@ -1011,6 +1013,8 @@ function RackGrid({ rack, modules, types, activeRow, onSelectRow,
                     onControlLabelChange={activePatchId ? (controlId, text) => setControlLabel(activePatchId, m.id, controlId, text) : undefined}
                     onControlContextMenu={activePatchId ? (controlId, e) => setFrontMenu({ x: e.clientX, y: e.clientY, item: { kind: 'control', moduleId: m.id, controlId } }) : undefined}
                     onPortContextMenu={activePatchId ? (portId, e) => setFrontMenu({ x: e.clientX, y: e.clientY, item: { kind: 'port', moduleId: m.id, portId } }) : undefined} />
+                  {/* Onder de sleepbalk: het knopje naar de editor van de module. */}
+                  <ModuleEditorButton typeId={m.typeId} moduleId={m.id} top={10} />
                   {voice && (
                     <>
                       {/* Kleur-ribbon onderaan = visuele tag van de voice-group. */}
@@ -1122,6 +1126,17 @@ function RackGrid({ rack, modules, types, activeRow, onSelectRow,
                   <li><button style={ctxItem} onClick={() => { snapLeft(menu.slotId);       close(); }}>⇤ Aansluiten naar links</button></li>
                   <li><button style={ctxItem} onClick={() => { updateProject((p) => ({ ...p, racks: p.racks.map((x) => (x.id === rack.id ? compactRackLayout(x, p.modules) : x)) })); close(); }}>⇤ Rack compact (alle gaten dicht)</button></li>
                   <li style={ctxSep} />
+                  {(() => {
+                    const mm = modules.find((x) => x.id === rack.slots.find((x2) => x2.id === menu.slotId)?.moduleId);
+                    const eds = mm ? editorsFor(mm.typeId) : [];
+                    if (!mm || eds.length === 0) return null;
+                    return <>
+                      {eds.map((e) => (
+                        <li key={e.id}><button style={ctxItem} title={e.title} onClick={() => { openModuleEditor(e.id, mm.id); close(); }}>{e.label} openen</button></li>
+                      ))}
+                      <li style={ctxSep} />
+                    </>;
+                  })()}
                   {sharedGroupId
                     ? <>
                         <li><button style={ctxItem} onClick={() => { openGroup(sharedGroupId!); close(); }}>⛓ Toon voice-group eigenschappen</button></li>

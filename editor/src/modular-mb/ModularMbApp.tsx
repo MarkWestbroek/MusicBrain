@@ -36,7 +36,8 @@ import { MidiMonitorHost } from './sim/MidiMonitorWindow';
 import { TakeEditorHost } from './sim/TakeEditorWindow';
 import { usePatchSysex } from './sim/PatchExportMenu';
 import { ToolbarMenus } from './ToolbarMenus';
-import { CmiPage4 } from './CmiPage4';
+import { MODULE_EDITORS, openModuleEditor, type ModuleEditorId } from './moduleEditors';
+import { ModuleEditorHost } from './ModuleEditorHost';
 import { cmiVoices } from './cmiSync';
 import { catalogMenu } from './patchCatalog';
 import { PatchInboxHost } from './sim/PatchInbox';
@@ -44,10 +45,6 @@ import { PoolWindowsHost, openFromPool } from './sim/PoolWindows';
 import { ControlSurfacePanel } from './ControlSurfacePanel';
 import { PresetsModal } from './PresetsModal';
 import { TeensyLinkModal } from './TeensyLinkModal';
-import { WaveDrawModal } from './WaveDrawModal';
-import { SampleModal } from './SampleModal';
-import { SampleImportModal } from './SampleImportModal';
-import { LyricModal } from './lyric/LyricModal';
 
 /** Stand van de Bank-knop van de eerste ZANG-module in de actieve patch (0 als er geen is). */
 function zangBankInPatch(project: ModularProject): number {
@@ -57,7 +54,6 @@ function zangBankInPatch(project: ModularProject): number {
   const v = zang ? patch.controlState[zang.id]?.bank : undefined;
   return typeof v === 'number' ? v : 0;
 }
-import { Dx7EditorModal } from './Dx7EditorModal';
 import { currentSecureContextHint } from './secureContext';
 // Reuse the ES project-bar CSS classes (.es-projectbar*) — same visual language.
 import '../effect-switcher/styles.css';
@@ -135,11 +131,6 @@ export function ModularMbApp(): JSX.Element {
   const [editingDesc, setEditingDesc] = useState(false);
   const [showPresets, setShowPresets] = useState(false);
   const [showTeensy,  setShowTeensy]  = useState(false);
-  const [showWave,    setShowWave]    = useState(false);
-  const [showSample,  setShowSample]  = useState(false);
-  const [showImport,  setShowImport]  = useState(false);
-  const [showLyric,   setShowLyric]   = useState(false);
-  const [showDx7,     setShowDx7]     = useState(false);
   const [showCmd,     setShowCmd]     = useState(false);   // Ctrl+K commandoregel (ED-RC-2)
   const [showTour,    setShowTour]    = useState(false);   // rondleiding (ED-RC-4)
   const [showPlayTour, setShowPlayTour] = useState(false);  // rondleiding door de speelmodus
@@ -149,8 +140,6 @@ export function ModularMbApp(): JSX.Element {
   const panelInRef = useRef<HTMLInputElement>(null);
   const [showPanels, setShowPanels] = useState(false);
   const sysex = usePatchSysex();
-  // Fairlight: Page 4 ook vanuit Klank ▾ (zelfde venster als PAGE 4 op het front).
-  const [showPage4, setShowPage4] = useState(false);
 
   // ─── Global undo/redo: Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z ───────────────
   useEffect(() => {
@@ -406,17 +395,14 @@ export function ModularMbApp(): JSX.Element {
                   run: () => { if (confirm('Project wissen en opnieuw beginnen?')) setProject(emptyModularProject()); } },
               ] },
               { id: 'klank', label: 'Klank', title: 'Editors voor golfvormen, samples, zang en de DX7', items: [
-                { id: 'wave', label: '🖊 Wave', title: 'Teken een single-cycle golfvorm en push die live naar een Draw-VCO of Morph-WT (USER-bank)', run: () => setShowWave(true) },
-                { id: 'sample', label: '🎧 Sample', title: 'Laad een audiobestand in een slot van de samplebank (SAMPLER-modules in de simulator én, indien verbonden, PSRAM + SD op de Teensy)', run: () => setShowSample(true) },
-                { id: 'multisample', label: '🎹 Multisample', title: 'Eén lange opname (C1 zacht/midden/hard, C2 idem, …) ontleden tot een keymap: toonhoogte, velocity-lagen, uitsterving en loop-punten', run: () => setShowImport(true) },
-                { id: 'zang', label: '🎤 Zang', title: 'Woorden om te zingen: spreek in of kies een wav, typ de lettergrepen, en de module ZANG zingt ze op de noten die je speelt', run: () => setShowLyric(true) },
-                { id: 'dx7', label: '🎛 DX7', title: 'DX7-patch bewerken: algoritme, operators, envelopes — je hoort elke wijziging meteen in alle DX7-modules', run: () => setShowDx7(true) },
-                { id: 'page4', label: '📟 Fairlight Page 4 / D',
+                ...(['wave', 'sample', 'multisample', 'zang', 'dx7'] as ModuleEditorId[]).map((id) => ({
+                  id, label: MODULE_EDITORS[id].label, title: MODULE_EDITORS[id].title, run: () => openModuleEditor(id) })),
+                { id: 'page4', label: MODULE_EDITORS.page4.label,
                   title: playerPatch && cmiVoices(project, playerPatch).length > 0
-                    ? 'De Fairlight CMI, groen op zwart. Page 4: kies een harmonische en teken hoe hard hij is over de noot. Page D: de golfvorm over de noot, en als bonus het profiel in 3D. Ook UIT SAMPLE en de CMI-bank zitten hier.'
+                    ? MODULE_EDITORS.page4.title
                     : 'Alleen in een patch met een Fairlight (CMI-stem); kies er een in 📂 Patches…',
                   disabled: !playerPatch || cmiVoices(project, playerPatch).length === 0,
-                  run: () => setShowPage4(true) },
+                  run: () => openModuleEditor('page4') },
               ] },
               { id: 'testen', label: 'Testen', title: 'De Teensy, en patches en modules om mee te testen', items: [
                 { id: 'teensy', label: 'Teensy', title: 'Verbinden met Teensy via USB Serial en config pushen', run: () => setShowTeensy(true), tour: 'teensy-button' },
@@ -427,10 +413,6 @@ export function ModularMbApp(): JSX.Element {
             ]}
           />
           {sysex.ui}
-          {showPage4 && playerPatch && cmiVoices(project, playerPatch).length > 0 && (() => {
-            const cmi = cmiVoices(project, playerPatch);
-            return <CmiPage4 patchId={playerPatch.id} owner={cmi[0]!.owner} voices={cmi.map((v) => v.id)} onClose={() => setShowPage4(false)} />;
-          })()}
           <input ref={importRef} type="file" accept=".json,application/json"
             style={{ display: 'none' }} onChange={onImportFile} />
           {showPanels && (
@@ -557,11 +539,7 @@ export function ModularMbApp(): JSX.Element {
 
       {showPresets && <PresetsModal onClose={() => setShowPresets(false)} />}
       {showTeensy  && <TeensyLinkModal onClose={() => setShowTeensy(false)} />}
-      <WaveDrawModal open={showWave} onClose={() => setShowWave(false)} />
-      <SampleModal open={showSample} onClose={() => setShowSample(false)} />
-      <SampleImportModal open={showImport} onClose={() => setShowImport(false)} />
-      <LyricModal open={showLyric} onClose={() => setShowLyric(false)} defaultBank={zangBankInPatch(project)} />
-      <Dx7EditorModal open={showDx7} onClose={() => setShowDx7(false)} />
+      <ModuleEditorHost />
     </section>
   );
 }

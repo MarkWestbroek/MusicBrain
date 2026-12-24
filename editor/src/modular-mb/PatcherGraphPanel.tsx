@@ -27,6 +27,7 @@ import { ControlLabelFields, setControlLabel } from './controlLabels';
 import { setPatchControl } from './setPatchControl';
 import { FrontMenu, type FrontMenuAnchor } from './FrontMenu';
 import { FrontFields } from './FrontFields';
+import { ModuleEditorButton } from './ModuleEditorButton';
 import { DX7_VOICE_NAMES, DX7_BANK_SHORT } from './dx7BankNames';
 import { getDx7UserBank } from './dx7UserBank';
 import { MODULE_PROGRAMS } from './modulePrograms';
@@ -136,6 +137,7 @@ function ModuleNode({ data, selected }: NodeProps): JSX.Element {
         onControlContextMenu={ghost ? undefined : (controlId, e) => setFrontMenu({ x: e.clientX, y: e.clientY, item: { kind: 'control', moduleId: m.id, controlId } })}
         onPortContextMenu={ghost ? undefined : (portId, e) => setFrontMenu({ x: e.clientX, y: e.clientY, item: { kind: 'port', moduleId: m.id, portId } })}
       />
+      {!ghost && <ModuleEditorButton typeId={m.typeId} moduleId={m.id} />}
       {frontMenu && <FrontMenu anchor={frontMenu} patchId={patchId} onClose={() => setFrontMenu(null)} />}
       {voice && (
         <div style={{

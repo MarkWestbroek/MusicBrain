@@ -21,7 +21,7 @@ import {
   updateFront, updateFrontItem,
 } from './fronts';
 import { nlen } from '../i18n';
-import { CmiPage4 } from './CmiPage4';
+import { editorsForModules, openModuleEditor } from './moduleEditors';
 import { FrontHelp } from './FrontHelp';
 import { KnobTourBar } from './KnobTourBar';
 import { cmiVoices } from './cmiSync';
@@ -55,8 +55,6 @@ export function FrontTab({ expert = true }: { expert?: boolean }): JSX.Element {
   // toetsenbord, en je wilt zien wat je aantikt. Vanaf Auto bewaart de knop
   // eerst het front.
   const [adding, setAdding] = useState(false);
-  // Page 4 (Fairlight): het harmonischenprofiel van de CMI-stem(men) in de patch.
-  const [page4, setPage4] = useState(false);
   // ?: uitleg bij de module(s) en knoppen op dit front.
   const [help, setHelp] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -76,6 +74,10 @@ export function FrontTab({ expert = true }: { expert?: boolean }): JSX.Element {
   const front: PatchFront = stored ?? autoFront(patch, project);
   const isAuto = !stored;
   const cmi = cmiVoices(project, patch);
+  // De editors van de modules die op dit front staan (Page 4 heeft zijn eigen knop).
+  const onFrontIds = new Set(front.items.flatMap((it) => (it.kind === 'group' ? [] : [it.moduleId])));
+  const frontEditors = editorsForModules(project.modules.filter((m) => onFrontIds.has(m.id)))
+    .filter((x) => x.editor.id !== 'page4');
 
   const edit = (fn: (x: Patch) => Patch): void =>
     updateProject((p) => ({ ...p, patches: p.patches.map((x) => (x.id === patch.id ? fn(x) : x)) }), { forceCommit: true });
@@ -108,13 +110,18 @@ export function FrontTab({ expert = true }: { expert?: boolean }): JSX.Element {
           aria-label={nlen('Uitleg bij de knoppen', 'Explain the knobs')}
           style={{ ...btn, fontWeight: 600 }}>{nlen('ⓘ Uitleg', 'ⓘ Explain')}</button>
         {cmi.length > 0 && (
-          <button type="button" data-tour="play-page4" onClick={() => setPage4(true)}
+          <button type="button" data-tour="play-page4" onClick={() => openModuleEditor('page4')}
             title={nlen('Page 4: de harmonischen van de CMI-stem tekenen', 'Page 4: draw the harmonics of the CMI voice')}
             style={{ fontSize: 12, padding: '3px 10px', cursor: 'pointer', fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontWeight: 700,
               background: '#020a04', color: '#39ff7a', border: '1px solid #1f8a45', borderRadius: 4 }}>
             PAGE 4
           </button>
         )}
+        {/* Editors van de modules op dit front; in de speelmodus alleen Page 4. */}
+        {expert && frontEditors.map(({ editor, moduleId }) => (
+          <button key={editor.id} type="button" data-front-editor={editor.id} title={editor.title}
+            onClick={() => openModuleEditor(editor.id, moduleId)} style={btn}>{editor.label}</button>
+        ))}
         <select value={isAuto ? AUTO : front.id} onChange={(e) => setChosen(e.target.value)} style={{ fontSize: 12 }}>
           <option value={AUTO}>{nlen('Auto (afgeleid, niet opgeslagen)', 'Auto (derived, not saved)')}</option>
           {fronts.map((f) => <option key={f.id} value={f.id}>{contentText(f.name)}</option>)}
@@ -140,9 +147,6 @@ export function FrontTab({ expert = true }: { expert?: boolean }): JSX.Element {
       </div>
       {expert && adding && !isAuto && <div style={{ maxWidth: 460 }}><FrontAdd patch={patch} front={front} /></div>}
       {expert && <FrontAi project={project} onDone={(id) => setChosen(id ?? null)} />}
-      {page4 && cmi.length > 0 && (
-        <CmiPage4 patchId={patch.id} owner={cmi[0]!.owner} voices={cmi.map((v) => v.id)} onClose={() => setPage4(false)} />
-      )}
       <KnobTourBar patchId={patch.id} />
       {help && <FrontHelp front={frontText(front)} patch={patch} project={project} onClose={() => setHelp(false)} />}
       {front.description && <p style={{ margin: 0, maxWidth: 640, opacity: 0.85 }}>{contentText(front.description)}</p>}

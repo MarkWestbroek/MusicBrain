@@ -221,7 +221,7 @@ Elke stap kan apart naar live. Stap 1 verandert niets aan wat je ziet.
 | 2 | Transportbalk in beide modi | ♩ TAP en ≣ Sporen ook na Binnenkijken | klein |
 | 2b ✅ | `useWeergave()` en de plaatsingstabel, met Playwright-test op drie viewports | knoppen staan op de telefoon op een vaste plek | middel |
 | 3 ✅ | Simulatie-tab in twee kolommen | Sporen en takes naast de engine | klein |
-| 4 | Register voor module-editors; openen vanaf paneel en front | Page 4, DX7 en Wave openen bij de module | middel |
+| 4 ✅ | Register voor module-editors; openen vanaf paneel en front | ✎ op het paneel (Patcher, Rack), rechtsklik in het rack, knoppen boven het front; in de speelmodus alleen PAGE 4 (2026-12-24, `moduleEditors.ts`) | middel |
 | 5 ✅ | Patchkiezer met vier tabbladen | vervangt Poly ▾, Solo ▾, Stress ▾, de vier seedknoppen en 📚 Pool | middel |
 | 6 | Hernoemingen in het contract (firmware) | oude kabels worden omgezet in plaats van weggehaald | middel, vraagt een firmwarerelease |
 | 7 | AI-reparatie van wat niet zeker is | voorstel na de melding, met goedkeuring | middel |

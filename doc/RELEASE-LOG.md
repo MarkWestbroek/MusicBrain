@@ -17,6 +17,20 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-24 — Editors openen bij de module zelf (editor, ED-ST-1 stap 4)
+<!-- EN: Open a module's editor from the module itself -->
+- Een module met een eigen editor heeft nu een geel **✎** rechtsboven op
+  het paneel, in de Patcher en in het Rack. Eén editor opent direct; CMI
+  (Page 4, Wave) en SAMPLER (Sample, Multisample) geven een lijstje.
+- Rechtsklik op de module in het rack noemt dezelfde editors. Boven het
+  front staan ze als knop zodra de module op het front staat.
+- Welke module welke editor heeft staat op één plek (`moduleEditors.ts`):
+  CMI, DX7, Draw-VCO, Morph-WT, SAMPLER, TAPE STRIP, PERCUTER en ZANG.
+- Geopend vanaf een module richt Wave zich op die module, Page 4 op die
+  stem (met zijn poly-groep) en Zang op de bank van die module.
+- De speelmodus verandert niet: daar staat alleen PAGE 4 boven het front.
+  Klank ▾ in de bovenbalk blijft als snelkoppeling.
+
 ### 2026-12-24 — DX7: eigen bank (.syx) ook in de simulator (editor, ED-SM-6)
 <!-- EN: DX7: your own bank (.syx) now also plays in the simulator -->
 - Een DX7-bank van 32 voices (.syx) ging alleen naar de Teensy. Nu is hij

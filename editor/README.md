@@ -286,7 +286,11 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   In de DX7-editor laadt **⤒ USER-bank (.syx)** een eigen bank van 32
   voices: Bank 8 op elke DX7-module, in de simulator en op de Teensy als
   die verbonden is. De bank blijft in de browser bewaard en het display
-  toont de namen uit het bestand. **Testen ▾**: Teensy en de testpatches
+  toont de namen uit het bestand. Dezelfde editors open je ook bij de
+  module zelf: het gele **✎** rechtsboven op het paneel (Patcher en Rack),
+  rechtsklik op de module in het rack, of de knoppen boven het front als
+  de module erop staat. Vanaf een module richt Wave zich op die module en
+  Page 4 op die stem. **Testen ▾**: Teensy en de testpatches
   (Voorbeelden, Internals, Test-patch, FM-test, CV-bridge). Rechts staat het
   **snelmenu**: elk menu-item heeft een ☆, en wat je aanzet staat daar als
   losse knop. Het begint met Teensy, Internals en Test-patch en wordt per

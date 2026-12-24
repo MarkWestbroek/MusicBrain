@@ -65,7 +65,7 @@ function decodeWav(buf: ArrayBuffer): Float32Array | null {
   return out;
 }
 
-export function WaveDrawModal({ open, onClose }: { open: boolean; onClose: () => void }): JSX.Element | null {
+export function WaveDrawModal({ open, onClose, targetModuleId }: { open: boolean; onClose: () => void; targetModuleId?: string }): JSX.Element | null {
   const project = useModularProject();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const waveRef = useRef<Float32Array>(makeShape('sine'));
@@ -77,6 +77,8 @@ export function WaveDrawModal({ open, onClose }: { open: boolean; onClose: () =>
   const [, forceRender] = useState(0);
   const [targetId, setTargetId] = useState('');
   const [pushed, setPushed] = useState<string>('');
+  // Geopend vanaf een module: die is het doel.
+  useEffect(() => { if (open && targetModuleId) setTargetId(targetModuleId); }, [open, targetModuleId]);
 
   // Doelen: alleen geplaatste modules (de interne prototypes uit seedInternals
   // zitten in geen enkele patch — daar ging de tekening vroeger standaard
