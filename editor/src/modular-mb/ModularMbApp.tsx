@@ -32,6 +32,8 @@ import { PatcherPanel } from './PatcherPanel';
 import { FrontTab } from './FrontTab';
 import { SimulationPanel } from './SimulationPanel';
 import { SimQuickBar } from './sim/SimQuickBar';
+import { OverdubPanel } from './sim/OverdubPanel';
+import { useTracksOpen } from './tracksOpen';
 import { MidiMonitorHost } from './sim/MidiMonitorWindow';
 import { TakeEditorHost } from './sim/TakeEditorWindow';
 import { usePatchSysex } from './sim/PatchExportMenu';
@@ -140,6 +142,7 @@ export function ModularMbApp(): JSX.Element {
   const panelInRef = useRef<HTMLInputElement>(null);
   const [showPanels, setShowPanels] = useState(false);
   const sysex = usePatchSysex();
+  const tracksOpen = useTracksOpen();
 
   // ─── Global undo/redo: Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z ───────────────
   useEffect(() => {
@@ -513,8 +516,13 @@ export function ModularMbApp(): JSX.Element {
         ))}
         {/* In de speelmodus niet: de eerste aanslag start de simulator, en de
             opnameknop staat in de werkbalk van het toetsenbord (FrontKeys). */}
-        {expert && <SimQuickBar />}
+        {expert && <SimQuickBar tracksHere={tab === 'simulation'} />}
       </nav>
+      {/* ≣ Sporen op elke tab na Binnenkijken: op het Front staat het paneel
+          onder het toetsenbord, op Simulatie rechts; hier voor de rest. */}
+      {expert && tracksOpen && tab !== 'front' && tab !== 'simulation' && (
+        <div data-tracks-dock style={{ padding: '8px 16px 0' }}><OverdubPanel /></div>
+      )}
       <MidiMonitorHost />
       <TakeEditorHost />
       <PatchInboxHost />

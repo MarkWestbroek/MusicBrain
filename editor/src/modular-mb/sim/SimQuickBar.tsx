@@ -1,4 +1,5 @@
-// Sim starten/stoppen, opnemen en de MIDI-monitor openen vanuit de tabbalk,
+// De transportbalk rechtsboven na Binnenkijken: sim starten/stoppen, opnemen,
+// ♩ tempo, ≣ Sporen, stemming en de MIDI-monitor, vanuit de tabbalk,
 // zonder eerst naar de Simulatie-tab te gaan. De balk staat ook in de
 // speelmodus rechtsboven, naast de patchkeuze. Het simulatiepaneel blijft altijd
 // gemount; het volgt de engine-status en start dan zelf de MIDI-bron.
@@ -9,6 +10,8 @@ import { midiMonitor } from './midiMonitor';
 import { openMidiMonitor } from './MidiMonitorWindow';
 import { RecordButton } from './RecordButton';
 import { TuningChip } from './TuningChip';
+import { TempoTap } from '../TempoTap';
+import { setTracksOpen, useTracksOpen } from '../tracksOpen';
 
 function useMidiFlash(): boolean {
   const [on, setOn] = useState(false);
@@ -26,7 +29,9 @@ function useMidiFlash(): boolean {
   return on;
 }
 
-export function SimQuickBar(): JSX.Element {
+/** `tracksHere`: het sporenpaneel staat op deze tab al vast in beeld (Simulatie). */
+export function SimQuickBar({ tracksHere = false }: { tracksHere?: boolean } = {}): JSX.Element {
+  const tracks = useTracksOpen();
   const status = useEngineStatus();
   const flash = useMidiFlash();
   const [err, setErr] = useState<string | null>(null);
@@ -52,6 +57,11 @@ export function SimQuickBar(): JSX.Element {
         {status.running ? '■ Sim' : '▶ Sim'}
       </button>
       <RecordButton compact style={btn} />
+      <TempoTap place="below" style={btn} />
+      <button type="button" data-tour="bar-tracks" style={{ ...btn, fontWeight: tracks || tracksHere ? 700 : 400, background: tracks || tracksHere ? '#fde68a' : '#fff' }}
+        disabled={tracksHere} onClick={() => setTracksOpen(!tracks)} aria-pressed={tracks || tracksHere}
+        title={tracksHere ? 'Sporen staan op deze tab al in beeld (rechts)' : 'Sporen: vier sporen na elkaar inspelen (overdub). Op het Front staan ze onder het toetsenbord, op de andere tabs onder deze balk.'}
+        aria-label="Sporen">≣</button>
       <TuningChip style={btn} />
       <button style={btn} onClick={openMidiMonitor} title="MIDI-monitor: wat je keyboard stuurt en wat de patch ontvangt">
         <span aria-hidden style={{

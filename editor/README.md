@@ -306,6 +306,9 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   te stoppen; de bestanden worden gedownload en de take staat klaar in de
   Simulatie-tab (naar de library, bewerken). In de speelmodus staat de knop in
   de werkbalk van het toetsenbord, in de expertstand rechtsboven naast ▶ Sim.
+  Daar staan na Binnenkijken ook **♩ tempo** en **≣ Sporen**, op elke tab;
+  ≣ klapt het sporenpaneel open onder de balk (op het Front onder het
+  toetsenbord, op Simulatie rechts).
   Knoppen die je tijdens de opname draait gaan mee, als `.auto.json` naast de
   .mid. **▶ Opnieuw** speelt de take terug met noten én knopbewegingen; de
   knoppen draaien mee en staan na het stoppen weer waar ze stonden.

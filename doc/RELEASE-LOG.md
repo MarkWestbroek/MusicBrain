@@ -17,6 +17,18 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-24 — ♩ tempo en ≣ Sporen ook na Binnenkijken (editor, ED-ST-1 stap 2)
+<!-- EN: Tempo and Tracks in the top-right bar after Look inside -->
+- De balk rechtsboven (▶ Sim, ⏺, A =, MIDI) heeft nu ook **♩ tempo** (tikken
+  = tap tempo, ▾ = het tempomenu) en **≣ Sporen**, op elke tab.
+- ≣ klapt het sporenpaneel open onder de balk, zodat je kunt inspelen
+  terwijl je in de Patcher of het Rack zit. Op het Front staat het paneel
+  onder het toetsenbord, op Simulatie stond het al rechts.
+- Het is één stand: wat je hier aanzet, staat in de speelmodus ook aan
+  (`tracksOpen.ts`). Het tempo is dat van de patch, zoals overal.
+- Na Binnenkijken staan ♩ en ≣ niet meer ook nog in de werkbalk van het
+  toetsenbord; in de speelmodus en op volledig scherm wel, zoals voorheen.
+
 ### 2026-12-24 — Editors openen bij de module zelf (editor, ED-ST-1 stap 4)
 <!-- EN: Open a module's editor from the module itself -->
 - Een module met een eigen editor heeft nu een geel **✎** rechtsboven op

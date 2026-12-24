@@ -16,6 +16,7 @@ import { nlen, useLang } from '../i18n';
 import { getEngine, useEngineStatus } from './sim/engineSingleton';
 import { SUSTAIN_CC, midiInCcNumbers } from './sim/midiInCc';
 import { OverdubPanel } from './sim/OverdubPanel';
+import { setTracksOpen, useTracksOpen } from './tracksOpen';
 import { TempoTap } from './TempoTap';
 import { ribbonMidiIn } from './sim/ribbonSetup';
 import { RecordButton } from './sim/RecordButton';
@@ -26,7 +27,6 @@ const OCT_KEY = 'mb.front.octave';
 const SLIDE_KEY = 'mb.front.slide';
 const BEND_KEY = 'mb.front.bendKeys';
 const TALL_KEY = 'mb.front.tall';
-const TRACKS_KEY = 'mb.front.tracks';
 
 function remembered<T>(key: string, parse: (raw: string | null) => T): T {
   try { return parse(localStorage.getItem(key)); } catch { return parse(null); }
@@ -50,8 +50,8 @@ export interface KeySink {
 
 /** `stage`: wat er op volledig scherm gaat (front + toetsen), als de
  *  browser dat kan; de knop ⛶ staat in de werkbalk van het toetsenbord. */
-/** `record`: de opnameknop in de werkbalk (speelmodus; in de expertstand
- *  staat hij rechtsboven naast ▶ Sim). Op volledig scherm altijd, want dan
+/** `record`: de opnameknop, ♩ en ≣ in de werkbalk (speelmodus; in de expertstand
+ *  staan ze rechtsboven naast ▶ Sim). Op volledig scherm altijd, want dan
  *  is die bovenbalk weg. */
 /** `tracks`: ≣ Sporen in de werkbalk (standaard aan). De Simulatie-tab zet
  *  het uit: daar staan de sporen in de rechterkolom, voor elke MIDI-bron. */
@@ -75,8 +75,9 @@ export function FrontKeys({ stage, record = false, sink, hint: hintText, tracks:
   const setBendKeys = (k: number): void => { setBendKeysState(k); remember(BEND_KEY, String(k)); };
   const [tall, setTallState] = useState<boolean>(() => remembered(TALL_KEY, (r) => r === '1'));
   // Het sporenpaneel (overdub) onder het klavier.
-  const [tracks, setTracksState] = useState<boolean>(() => remembered(TRACKS_KEY, (r) => r === '1'));
-  const setTracks = (t: boolean): void => { setTracksState(t); remember(TRACKS_KEY, t ? '1' : '0'); };
+  // Dezelfde stand als ≣ in de transportbalk rechtsboven (tracksOpen.ts).
+  const tracks = useTracksOpen();
+  const setTracks = setTracksOpen;
   const setTall = (t: boolean): void => { setTallState(t); remember(TALL_KEY, t ? '1' : '0'); };
   // Volledig scherm (Fullscreen API): de werkbalk van het toetsenbord blijft
   // in beeld, dus ook de knop om er weer uit te komen.
@@ -165,8 +166,9 @@ export function FrontKeys({ stage, record = false, sink, hint: hintText, tracks:
         extra={(
           <span style={{ display: 'inline-flex', gap: 2 }}>
             {(record || full) && <span data-tour="keys-record" style={{ display: 'inline-flex' }}><RecordButton compact style={fsBtn} /></span>}
-            <TempoTap />
-            {withTracks && !keysOnly && (
+            {/* Na Binnenkijken staan ♩ en ≣ rechtsboven in de transportbalk (ED-ST-1 stap 2). */}
+            {(record || full) && <TempoTap />}
+            {(record || full) && withTracks && !keysOnly && (
               <button type="button" data-tour="keys-tracks" onClick={() => setTracks(!tracks)}
                 style={{ ...fsBtn, fontWeight: tracks ? 700 : 400, background: tracks ? '#fde68a' : undefined }}
                 title={nlen('Sporen: vier sporen na elkaar inspelen (overdub)', 'Tracks: record four tracks one after another (overdub)')}

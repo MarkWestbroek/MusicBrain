@@ -218,7 +218,7 @@ Elke stap kan apart naar live. Stap 1 verandert niets aan wat je ziet.
 | 0a ✅ | `checkPatch` en de bevindingen; de contracttest gebruikt hem voor de seeds | niets | klein |
 | 0b ✅ | Controle bij elke binnenkomst, deterministische reparatie, melding | melding bij laden of import als er iets hersteld is | middel |
 | 1 ✅ | Register: alle seeds als gegevens; Poly ▾, Solo ▾, Stress ▾ en de opstartset lezen eruit | niets zichtbaar; ModularMbApp ongeveer 450 regels korter | middel |
-| 2 | Transportbalk in beide modi | ♩ TAP en ≣ Sporen ook na Binnenkijken | klein |
+| 2 ✅ | Transportbalk in beide modi | ♩ TAP en ≣ Sporen ook na Binnenkijken: rechtsboven naast ▶ Sim en ⏺, op elke tab (2026-12-24, `SimQuickBar.tsx`, `tracksOpen.ts`) | klein |
 | 2b ✅ | `useWeergave()` en de plaatsingstabel, met Playwright-test op drie viewports | knoppen staan op de telefoon op een vaste plek | middel |
 | 3 ✅ | Simulatie-tab in twee kolommen | Sporen en takes naast de engine | klein |
 | 4 ✅ | Register voor module-editors; openen vanaf paneel en front | ✎ op het paneel (Patcher, Rack), rechtsklik in het rack, knoppen boven het front; in de speelmodus alleen PAGE 4 (2026-12-24, `moduleEditors.ts`) | middel |

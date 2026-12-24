@@ -16,7 +16,9 @@ const NAMES: Record<string, string> = {
   tp_mmb_marbles: 'MARBLES', tp_mmb_rhythm: 'RITMEBOX', tp_mmb_turing: 'TURING',
 };
 
-export function TempoTap(): JSX.Element {
+/** `place`: waar het menu opent. Bij het toetsenbord erboven, in de
+ *  transportbalk rechtsboven eronder. `style`: de knopstijl van de balk. */
+export function TempoTap({ place = 'above', style }: { place?: 'above' | 'below'; style?: React.CSSProperties } = {}): JSX.Element {
   useLang();
   const project = useModularProject();
   const patch = project.patches.find((x) => x.id === project.activePatchId);
@@ -26,6 +28,8 @@ export function TempoTap(): JSX.Element {
   // Het menu vast boven de knop, horizontaal in beeld (op een telefoon staat
   // de knop midden in de werkbalk; uitgelijnd op de knop viel het eraf).
   const [bottom, setBottom] = useState(0);
+  const [below, setBelow] = useState({ top: 0, right: 0 });
+  const base = style ?? TOOLBAR_BTN;
   const anchor = useRef<HTMLSpanElement>(null);
   const [flash, setFlash] = useState(false);
   const locked = source !== 'patch';
@@ -40,23 +44,23 @@ export function TempoTap(): JSX.Element {
   const who = source === 'midi' ? 'MIDI' : source === 'song' ? nlen('song', 'song') : '';
 
   return (
-    <span ref={anchor} data-tour="keys-tempo" style={{ position: 'relative', display: 'inline-flex' }}>
+    <span ref={anchor} {...(place === 'below' ? { 'data-bar': 'tempo' } : {})} data-tour="keys-tempo" style={{ position: 'relative', display: 'inline-flex', gap: style ? 2 : undefined }}>
       <button type="button" onPointerDown={(e) => { e.preventDefault(); tap(); }}
         title={locked
           ? nlen(`Tempo ${bpm} — de ${who} is de baas`, `Tempo ${bpm} — the ${who} is in charge`)
           : nlen('Tap tempo: tik in de maat (twee tikken of meer); alle tempoknoppen van de patch volgen', 'Tap tempo: tap in time (two taps or more); every tempo knob in the patch follows')}
         aria-label={nlen('Tap tempo', 'Tap tempo')}
-        style={{ ...TOOLBAR_BTN, padding: '0 8px', fontVariantNumeric: 'tabular-nums', background: flash ? '#fde68a' : undefined, touchAction: 'manipulation' }}>
+        style={{ ...base, ...(style ? {} : { padding: '0 8px' }), fontVariantNumeric: 'tabular-nums', background: flash ? '#fde68a' : undefined, touchAction: 'manipulation' }}>
         ♩ {bpm % 1 ? bpm.toFixed(1) : bpm}{who ? <span style={{ fontSize: 10, opacity: 0.7, marginLeft: 3 }}>{who}</span> : null}
       </button>
       <button type="button" onClick={() => {
           const r = anchor.current?.getBoundingClientRect();
-          if (r) setBottom(window.innerHeight - r.top + 6);
+          if (r) { setBottom(window.innerHeight - r.top + 6); setBelow({ top: r.bottom + 6, right: Math.max(8, window.innerWidth - r.right) }); }
           setOpen(!open);
         }} aria-label={nlen('Tempo-menu', 'Tempo menu')}
-        style={{ ...TOOLBAR_BTN, padding: '0 4px', fontWeight: open ? 700 : 400 }}>▾</button>
+        style={{ ...base, padding: style ? '4px 5px' : '0 4px', fontWeight: open ? 700 : 400 }}>▾</button>
       {open && (
-        <div role="dialog" aria-label={nlen('Tempo', 'Tempo')} style={{ position: 'fixed', bottom, left: '50%', transform: 'translateX(-50%)', zIndex: 50,
+        <div role="dialog" aria-label={nlen('Tempo', 'Tempo')} style={{ position: 'fixed', ...(place === 'below' ? { top: below.top, right: below.right } : { bottom, left: '50%', transform: 'translateX(-50%)' }), zIndex: 50,
           width: 'min(300px, calc(100vw - 24px))', boxSizing: 'border-box',
           background: '#fff', border: '1px solid #cbd2d9', borderRadius: 8, boxShadow: '0 6px 20px rgba(0,0,0,0.18)', padding: 10, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
