@@ -17,41 +17,6 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
-### 2026-12-24 — fw 0.5.125: minder aliasing in Tube Amp en Fuzz
-<!-- EN: Less aliasing in Tube Amp and Fuzz -->
-Uit FW-AU-24. Nog niet geflasht; de rekentijd op de Teensy is niet gemeten.
-- **Tube Amp op vol**: sterkste alias onder 10 kHz van −38 naar **−69 dB**
-  (sinus 3457 Hz) en van −70 naar **−93 dB** (zaag A3). Oorzaak: elke trap
-  had een eigen oversampler, en wat bij het terugrekenen naar 44,1 kHz net
-  boven 22 kHz doorlekte, mengde de volgende trap naar het hoorbare gebied.
-  Nu loopt de hele keten (twee triodes, toonstack, eindtrap) binnen één
-  oversampler, met een laagdoorlaat op 18 kHz na trap 1 en vóór de eindtrap
-  (de capaciteit van een echte buistrap) en ADAA op de drie vervormers.
-- **Fuzz op vol**: van −44 naar **−61 dB** (sinus) en van −65 naar **−76 dB**
-  (zaag). Een laagdoorlaat op 14 kHz tussen de twee trappen: de tweede trap
-  krijgt een flank in plaats van een sprong.
-- **Klank**: Tube Amp gelijk (niveau binnen 0,01 dB, boventonen tot 16 kHz
-  binnen 0,3 dB; zaag A3 op Drive 0,5 en 1). Fuzz even luid; de hoge
-  boventonen (rond 5 kHz en hoger) verschillen tot 3 dB. Studio, Overdrive
-  en Distortion zijn ongewijzigd. Tube Amp heeft 16 samples vertraging in
-  plaats van 48.
-- **Rekentijd**: ADAA was in fw 0.5.107 uit de Tube gehaald omdat een `log`
-  per sample de Teensy liet vastlopen. Nu zonder bibliotheekaanroepen:
-  `fastLog`, `fastExp`, `tanhFast` in `mmb_dsp/adaa.h` (bits en een korte
-  veelterm). Tube Amp gebruikt één oversampler in plaats van drie en geen
-  `tanh` meer per sample; geschat komt hij rond de huidige 26 % uit, maar
-  dat is een telling van bewerkingen, geen meting. Op de pc is Fuzz 3×
-  lichter en Tube Amp 1,8× zwaarder (de pc wacht op één lange rekenketen;
-  dat zegt weinig over de Teensy). **Na het flashen eerst meten**:
-  `{"type":"bench","what":"tube"}` en `"drive"`.
-- `SoftLimit` zet de uitgang vast op ±1: bij een onzinnig grote ingang kwam
-  er 1,00003 uit (de invariantentest `bitcheck/check.sh oversample` faalde
-  daar al op; nu slaagt hij).
-- De VST-plugins gebruiken dezelfde kernen en zijn niet opnieuw gebouwd.
-- Tests: `sim/wasmAlias.test.ts` met strengere grenzen (Tube Amp −62/−87,
-  Fuzz −54/−70), `bitcheck/check.sh tube` en `oversample`, vitest 1772,
-  `pio run`.
-
 ### 2026-12-24 — fw 0.5.124: OUT, één kabel in L klinkt in het midden
 <!-- EN: OUT: L is normalled to R, a single cable into L plays on both sides -->
 Besluit van Mark (2026-12-24), laatste punt van FW-MOD-1. Nog niet geflasht.
