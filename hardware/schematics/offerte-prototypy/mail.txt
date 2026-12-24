@@ -1,0 +1,42 @@
+To: pcb@prototypy.com
+Subject: Quote request: PCB fabrication and assembly, 3 small boards, 5 or 10 pcs each
+
+Hello,
+
+I am designing a modular synthesizer and I am looking for a partner for PCB fabrication and assembly in small quantities. To get an idea of your prices, I would like a quote for three representative boards. Nothing has been ordered yet; more boards of similar sizes will follow if this works out.
+
+  Board                        Size             SMD parts   THT parts
+  1. Potriser rev 2.0 (small)  40 x 45 mm       10          2
+  2. DAC8 rev 2.1 (medium)     60 x 45 mm       24          2
+  3. Busboard rev 3.1 (large)  203.2 x 128.5 mm 67          28
+
+All three boards: 2 layers, FR4, 1.6 mm (1.5 mm is fine too), 35 um copper, green soldermask, white silkscreen, lead-free finish. All parts are on the top side.
+
+Please quote for 5 and for 10 pieces of each board, with separate prices for:
+  a) bare PCBs
+  b) assembly, SMD only
+  c) assembly, SMD and THT
+  d) components, if you can source them
+  e) one-time costs (stencil, setup)
+  f) shipping to the Netherlands
+
+I am regularly in Gdansk, so I could also pick up the order at your office. If that is possible, please let me know.
+
+Two technical points to check:
+  - Track width and spacing are 0.2 mm or more, but the vias are 0.5 mm with a 0.3 mm hole, so the annular ring is 0.1 mm. Your website lists 0.2 mm as standard. Can you make this, and at what extra cost? If larger vias make the boards much cheaper, please tell me which size you prefer and I will change the design.
+  - The finest part is a 24-pin HTSSOP with 0.65 mm pitch and an exposed pad (two AD5754BREZ on the DAC8). Can you assemble this package?
+
+My questions:
+  1. Can you source the components, or should I supply them? The AD5754BREZ is expensive, so I may want to supply that one myself.
+  2. Do you need the BOM or placement data in another format? The BOM lists LCSC numbers as a reference; equivalent parts are fine for resistors, capacitors and connectors.
+  3. What is your usual lead time for assembled boards?
+
+On the busboard, U1 (Teensy 4.1 module) should not be assembled. I will fit it myself.
+
+Attached is one zip file per board, with Gerber and Excellon drill files, BOM, placement file (mm, not modified for any specific machine) and a picture of the top side. The KiCad files are available on request.
+
+You are welcome to reply in Polish if that is easier.
+
+Kind regards,
+
+Mark Westbroek
