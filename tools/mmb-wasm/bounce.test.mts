@@ -90,6 +90,25 @@ test('de OUT-knop glijdt naar zijn nieuwe stand', async () => {
   assert.equal(peak(r.left.subarray(Math.ceil(0.63 * 44100))), 0);
 });
 
+test('volume en pan van een mixer bewegen mee', async () => {
+  const lp = await loadPatch('6-stemmig-ladder-filter');
+  const mix = lp.project.modules.find((m) => m.typeId === 'tp_mmb_mixer8' && lp.patch.controlState[m.id])!;
+  const run = (controlId: string, value: number): ReturnType<typeof bouncePatch> => {
+    const ev = Array.from({ length: 8 }, (_, i) => ({ t: 500, moduleId: mix.id, controlId: `${controlId}${i + 1}`, value }));
+    const { moves, missing } = automationMoves(buildAutomationFile(lp.project, lp.patch, ev, 1000), lp.project, lp.patch);
+    assert.deepEqual(missing, []);
+    return bouncePatch(lp.project, lp.patch, { sampleRate: 44100, seconds: 1, events: chord([48, 60], 0.05, 0.95), moves });
+  };
+  const late = Math.ceil(0.63 * 44100), early = 15000;
+  const vol = run('vol', 0);
+  assert.deepEqual(vol.warnings, []);
+  assert.ok(rms(vol.left, early, 22000) > 0.005);
+  assert.equal(peak(vol.left.subarray(late)), 0);
+  const pan = run('pan', -1);
+  assert.ok(rms(pan.right, early, 22000) > 0.005);
+  assert.ok(rms(pan.left, late, 41000) > 0.005 && peak(pan.right.subarray(late)) < 1e-6);
+});
+
 test('de .auto.json naast de .mid doet vanzelf mee, met auto: none niet; een dubbele CC-lane valt weg', async () => {
   const lp = await loadPatch('catalog:Synthex ×8');
   const syn = lp.project.modules.find((m) => m.typeId === 'tp_mmb_synthex' && lp.patch.controlState[m.id])!;

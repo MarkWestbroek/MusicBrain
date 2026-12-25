@@ -49,8 +49,8 @@ const ARP_TYPE = 'tp_mmb_arp';
 const MASTER = 0.7;
 /** Tone.js plant een glijdende gain zoveel later (Context.lookAhead). */
 const LOOKAHEAD_S = 0.1;
-/** Zo lang glijdt de OUT-knop naar zijn nieuwe stand (AudioEngine.updateControl). */
-const OUT_RAMP_S = 0.02;
+/** Zo lang glijden OUT en de mixerknoppen naar hun nieuwe stand (AudioEngine.updateControl). */
+const RAMP_S = 0.02;
 const SAMPLER_TYPES = ['tp_mmb_sampler', 'tp_mmb_tapestrip', 'tp_mmb_percuter'];
 const DX7_TYPE = 'tp_mmb_dx7';
 const ZANG_TYPE = 'tp_mmb_zang';
@@ -161,29 +161,37 @@ interface WasmSim {
   feeds: Feed[][]; consts: number[]; cur: Float32Array[]; prev: Float32Array[]; inBufs: Float32Array[];
   inArg: Float32Array[][]; curArg: Float32Array[][]; prevArg: Float32Array[][]; cabled: Set<string>; channel: number; gateDriven: boolean;
 }
-interface MixerSim { kind: 'mixer'; id: string; feeds: Feed[][]; vol: number[]; gl: number[]; gr: number[]; cur: Float32Array[] }
-interface OutSim {
-  kind: 'out'; id: string; feeds: Feed[][]; level: number; normal: boolean; cur: Float32Array[];
-  /** Geplande standen van de OUT-knop, en de glijbeweging die nu loopt. */
-  ramps: { at: number; to: number }[]; glide: { at: number; from: number; to: number } | null;
+interface MixerSim { kind: 'mixer'; id: string; feeds: Feed[][]; vol: Glide[]; pan: Glide[]; cur: Float32Array[] }
+/** Een gain of pan die naar een nieuwe stand glijdt (Tone's rampTo). */
+interface Glide {
+  value: number;
+  /** Geplande standen, en de glijbeweging die nu loopt. */
+  ramps: { at: number; to: number }[]; now: { at: number; from: number; to: number } | null;
 }
-/** Stand van de OUT-knop op tijd `t`: recht van de stand van dat moment naar
- *  de nieuwe, in OUT_RAMP_S; een volgende beweging breekt de vorige af. */
-function outLevelAt(n: OutSim, t: number): number {
+const glideOf = (value: number): Glide => ({ value, ramps: [], now: null });
+const gliding = (g: Glide): boolean => g.ramps.length > 0 || g.now !== null;
+interface OutSim { kind: 'out'; id: string; feeds: Feed[][]; level: Glide; normal: boolean; cur: Float32Array[] }
+/** De stand op tijd `t`: recht van de stand van dat moment naar de nieuwe,
+ *  in RAMP_S; een volgende beweging breekt de vorige af. */
+function glideAt(g: Glide, t: number): number {
   const during = (at: number): number => {
-    const g = n.glide;
-    if (!g) return n.level;
-    const x = (at - g.at) / OUT_RAMP_S;
-    return x >= 1 ? g.to : g.from + (g.to - g.from) * Math.max(0, x);
+    if (!g.now) return g.value;
+    const x = (at - g.now.at) / RAMP_S;
+    return x >= 1 ? g.now.to : g.now.from + (g.now.to - g.now.from) * Math.max(0, x);
   };
-  while (n.ramps.length && n.ramps[0]!.at <= t) {
-    const r = n.ramps.shift()!;
-    n.glide = { at: r.at, from: during(r.at), to: r.to };
+  while (g.ramps.length && g.ramps[0]!.at <= t) {
+    const r = g.ramps.shift()!;
+    g.now = { at: r.at, from: during(r.at), to: r.to };
   }
   const v = during(t);
-  if (n.glide && t >= n.glide.at + OUT_RAMP_S) { n.level = n.glide.to; n.glide = null; }
+  if (g.now && t >= g.now.at + RAMP_S) { g.value = g.now.to; g.now = null; }
   return v;
 }
+// Tone.Panner = StereoPannerNode met mono-ingang: equal power. Zo rondt
+// Chrome af (nagemeten): de pan is een 32-bits getal, en de twee gains ook.
+const panX = (pan: number): number => (Math.fround(pan) * 0.5 + 0.5) * (Math.PI / 2);
+const panL = (pan: number): number => Math.fround(Math.cos(panX(pan)));
+const panR = (pan: number): number => Math.fround(Math.sin(panX(pan)));
 type SimNode = WasmSim | MixerSim | OutSim;
 
 function knob(c: Record<string, ControlValue>, id: string, def: number): number {
@@ -219,20 +227,16 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
     if (t.simulatedBy) { warnings.push(`${t.id}: simulatedBy overgeslagen`); continue; }
     if (t.id === 'tp_mmb_mixer' || t.id === 'tp_mmb_mixer8' || t.id === 'tp_mmb_mixer16') {
       const ch = t.id === 'tp_mmb_mixer16' ? 16 : t.id === 'tp_mmb_mixer8' ? 8 : 4;
-      const vol: number[] = [], gl: number[] = [], gr: number[] = [];
+      const vol: Glide[] = [], pan: Glide[] = [];
       for (let i = 1; i <= ch; i++) {
-        vol.push(clamp(knob(ctrl, `vol${i}`, 0.8), 0, 1));
-        // Tone.Panner = StereoPannerNode met mono-ingang: equal power. Zo
-        // rondt Chrome af (nagemeten): de pan is een 32-bits getal, en de
-        // twee gains ook.
-        const x = (Math.fround(clamp(knob(ctrl, `pan${i}`, 0), -1, 1)) * 0.5 + 0.5) * (Math.PI / 2);
-        gl.push(Math.fround(Math.cos(x))); gr.push(Math.fround(Math.sin(x)));
+        vol.push(glideOf(clamp(knob(ctrl, `vol${i}`, 0.8), 0, 1)));
+        pan.push(glideOf(clamp(knob(ctrl, `pan${i}`, 0), -1, 1)));
       }
-      nodes.set(m.id, { kind: 'mixer', id: m.id, feeds: vol.map(() => []), vol, gl, gr, cur: [buf(), buf()] });
+      nodes.set(m.id, { kind: 'mixer', id: m.id, feeds: vol.map(() => []), vol, pan, cur: [buf(), buf()] });
       continue;
     }
     if (t.id === 'tp_mmb_out') {
-      nodes.set(m.id, { kind: 'out', id: m.id, feeds: [[], []], level: clamp(knob(ctrl, 'level', 0.8), 0, 1), ramps: [], glide: null, normal: false, cur: [buf(), buf()] });
+      nodes.set(m.id, { kind: 'out', id: m.id, feeds: [[], []], level: glideOf(clamp(knob(ctrl, 'level', 0.8), 0, 1)), normal: false, cur: [buf(), buf()] });
       continue;
     }
     if (!WasmModule.supports(t.id)) { warnings.push(`${t.id}: speelt niet in de simulator`); continue; }
@@ -450,15 +454,20 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
   };
 
   // Een knopbeweging zoals AudioEngine.updateControl hem doorgeeft: een
-  // wasm-module (en zijn poly-volgers) krijgt een bericht, OUT glijdt.
+  // wasm-module (en zijn poly-volgers) krijgt een bericht, OUT en mixers glijden.
   const still = new Set<string>();
   const applyMove = (m: KnobMove): void => {
     const v = Number(m.value);
     for (const id of m.targets) {
       const n = nodes.get(id);
       if (!n) continue;
-      if (n.kind === 'mixer') { still.add(`mixer ${m.controlId}`); continue; }
-      if (n.kind === 'out') { if (m.controlId === 'level') n.ramps.push({ at: m.t + LOOKAHEAD_S, to: clamp(v, 0, 1) }); continue; }
+      if (n.kind === 'mixer') {
+        const x = /^(vol|pan)(\d+)$/.exec(m.controlId), pan = x?.[1] === 'pan';
+        const g = x ? (pan ? n.pan : n.vol)[Number(x[2]) - 1] : undefined;
+        if (g) g.ramps.push({ at: m.t + LOOKAHEAD_S, to: clamp(v, pan ? -1 : 0, 1) });
+        continue;
+      }
+      if (n.kind === 'out') { if (m.controlId === 'level') n.level.ramps.push({ at: m.t + LOOKAHEAD_S, to: clamp(v, 0, 1) }); continue; }
       if (n.typeId === MIDIIN_TYPE) {
         if (m.controlId === 'voiceCount' || m.controlId === 'a4') { still.add(`MIDI-In ${m.controlId}`); continue; }
         if (m.controlId === 'channel') n.channel = clamp(Math.round(v) || 1, 1, 16);
@@ -507,8 +516,10 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
           if (!n.feeds[i]!.length) continue;
           sum(n.feeds[i]!, 0, tmp);
           // Gain (volume) en daarna de panner, elk een eigen 32-bits stap.
-          const v = Math.fround(n.vol[i]!), l = n.gl[i]!, r = n.gr[i]!;
+          const vol = n.vol[i]!, pan = n.pan[i]!, move = gliding(vol) || gliding(pan);
+          let v = Math.fround(vol.value), l = panL(pan.value), r = panR(pan.value);
           for (let k = 0; k < QUANTUM; k++) {
+            if (move) { const t = now + k / opts.sampleRate; v = Math.fround(glideAt(vol, t)); const p = glideAt(pan, t); l = panL(p); r = panR(p); }
             const x = Math.fround(tmp[k]! * v);
             n.cur[0]![k]! += Math.fround(x * l); n.cur[1]![k]! += Math.fround(x * r);
           }
@@ -519,9 +530,10 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
         if (n.normal) n.cur[1]!.set(n.cur[0]!);
         // OUT-knop en daarna het mastervolume: twee gains na elkaar.
         const ms = Math.fround(MASTER);
-        let lv = Math.fround(n.level);
+        const move = gliding(n.level);
+        let lv = Math.fround(n.level.value);
         for (let k = 0; k < QUANTUM; k++) {
-          if (n.ramps.length || n.glide) lv = Math.fround(outLevelAt(n, now + k / opts.sampleRate));
+          if (move) lv = Math.fround(glideAt(n.level, now + k / opts.sampleRate));
           n.cur[0]![k] = Math.fround(Math.fround(n.cur[0]![k]! * lv) * ms);
           n.cur[1]![k] = Math.fround(Math.fround(n.cur[1]![k]! * lv) * ms);
         }

@@ -516,7 +516,7 @@ export class AudioEngine {
   /**
    * Pas een control-wijziging *live* toe. Returnt `true` als de wijziging
    * zonder rebuild verwerkt is, `false` als de aanroeper alsnog `build()`
-   * moet aanroepen (het aantal stemmen, of een mixer).
+   * moet aanroepen (het aantal stemmen).
    */
   updateControl(moduleId: string, controlId: string, value: ControlValue): boolean {
     const node = this.nodes.get(moduleId);
@@ -554,8 +554,15 @@ export class AudioEngine {
         if (controlId === 'mono') { node.isMono = num >= 0.5; this.routeAudioIn(node); return true; }
         return true;
       }
-      case 'mixer':
+      case 'mixer': {
+        // Volume en pan per kanaal, zonder herbouw: anders bewoog een mixer
+        // niet mee met automation (controlPreview.ts vraagt geen herbouw).
+        const m = /^(vol|pan)(\d+)$/.exec(controlId);
+        const i = m ? Number(m[2]) - 1 : -1;
+        if (m?.[1] === 'vol' && node.inputs[i]) { node.inputs[i].gain.rampTo(clamp(num, 0, 1), 0.02); return true; }
+        if (m?.[1] === 'pan' && node.panners[i]) { node.panners[i].pan.rampTo(clamp(num, -1, 1), 0.02); return true; }
         return false;
+      }
     }
     return false;
   }

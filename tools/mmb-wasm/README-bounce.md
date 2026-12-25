@@ -51,9 +51,10 @@ dubbel. In het verslag staat onder `automation` welk bestand het was en hoeveel
 standen elke knop kreeg; een knop zonder plek op de patch staat bij de
 waarschuwingen.
 
-- Volume en pan van een mixer, en de stemtoon en het aantal stemmen van
-  MIDI-In, bewegen niet mee. Dat doen ze in de MIDI-speler ook niet; de bounce
-  meldt het.
+- OUT en volume en pan van een mixer glijden in 20 ms naar hun nieuwe stand en
+  beginnen 100 ms na de beweging, net als in de editor.
+- De stemtoon (A4) en het aantal stemmen van MIDI-In bewegen niet mee; de
+  bounce meldt het.
 - Na het einde van de take blijft de laatste stand staan tijdens de uitklank.
   De MIDI-speler zet de knoppen dan terug op de patch.
 

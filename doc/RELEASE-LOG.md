@@ -17,13 +17,24 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-25 — Mixerknoppen bewegen live mee (editor en bounce)
+
+- Volume en pan van MIXER, MIXER 8 en MIXER 16 deden niet mee als de
+  MIDI-speler knopbewegingen afspeelde: de simulator kon ze alleen verwerken
+  door alles opnieuw op te bouwen, en dat doet afspelen niet. Nu glijden ze in
+  20 ms naar hun stand, zoals de OUT-knop.
+- Zelf aan een mixerknop draaien bouwt de simulator ook niet meer opnieuw op.
+  Klinkende noten lopen dus door.
+- De bounce doet hetzelfde. In Chrome nagemeten met de 6-stemmige
+  ladder-filter: volume naar 0,2 en pan naar links geven in editor en bounce
+  hetzelfde niveau en hetzelfde moment. Eén nieuwe test.
+
 ### 2026-12-25 — Bounce: knopbewegingen doen mee (tools, ED-BN-1)
 
 - `bounce.mts` en de MCP-tool `render_patch` spelen de knopbewegingen van een
   take mee. Staat er een `.auto.json` met dezelfde naam naast de .mid, dan gaat
   dat vanzelf; `--auto <bestand>` kiest een ander, `--auto none` laat ze weg.
-- Zelfde regels als de MIDI-speler. Mixerknoppen bewegen daar niet mee en dus
-  hier ook niet; de bounce meldt dat.
+- Zelfde regels als de MIDI-speler.
 - Nagemeten met twee echte takes van 12 oktober tegen hun eigen opname: de
   helderheid ligt er 0,03 en 0,08 octaaf naast, zonder knopbewegingen een halve
   octaaf. Zonder automation is de uitvoer op zes patches monster voor monster
