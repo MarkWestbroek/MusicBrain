@@ -44,6 +44,9 @@ import { cmiVoices } from './cmiSync';
 import { catalogMenu } from './patchCatalog';
 import { PatchInboxHost } from './sim/PatchInbox';
 import { PoolWindowsHost, openFromPool } from './sim/PoolWindows';
+import { LINK_PARAMS, fetchLinkMidi, linkAsksSomething, offerLinkMidi, parseLink, planLink } from './sim/linkOpen';
+import { loadBankIndex, setUserPick } from './sim/bankAutoLoad';
+import { setPatchControl } from './setPatchControl';
 import { ControlSurfacePanel } from './ControlSurfacePanel';
 import { PresetsModal } from './PresetsModal';
 import { TeensyLinkModal } from './TeensyLinkModal';
@@ -111,21 +114,56 @@ export function ModularMbApp(): JSX.Element {
   // editor (Binnenkijken, Patcher). Zonder ?patch= doet `mode` hetzelfde met
   // de patch die er al is. De parameters gaan daarna uit de adresbalk, zodat
   // herladen niet opnieuw opent.
+  // Daarnaast (sim/linkOpen.ts): `&midi=<url>` zet een .mid klaar in de
+  // MIDI-speler (Simulatie-tab), `&set=` en `&bank=` zetten een knop of een
+  // samplebank anders dan in de patch; die twee alleen samen met `patch=`.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const slug = q.get('patch');
     const mode = q.get('mode');
-    if (!slug && !mode) return;
-    if (mode === 'play') setExpert(false);
+    const link = parseLink(window.location.search);
+    if (!slug && !mode && !linkAsksSomething(link)) return;
+    if (link.midi) { setExpert(true); setTab('simulation'); }
+    else if (mode === 'play') setExpert(false);
     else if (mode === 'edit' || slug) { setExpert(true); setTab('patcher'); }
-    if (slug) {
-      void openFromPool(slug).catch((e) => {
-        console.warn('patch-pool:', e instanceof Error ? e.message : e);
-        window.alert(nlen(`De patch "${slug}" kon niet geopend worden: ${e instanceof Error ? e.message : String(e)}`,
-          `Could not open the patch "${slug}": ${e instanceof Error ? e.message : String(e)}`));
-      });
-    }
+    void (async () => {
+      if (slug) {
+        try { await openFromPool(slug); }
+        catch (e) {
+          console.warn('patch-pool:', e instanceof Error ? e.message : e);
+          window.alert(nlen(`De patch "${slug}" kon niet geopend worden: ${e instanceof Error ? e.message : String(e)}`,
+            `Could not open the patch "${slug}": ${e instanceof Error ? e.message : String(e)}`));
+          return;
+        }
+      }
+      const errors: string[] = [];
+      if (link.sets.length || link.banks.length) {
+        if (!slug) errors.push(nlen('set en bank werken alleen samen met patch=', 'set and bank only work together with patch='));
+        else {
+          const proj = getProject();
+          const patch = proj.patches.find((p) => p.id === proj.activePatchId);
+          if (patch) {
+            const files = link.banks.length ? (await loadBankIndex()).files.map((f) => f.file) : undefined;
+            const plan = planLink(proj, patch, link, files);
+            for (const w of plan.writes) setPatchControl(patch.id, w.moduleId, w.controlId, w.value);
+            const banks = Object.entries(plan.simBanks);
+            if (banks.length) {
+              // De link wint van een eerdere eigen keuze voor die bank-knop.
+              for (const [nn] of banks) setUserPick(Number(nn), null);
+              updateProject((p) => ({ ...p, patches: p.patches.map((x) => (x.id === patch.id ? { ...x, simBanks: { ...(x.simBanks ?? {}), ...plan.simBanks } } : x)) }), { forceCommit: true });
+            }
+            errors.push(...plan.errors);
+          }
+        }
+      }
+      if (link.midi) {
+        try { const m = await fetchLinkMidi(link); if (m) offerLinkMidi(m); }
+        catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
+      }
+      if (errors.length) window.alert(nlen(`Niet alles uit de link is gelukt:\n${errors.join('\n')}`, `Not everything in the link worked:\n${errors.join('\n')}`));
+    })();
     const u = new URL(window.location.href); u.searchParams.delete('patch'); u.searchParams.delete('mode');
+    for (const k of LINK_PARAMS) u.searchParams.delete(k);
     window.history.replaceState(null, '', u.toString());
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [editingName, setEditingName] = useState(false);

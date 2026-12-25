@@ -295,6 +295,12 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   **snelmenu**: elk menu-item heeft een ☆, en wat je aanzet staat daar als
   losse knop. Het begint met Teensy, Internals en Test-patch en wordt per
   browser onthouden.
+- **Link met een partij**: `?patch=<slug>` opent een patch uit de pool. Met
+  `&midi=<url>` staat er ook een .mid klaar in de MIDI-speler (Simulatie-tab;
+  ▶ start hem), met `&auto=<url>` de knopbewegingen erbij. `&set=module.control=waarde`
+  en `&bank=NN=bestand.mmbs` (of `&bank=bestand.mmbs`) zetten een knop of de
+  samplebank anders dan in de patch, alleen samen met `patch=`. De server van
+  de .mid moet de editor toelaten (`Access-Control-Allow-Origin`).
 - **Patchcontrole**: bij het laden, importeren of binnenhalen van een patch
   (pool, SysEx, take) wordt hij gecontroleerd tegen de modules van nu. Wat
   zeker is wordt hersteld (een kabel naar een poort die niet meer bestaat,

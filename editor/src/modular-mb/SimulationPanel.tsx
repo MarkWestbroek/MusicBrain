@@ -41,6 +41,7 @@ import { offerPatch, offerFromSysex } from './sim/PatchInbox';
 import { ModlinkPanel } from './sim/ModlinkPanel';
 import { setLastTake as rememberLastTake, markUploaded } from './sim/lastTakeStore';
 import { MidiFileUi } from './sim/MidiFileUi';
+import { onLinkMidi } from './sim/linkOpen';
 import { midiMonitor } from './sim/midiMonitor';
 import { RecordButton } from './sim/RecordButton';
 import { bindRecordHandlers, publishRecordState } from './sim/recordControl';
@@ -149,6 +150,13 @@ export function SimulationPanel(): JSX.Element {
     void offerFromSysex(parsed.sysex, `${name}`);
     if (sourceId !== 'file') switchSource('file');
   }
+  // Een .mid uit een link (`&midi=<url>`, sim/linkOpen.ts) staat klaar in de speler.
+  const takeMidiRef = useRef(takeMidi);
+  takeMidiRef.current = takeMidi;
+  useEffect(() => onLinkMidi((m) => {
+    try { takeMidiRef.current(m.bytes, m.name, null, m.auto); }
+    catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+  }), []);
   function takePatch(bytes: Uint8Array, name: string): void {
     const snap = JSON.parse(new TextDecoder().decode(bytes)) as ModularProject;
     if (!snap || !Array.isArray(snap.patches) || !Array.isArray(snap.modules)) throw new Error('Geen geldig patch-bestand.');

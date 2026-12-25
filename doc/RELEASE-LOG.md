@@ -17,6 +17,32 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-25 — Editor: een link opent een patch met een partij erbij (`&midi=`, `&set=`, `&bank=`)
+
+Een link naar de editor kon alleen een patch uit de pool openen (`?patch=<slug>`).
+Nu kan dezelfde link ook een partij klaarzetten en de patch per partij anders
+instellen. Aanleiding: de kerstkaartmuziek, met per instrument een link.
+
+- `&midi=<url>` haalt een .mid op en zet hem in de MIDI-speler; de editor opent
+  op de Simulatie-tab met de MIDI-speler als bron. Afspelen start niet vanzelf:
+  een browser laat pas geluid toe na een klik, dus de bezoeker drukt op ▶.
+  De server van de .mid moet de editor toelaten (`Access-Control-Allow-Origin`).
+- `&auto=<url>` haalt de .auto.json van die partij erbij (knopbewegingen).
+- `&set=module.control=waarde` zet een knop anders dan in de patch; herhaalbaar.
+  `module` is een module-id, een typeId, een typeId zonder `tp_mmb_`, of de naam.
+- `&bank=NN=bestand.mmbs` zet een andere samplebank op bank-knop NN;
+  `&bank=bestand.mmbs` doet dat op de bank-knop van de sampler in de patch.
+  De link wint van een eerdere eigen bankkeuze voor die knop.
+- `set` en `bank` schrijven zoals `--set` en `--bank` van de bounce, en gelden
+  alleen samen met `patch=`: een link verandert nooit de patch die je open had.
+- Wat niet lukt (onbekende module of knop, bank niet op de server, .mid niet
+  bereikbaar) komt in één melding; de rest van de link gaat door.
+- Code: `editor/src/modular-mb/sim/linkOpen.ts` (5 tests). In Chrome geprobeerd
+  met `choir-eq-comp-at-2`, bank 27 en een .mid van een andere server: de bank
+  staat erin, de partij staat klaar en klinkt na één klik op ▶.
+- Nog niet: met `&mode=play` is de MIDI-speler niet zichtbaar, dus een link met
+  `midi` opent altijd de editor. Een song (vier sporen) openen via een link kan niet.
+
 ### 2026-12-24 — fw 0.5.125: minder aliasing in Tube Amp en Fuzz
 <!-- EN: Less aliasing in Tube Amp and Fuzz -->
 Uit FW-AU-24. Nog niet geflasht; de rekentijd op de Teensy is niet gemeten.

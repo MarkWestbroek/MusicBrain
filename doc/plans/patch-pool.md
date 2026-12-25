@@ -97,6 +97,13 @@ een video in VLC.
 > die actief in plaats van een tweede kopie. Na het openen gaan `patch` en
 > `mode` uit de adresbalk. Bevestigd aan imprint-CORE.
 
+> **2026-12-25 (vraag van VIDEO, kerstkaartmuziek):** de link kan nu ook een
+> partij en een afwijkende instelling meegeven: `&midi=<url>` (klaar in de
+> MIDI-speler, Simulatie-tab), `&auto=<url>` (knopbewegingen erbij),
+> `&set=module.control=waarde` en `&bank=NN=bestand.mmbs` of
+> `&bank=bestand.mmbs`. `set` en `bank` alleen samen met `patch=`. Afspelen
+> vraagt één klik op ▶. Code: `editor/src/modular-mb/sim/linkOpen.ts`.
+
 ## 6. In de editor
 
 Twee knoppen, allebei op bestaande bouwstenen:
