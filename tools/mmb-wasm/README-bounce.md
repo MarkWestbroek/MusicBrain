@@ -77,38 +77,55 @@ cd editor; npx vite --port 5199 --strictPort
 node tools/mmb-mcp/node_modules/tsx/dist/cli.mjs tools/mmb-wasm/bounce-vergelijk.mts
 ```
 
-Een patch telt als gelijk als het verschil onder −100 dB blijft; in de
-praktijk is het rond −147 dB, de afronding van 32-bits getallen.
+Een patch telt als gelijk als het verschil onder −100 dB blijft.
 
-De browser is zelf niet op het monster herhaalbaar. Berichten (noten, het
-klavier-gemak) gelden vanaf een quantum van 128 frames dat een of twee later
-kan vallen, en de modules komen niet allemaal in hetzelfde quantum tot leven.
-Een vrijlopende LFO loopt daardoor in de browser soms 3 ms voor op de rest.
-Het script zoekt die verschuivingen en meldt ze; de bounce zelf start alle
-modules tegelijk en zet elke noot op de eerstvolgende quantumgrens.
+De browser is zelf niet op het monster herhaalbaar. Een noot geldt vanaf het
+eerstvolgende quantum van 128 frames (3 ms), en dat valt de ene keer een of
+twee quanta later dan de andere. Bij meer noten tegelijk komen ze soms over
+twee quanta verdeeld aan. Het script zoekt rond de gemeten tijden en probeert
+elke patch tot drie keer; één meting die op het monster klopt, bewijst dat de
+bounce hetzelfde rekent. Het akkoord heeft nooit meer noten dan de patch
+stemmen heeft, want welke stem gestolen wordt hangt van diezelfde aankomst af.
+De bounce zelf zet elke noot op de eerstvolgende quantumgrens.
 
 ### Gemeten op 2026-12-25
 
-Akkoord van acht noten, 1,5 s vast, 44,1 kHz.
+Akkoord van 1,5 s, 44,1 kHz. "Bit-gelijk" = elk monster hetzelfde getal.
 
 | Patch | Wat het dekt | Uitkomst |
 |---|---|---|
-| Synthex ×8 (catalogus) | acht stemmen in één module | gelijk, −147 dB |
-| mellotron-fluit-8 | tape-strip op de bank van de sampler | gelijk, −147 dB |
-| dx7-8 | DX7 met fabrieksbanken, mixer 8 | gelijk, −140 dB |
-| fairlight-cmi | golftabel uit de patch, reverb | gelijk, −148 dB |
-| martenot-diffuseur | MARTENOT door DIFFUSEUR | gelijk, −148 dB |
-| sid-piano-at-vibrato | SID met LFO | gelijk, −147 dB, LFO één quantum eerder |
-| choir-eq-comp-at-2 | sampler, EQ, compressor, LFO | aanslag gelijk (−149 dB); bij het loslaten −68 dB |
-| 6-stemmig-ladder-filter | losse VCO, AHDSR, VCA, ladder per stem | niet gelijk gekregen, zie hieronder |
+| Synthex ×8 (catalogus) | acht stemmen in één module | bit-gelijk |
+| mellotron-fluit-8 | tape-strip op de bank van de sampler | bit-gelijk |
+| fairlight-cmi | golftabel uit de patch, reverb | bit-gelijk |
+| martenot-diffuseur | MARTENOT door DIFFUSEUR | bit-gelijk |
+| sid-piano-at-vibrato | SID met LFO (klavier-gemak) | bit-gelijk |
+| e-piano-12 | twaalf stemmen | bit-gelijk |
+| choir-eq-comp-at-2 | sampler, EQ, compressor, LFO | bit-gelijk |
+| sampler-8-auto-wah-fet-warm-pad | sampler, filter per stem, FET-compressor | bit-gelijk |
+| axel-f-lead | losse modules, mixer met twee kanalen, EQ, echo | bit-gelijk |
+| dx7-8 | DX7 met fabrieksbanken, mixer met acht kanalen | gelijk, −141 dB |
+| 6-stemmig-ladder-filter | losse VCO, AHDSR, VCA, ladder per stem, mixer 8 | gelijk, −142 dB (zes noten, in de derde poging) |
+| cs-80-koper-4 | losse modules, mixer met vier kanalen, chorus, reverb | niet gelijk; op zijn best −88 dB |
 
-Bij het koor is het verschil na het loslaten klein en niet verklaard; het
-ligt voor de hand dat de acht noten in de browser over twee quanta verdeeld
-losgelaten zijn, maar dat is niet nagemeten.
+Waar het niet bit-gelijk is, zit een mixer met meer dan twee kanalen in de
+patch. Chrome telt de kanalen van zo'n mixer in een volgorde op die niet
+vastligt; de bounce doet het van kanaal 1 naar boven. Dat scheelt de laatste
+bit van een 32-bits getal (rond −141 dB). Een effect met terugkoppeling
+erachter (chorus, reverb, een EQ op lage frequenties) maakt daar ander
+afrondingsruis van, tot rond −88 dB. Dat de volgorde de oorzaak is, is afgeleid
+en niet nagemeten: met twee kanalen (axel-f-lead) is de uitkomst bit-gelijk, en
+de afronding van volume en pan is in Chrome nagemeten en overgenomen.
 
-Bij de ladder-patch staan 48 modules in de patch, elk met een eigen
-startmoment in de browser, waaronder vrijlopende VCO's. Per type een
-verschuiving zoeken was niet genoeg. Of het verschil alleen uit die
-startmomenten komt, is niet bewezen.
+Patches met veel modules (de ladder-patch heeft er 48) kloppen niet in elke
+poging: de noten komen in de browser dan vaker verspreid aan dan het
+zoekvenster dekt.
 
 Alle 27 patches uit de publieke pool renderen met geluid en zonder fout.
+
+### Wat het meten opleverde
+
+- Een fout in de bounce zelf: de vertraging op een kabel tussen twee modules
+  hing af van de volgorde waarin ze gerekend werden (één of twee quanta). In
+  de editor is het altijd één. Hersteld; daarna klopte de SID-patch met LFO.
+- De afronding van de mixer (volume, pan) en van OUT en master, zoals Chrome
+  het doet.

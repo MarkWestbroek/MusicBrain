@@ -10,12 +10,16 @@
 //
 // De browser start zijn worklets en levert berichten af op momenten die we
 // alleen ongeveer kennen (de klok loopt per quantum van 128 frames). Daarom
-// zoekt de vergelijking een paar quanta rond de gemeten tijden; bij de juiste
-// stand is het verschil afrondingsruis (onder −120 dB), ernaast niet.
+// zoekt de vergelijking een paar quanta rond de gemeten tijden (begin van de
+// opname, aanslag, loslaten, en of de noten over twee quanta verdeeld
+// binnenkwamen); bij de juiste stand is het verschil afrondingsruis (onder
+// −120 dB), ernaast niet.
 
 import { createRequire } from 'node:module';
 import { bouncePatch, loadPatch, applyOverrides, writeWav, type MidiEvent } from './bounce.mts';
+import { planSimGraph } from '../../editor/src/modular-mb/sim/simGraph';
 
+// De eerste acht zijn de vaste set; de rest is erbij gemeten op 2026-12-25.
 const DEFAULT_SET = [
   'catalog:Synthex ×8',                     // alleen wasm, acht stemmen in één module
   '6-stemmig-ladder-filter',                // VCO/AHDSR/VCA/ladder per stem, mixer8
@@ -25,11 +29,15 @@ const DEFAULT_SET = [
   'fairlight-cmi',                          // CMI-tabel uit de patch, reverb
   'martenot-diffuseur',
   'sid-piano-at-vibrato',
+  'e-piano-12',
+  'cs-80-koper-4',                          // losse modules per stem, chorus en reverb
+  'axel-f-lead',                            // EQ en echo na de mixer
+  'sampler-8-auto-wah-fet-warm-pad',
 ];
-const NOTES = process.env.BOUNCE_NOTES ? process.env.BOUNCE_NOTES.split(',').map(Number) : [48, 55, 60, 63, 67, 70, 72, 75];
+const ALL_NOTES = process.env.BOUNCE_NOTES ? process.env.BOUNCE_NOTES.split(',').map(Number) : [48, 55, 60, 63, 67, 70, 72, 75];
 const HOLD_MS = 1500, TAIL_MS = 2000;
+const TRIES = Number(process.env.BOUNCE_TRIES ?? 3);
 const KEY_SHIFTS = [0], RETRIGGERS = [2];
-const DELAYS: Record<string, number>[] = process.env.BOUNCE_DELAYS ? JSON.parse(process.env.BOUNCE_DELAYS) : [{}];
 
 interface PageResult { sr: number; tMade: number; tRec: number; tOn: number; tOff: number; l: string; r: string; error?: string }
 
@@ -38,7 +46,10 @@ interface PageResult { sr: number; tMade: number; tRec: number; tOn: number; tOf
 const INIT_JS = `
   const Orig = window.AudioWorkletNode;
   window.AudioWorkletNode = class extends Orig {
-    constructor(ctx, name, o) { super(ctx, name, o); if (name === 'mmb-tap') window.__tap = ctx.currentTime; }
+    constructor(ctx, name, o) {
+      super(ctx, name, o);
+      if (name === 'mmb-tap') window.__tap = ctx.currentTime;
+    }
   };`;
 const PAGE_JS = `async ({ project, patchId, notes, holdMs, tailMs }) => {
   const { AudioEngine } = await import('/src/modular-mb/sim/AudioEngine.ts');
@@ -55,11 +66,7 @@ const PAGE_JS = `async ({ project, patchId, notes, holdMs, tailMs }) => {
       await ensureSamplerBank(nn, undefined, true, (patch.simBanks || {})[String(nn)]);
     }
     // Eerst een engine die alleen opwarmt: daarna zijn wasm, ROMs en de
-    // worklet geladen en worden de modules van de echte engine vlak na
-    // elkaar aangemaakt. Helemaal tegelijk beginnen ze niet: de browser
-    // brengt elke worklet tot leven zodra zijn wasm er staat, soms een
-    // quantum na de andere. De vergelijking zoekt die verschuiving (zie
-    // onder); de bounce zelf start alles in hetzelfde quantum.
+    // worklet geladen en beginnen de modules van de echte engine samen.
     const { WasmModule: WM } = await import('/src/modular-mb/runtime/audio/WasmModule.ts');
     const warm = new AudioEngine();
     warm.build(project, patch);
@@ -107,13 +114,24 @@ for (const ref of refs) {
   const [patchRef, ...sets] = ref.split('|');
   const lp = await loadPatch(patchRef!);
   applyOverrides(lp, sets);
+  // Niet meer noten dan stemmen: wie er dan gestolen wordt hangt af van het
+  // quantum waarin elke noot binnenkomt, en dat ligt in de browser niet vast.
+  const plan = planSimGraph(lp.project, lp.patch);
+  const mi = lp.project.modules.find((m) => m.typeId === 'tp_mmb_midiin' && plan.inRack.has(m.id));
+  const unison = Number(lp.patch.controlState[mi?.id ?? '']?.unison ?? 0) >= 1;      // unison: één noot neemt alle stemmen
+  const NOTES = ALL_NOTES.slice(0, unison ? 1 : Math.max(1, plan.midiVoices));
+  // De browser is niet op het monster herhaalbaar (zie de kop). Eén meting
+  // die op het monster klopt bewijst dat de bounce hetzelfde rekent; daarom
+  // een paar pogingen, en de beste telt.
+  let verdict = '', okAny = false;
+  for (let attempt = 1; attempt <= TRIES && !okAny; attempt++) {
   const page = await browser.newPage();
   await page.addInitScript(INIT_JS);
   await page.goto(url);
   await page.waitForTimeout(2000);
   const res = await page.evaluate(`(${PAGE_JS})(${JSON.stringify({ project: lp.project, patchId: lp.patch.id, notes: NOTES, holdMs: HOLD_MS, tailMs: TAIL_MS })})`) as PageResult;
   await page.close();
-  if (res.error) { console.log(`${patchRef}: FOUT in de browser: ${res.error}`); failed++; continue; }
+  if (res.error) { verdict = `FOUT    ${patchRef}: in de browser: ${res.error}`; break; }
 
   const f32 = (s: string): Float32Array => { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
   const bl = f32(res.l), br = f32(res.r), sr = res.sr, frames = bl.length;
@@ -122,8 +140,9 @@ for (const ref of refs) {
   const seconds = (qRec + 16) * 128 / sr + frames / sr;
   // `split`: de eerste zoveel noten worden een quantum eerder losgelaten dan
   // de rest (de browser verdeelt acht berichten soms over twee quanta).
+  let onSplit = 0;
   const events = (on: number, off: number, split = 0): MidiEvent[] => NOTES.flatMap((n, i) => [
-    { t: on * 128 / sr, status: 0x90, d1: n, d2: 100 }, { t: (off + (split && i >= split ? 1 : 0)) * 128 / sr, status: 0x80, d1: n, d2: 0 }]);
+    { t: (on + (onSplit && i >= onSplit ? 1 : 0)) * 128 / sr, status: 0x90, d1: n, d2: 100 }, { t: (off + (split && i >= split ? 1 : 0)) * 128 / sr, status: 0x80, d1: n, d2: 0 }]);
   let peak = 0;
   for (let i = 0; i < frames; i++) peak = Math.max(peak, Math.abs(bl[i]!), Math.abs(br[i]!));
   const diff = (out: { left: Float32Array; right: Float32Array }, off: number, a: number, z: number): number => {
@@ -138,73 +157,51 @@ for (const ref of refs) {
   const holdEnd = (qOff - qRec - 4) * 128;
   // Het klavier-gemak gaat als los bericht naar de module en kan een quantum
   // eerder of later aankomen dan de MIDI; de hertrigger wacht 5 ms op een timer.
-  let best = { db: 99, ds: 0, dk: 0, key: 0, rt: 2, delay: {} as Record<string, number> };
-  let startDelay: Record<string, number> = {};
-  for (const delay of DELAYS) for (const key of KEY_SHIFTS) for (const rt of RETRIGGERS) for (let ds = -10; ds <= 10; ds++) {
-    const out = bouncePatch(lp.project, lp.patch, { sampleRate: sr, seconds, events: events(qOn + ds, qOff + 40), keyShiftQuanta: key, retriggerQuanta: rt, startDelay: delay });
-    for (let dk = -6; dk <= 6; dk++) { const db = diff(out, (qRec + dk) * 128, 0, holdEnd); if (db < best.db) best = { db, ds, dk, key, rt, delay }; }
+  let best = { db: 99, ds: 0, dk: 0, key: 0, rt: 2 };
+  for (const key of KEY_SHIFTS) for (const rt of RETRIGGERS) for (let ds = -10; ds <= 10; ds++) {
+    const out = bouncePatch(lp.project, lp.patch, { sampleRate: sr, seconds, events: events(qOn + ds, qOff + 40), keyShiftQuanta: key, retriggerQuanta: rt });
+    for (let dk = -6; dk <= 6; dk++) { const db = diff(out, (qRec + dk) * 128, 0, holdEnd); if (db < best.db) best = { db, ds, dk, key, rt }; }
     if (best.db < -100) break;
   }
-  // Niet gelijk? In de browser komen de modules niet altijd in hetzelfde
-  // quantum tot leven (de ene worklet is eerder aangesloten dan de andere).
-  // Zoek per module of hij een of twee quanta eerder of later begon dan de
-  // rest. Eerder = alle andere later; de aanslag schuift dan mee.
+  // Niet gelijk? Misschien kwamen de noten in de browser verdeeld over twee
+  // quanta binnen: de eerste zoveel in het ene, de rest in het volgende.
   if (best.db > -100) {
-    const ids = lp.project.modules.filter((m) => lp.patch.rackIds.some((r) => lp.project.racks.find((x) => x.id === r)?.slots.some((sl) => sl.moduleId === m.id)))
-      .filter((m) => m.typeId !== 'tp_mmb_out' && !/^tp_mmb_mixer/.test(m.typeId)).map((m) => m.id);
-    const typeOf = new Map(lp.project.modules.map((m) => [m.id, m.typeId]));
-    const groups = process.env.BOUNCE_PER_MODULE ? ids.map((id) => [id]) : [...new Set(ids.map((id) => typeOf.get(id)!))].map((t) => ids.filter((id) => typeOf.get(id) === t));
-    let rel: Record<string, number> = {};
-    const tryRel = (cand: Record<string, number>): boolean => {
-      const min = Math.min(0, ...ids.map((id) => cand[id] ?? 0));
-      const delay: Record<string, number> = {};
-      for (const id of ids) delay[id] = (cand[id] ?? 0) - min;
-      let better = false;
-      for (let ds = best.ds - 2; ds <= best.ds + 2; ds++) {
-        const out = bouncePatch(lp.project, lp.patch, { sampleRate: sr, seconds, events: events(qOn + ds, qOff + 40), keyShiftQuanta: best.key, retriggerQuanta: best.rt, startDelay: delay });
-        for (let dk = best.dk - 2; dk <= best.dk + 2; dk++) { const db = diff(out, (qRec + dk) * 128, 0, holdEnd); if (db < best.db - 0.05) { best = { ...best, db, ds, dk, delay }; better = true; } }
+    let found = 0;
+    for (let k = 1; k < NOTES.length && best.db > -100; k++) {
+      onSplit = k;
+      for (let ds = best.ds - 3; ds <= best.ds + 3; ds++) {
+        const out = bouncePatch(lp.project, lp.patch, { sampleRate: sr, seconds, events: events(qOn + ds, qOff + 40), keyShiftQuanta: best.key, retriggerQuanta: best.rt });
+        for (let dk = -6; dk <= 6; dk++) { const db = diff(out, (qRec + dk) * 128, 0, holdEnd); if (db < best.db) { best = { ...best, db, ds, dk }; found = k; } }
       }
-      return better;
-    };
-    for (let round = 0; round < 3 && best.db > -100; round++) {
-      let any = false;
-      // Per type tegelijk (alle stemmen van één soort): dat houdt het zoeken kort.
-      for (const group of groups) {
-        if (best.db < -100) break;
-        for (const d of [-1, 1, -2, 2]) {
-          const cand = { ...rel };
-          for (const id of group) cand[id] = (rel[id] ?? 0) + d;
-          if (tryRel(cand)) { rel = cand; any = true; break; }
-        }
-      }
-      if (!any) break;
     }
-    const names = new Map(lp.project.modules.map((m) => [m.id, m.typeId.replace('tp_mmb_', '')]));
-    best.delay = Object.fromEntries(Object.entries(rel).filter(([, d]) => d !== 0).map(([id, d]) => [process.env.BOUNCE_PER_MODULE ? `${names.get(id)}:${id.slice(-3)}` : names.get(id)!, d]));
-    startDelay = (() => { const min = Math.min(0, ...ids.map((id) => rel[id] ?? 0)); return Object.fromEntries(ids.map((id) => [id, (rel[id] ?? 0) - min])); })();
+    onSplit = found;
   }
   let all = { db: 99, los: 0, split: 0 };
   for (let los = -6; los <= 10; los++) {
-    const out = bouncePatch(lp.project, lp.patch, { sampleRate: sr, seconds, events: events(qOn + best.ds, qOff + los), keyShiftQuanta: best.key, retriggerQuanta: best.rt, startDelay });
+    const out = bouncePatch(lp.project, lp.patch, { sampleRate: sr, seconds, events: events(qOn + best.ds, qOff + los), keyShiftQuanta: best.key, retriggerQuanta: best.rt });
     const db = diff(out, (qRec + best.dk) * 128, 0, frames);
     if (db < all.db) all = { db, los, split: 0 };
   }
   if (best.db < -100 && all.db > -100) {
     for (let los = all.los - 1; los <= all.los; los++) for (let split = 1; split < NOTES.length; split++) {
-      const out = bouncePatch(lp.project, lp.patch, { sampleRate: sr, seconds, events: events(qOn + best.ds, qOff + los, split), keyShiftQuanta: best.key, retriggerQuanta: best.rt, startDelay });
+      const out = bouncePatch(lp.project, lp.patch, { sampleRate: sr, seconds, events: events(qOn + best.ds, qOff + los, split), keyShiftQuanta: best.key, retriggerQuanta: best.rt });
       const db = diff(out, (qRec + best.dk) * 128, 0, frames);
       if (db < all.db) all = { db, los, split };
     }
   }
   if (process.env.BOUNCE_DUMP) {
-    const out = bouncePatch(lp.project, lp.patch, { sampleRate: sr, seconds, events: events(qOn + best.ds, qOff + all.los, all.split), keyShiftQuanta: best.key, retriggerQuanta: best.rt, startDelay });
+    const out = bouncePatch(lp.project, lp.patch, { sampleRate: sr, seconds, events: events(qOn + best.ds, qOff + all.los, all.split), keyShiftQuanta: best.key, retriggerQuanta: best.rt });
     const off = (qRec + best.dk) * 128, name = patchRef!.replace(/[^a-z0-9]+/gi, '-');
     writeWav(`${process.env.BOUNCE_DUMP}/${name}.browser.wav`, bl, br, sr);
     writeWav(`${process.env.BOUNCE_DUMP}/${name}.node.wav`, out.left.slice(off, off + frames), out.right.slice(off, off + frames), sr);
   }
   const ok = all.db < -100;
-  if (!ok) failed++;
-  console.log(`${ok ? 'GELIJK ' : 'ANDERS '} ${patchRef!.padEnd(34)} ${sr} Hz, ${(frames / sr).toFixed(1)} s, piek ${peak.toFixed(3)}: aanslag ${best.db.toFixed(1)} dB, geheel ${all.db.toFixed(1)} dB  (quanta: aanslag ${best.ds >= 0 ? '+' : ''}${best.ds}, opname ${best.dk >= 0 ? '+' : ''}${best.dk}, los ${all.los >= 0 ? '+' : ''}${all.los}${all.split ? ` (vanaf noot ${all.split + 1} een quantum later)` : ''}, klavier +${best.key}, hertrigger ${best.rt}${Object.keys(best.delay).length ? ', start ' + JSON.stringify(best.delay) : ''})`);
+  okAny = ok;
+  verdict = (`${ok ? 'GELIJK ' : 'ANDERS '} ${patchRef!.padEnd(34)} poging ${attempt}/${TRIES}, ${NOTES.length} noten, ${sr} Hz, ${(frames / sr).toFixed(1)} s, piek ${peak.toFixed(3)}: aanslag ${best.db.toFixed(1)} dB, geheel ${all.db.toFixed(1)} dB  (quanta: aanslag ${best.ds >= 0 ? '+' : ''}${best.ds}${onSplit ? ` (vanaf noot ${onSplit + 1} een quantum later)` : ''}, opname ${best.dk >= 0 ? '+' : ''}${best.dk}, los ${all.los >= 0 ? '+' : ''}${all.los}${all.split ? ` (vanaf noot ${all.split + 1} een quantum later)` : ''}, klavier +${best.key}, hertrigger ${best.rt})`);
+  if (!ok && process.env.BOUNCE_VERBOSE) console.log('  ' + verdict);
+  }
+  if (!okAny) failed++;
+  console.log(verdict);
 }
 await browser.close();
 process.exit(failed ? 1 : 0);

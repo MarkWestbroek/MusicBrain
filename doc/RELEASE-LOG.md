@@ -71,13 +71,19 @@ Geen nieuwe firmware en geen wijziging aan de editor.
   automation, AUDIO IN.
 - **MCP**: de tool `render_patch` in `tools/mmb-mcp`, ook met een lijst noten
   in plaats van een .mid en op de actieve patch van het werkproject.
-- **Gemeten** tegen de echte engine in Chrome (`bounce-vergelijk.mts`), acht
-  noten, 44,1 kHz: Synthex ×8, Mellotron-fluit, DX7 ×8, Fairlight CMI,
-  Martenot + Diffuseur, SID met LFO en Choir-EQ-comp zijn monster-gelijk
-  (rond −147 dB). De ladder-patch met losse modules per stem is niet gelijk
-  gekregen; daar spelen de startmomenten van 48 modules in de browser mee en
-  dat is niet uitgezocht. Alle 27 patches uit de publieke pool renderen met
-  geluid.
+- **Gemeten** tegen de echte engine in Chrome (`bounce-vergelijk.mts`,
+  44,1 kHz): negen patches zijn bit-gelijk, elk monster hetzelfde getal
+  (Synthex ×8, Mellotron-fluit, Fairlight CMI, Martenot + Diffuseur, SID met
+  LFO, E-piano ×12, Choir-EQ-comp, Sampler auto-wah + FET, Axel F). Met een
+  mixer van meer dan twee kanalen scheelt het de laatste bit (DX7 ×8:
+  −141 dB), en met chorus of reverb daarachter tot −88 dB (CS-80 koper):
+  Chrome telt de kanalen in een andere volgorde op (afgeleid, niet
+  nagemeten). Twaalf patches gemeten, elf gelijk. Alle 27 patches uit de
+  publieke pool renderen met geluid.
+- **Hersteld na de eerste commit** (5696ee05): de vertraging op een kabel
+  tussen twee modules was één of twee quanta, afhankelijk van de
+  rekenvolgorde; in de editor is het altijd één. Een LFO liep daardoor 3 ms
+  uit de pas met de rest.
 - Tests: `bounce.test.mts` (5) en `render_patch` in de rooktest van de MCP.
   Uitleg: [`tools/mmb-wasm/README-bounce.md`](../tools/mmb-wasm/README-bounce.md).
 

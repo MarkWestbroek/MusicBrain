@@ -10,7 +10,8 @@
 //     + patchcontrole), de bankparser, de CMI-tabellen en de .mid-lezer
 // Zelf nagebouwd, uit sim/AudioEngine.ts: kabels optellen, één render-quantum
 // vertraging op elke wasm→wasm-kabel, de mixers, OUT en master 0,7. Wie daar
-// iets verandert, verandert het hier ook (bounce-vergelijk.mjs meet het na).
+// iets verandert, verandert het hier ook (bounce-vergelijk.mts meet het na).
+// De afronding volgt Web Audio: 32-bits getallen, elke gain een eigen stap.
 //
 // Ook nagebouwd: het klavier-gemak (een module zonder gate-kabel speelt mee
 // met de toetsen: toetsenstapel, stemkeuze, glide, hertrigger na 5 ms).
@@ -63,8 +64,6 @@ export interface BounceOptions {
   keyShiftQuanta?: number;
   /** Alleen voor het vergelijken: quanta tussen gate-laag en de nieuwe aanslag (standaard 5 ms, naar boven afgerond). */
   retriggerQuanta?: number;
-  /** Alleen voor het vergelijken: een module (id of typeId) komt zoveel quanta later tot leven. */
-  startDelay?: Record<string, number>;
   /** Bankbestand uit editor/public/banks in plaats van wat de patch vraagt. */
   bankFile?: string;
 }
@@ -144,6 +143,8 @@ function loadAssets(project: ModularProject, patch: Patch, inRack: Set<string>, 
 
 // ── de graaf ──────────────────────────────────────────────────────────────
 
+/** `delayed`: kabel tussen twee wasm-modules; de editor zet er een DelayNode
+ *  van één quantum tussen (AudioEngine.wire). */
 interface Feed { src: SimNode; out: number; gain: number; delayed: boolean }
 interface WasmSim {
   kind: 'wasm'; id: string; typeId: string; proc: Proc; inputIds: string[]; outputIds: string[];
@@ -190,9 +191,11 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
       const vol: number[] = [], gl: number[] = [], gr: number[] = [];
       for (let i = 1; i <= ch; i++) {
         vol.push(clamp(knob(ctrl, `vol${i}`, 0.8), 0, 1));
-        // Tone.Panner = StereoPannerNode met mono-ingang: equal power.
-        const x = (clamp(knob(ctrl, `pan${i}`, 0), -1, 1) + 1) / 2;
-        gl.push(Math.cos(x * Math.PI / 2)); gr.push(Math.sin(x * Math.PI / 2));
+        // Tone.Panner = StereoPannerNode met mono-ingang: equal power. Zo
+        // rondt Chrome af (nagemeten): de pan is een 32-bits getal, en de
+        // twee gains ook.
+        const x = (Math.fround(clamp(knob(ctrl, `pan${i}`, 0), -1, 1)) * 0.5 + 0.5) * (Math.PI / 2);
+        gl.push(Math.fround(Math.cos(x))); gr.push(Math.fround(Math.sin(x)));
       }
       nodes.set(m.id, { kind: 'mixer', id: m.id, feeds: vol.map(() => []), vol, gl, gr, cur: [buf(), buf()] });
       continue;
@@ -299,12 +302,16 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
     into.fill(konst);
     for (const f of fs) {
       const s = f.src.kind === 'wasm' && f.delayed ? f.src.prev[f.out]! : f.src.cur[f.out]!;
+      // Web Audio rekent in 32-bits getallen: eerst de gain, dan optellen.
+      // Een Float32Array rondt bij elke toekenning af, dus dat gaat hier
+      // vanzelf zolang elke stap apart wordt weggeschreven.
       if (f.gain === 1) for (let k = 0; k < QUANTUM; k++) into[k]! += s[k]!;
-      else for (let k = 0; k < QUANTUM; k++) into[k]! += s[k]! * f.gain;
+      else { const g = Math.fround(f.gain); for (let k = 0; k < QUANTUM; k++) into[k]! += Math.fround(s[k]! * g); }
     }
   };
   const tmp = buf();
   const outs = [...nodes.values()].filter((n): n is OutSim => n.kind === 'out');
+  const wasmNodes = [...nodes.values()].filter((n): n is WasmSim => n.kind === 'wasm');
   const midiTargets = [...nodes.values()].filter((n): n is WasmSim => n.kind === 'wasm' && (n.typeId === MIDIIN_TYPE || n.typeId === ARP_TYPE));
   if (events.length && !midiTargets.length) warnings.push('geen MIDI-In of ARP in de patch: de noten doen niets');
 
@@ -421,11 +428,15 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
       }
     }
     for (let i = 0; i < timers.length;) { if (timers[i]!.t <= now) timers.splice(i, 1)[0]!.fn(); else i++; }
+    // Eerst alle uitgangen van het vorige quantum opzij: een kabel tussen
+    // twee modules is precies één quantum vertraagd, wie van de twee er ook
+    // het eerst gerekend wordt.
+    for (const n of wasmNodes) {
+      const sw = n.prev; n.prev = n.cur; n.cur = sw;
+      const sa = n.prevArg; n.prevArg = n.curArg; n.curArg = sa;
+    }
     for (const n of order) {
       if (n.kind === 'wasm') {
-        if (opts.startDelay && q < (opts.startDelay[n.id] ?? opts.startDelay[n.typeId] ?? 0)) continue;
-        const sw = n.prev; n.prev = n.cur; n.cur = sw;
-        const sa = n.prevArg; n.prevArg = n.curArg; n.curArg = sa;
         for (let i = 0; i < n.inBufs.length; i++) sum(n.feeds[i]!, n.consts[i]!, n.inBufs[i]!);
         for (const o of n.cur) o.fill(0);
         n.proc.process(n.inArg, n.curArg);
@@ -434,15 +445,23 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
         for (let i = 0; i < n.feeds.length; i++) {
           if (!n.feeds[i]!.length) continue;
           sum(n.feeds[i]!, 0, tmp);
-          const l = n.vol[i]! * n.gl[i]!, r = n.vol[i]! * n.gr[i]!;
-          for (let k = 0; k < QUANTUM; k++) { n.cur[0]![k]! += tmp[k]! * l; n.cur[1]![k]! += tmp[k]! * r; }
+          // Gain (volume) en daarna de panner, elk een eigen 32-bits stap.
+          const v = Math.fround(n.vol[i]!), l = n.gl[i]!, r = n.gr[i]!;
+          for (let k = 0; k < QUANTUM; k++) {
+            const x = Math.fround(tmp[k]! * v);
+            n.cur[0]![k]! += Math.fround(x * l); n.cur[1]![k]! += Math.fround(x * r);
+          }
         }
       } else {
         sum(n.feeds[0]!, 0, n.cur[0]!);
         sum(n.feeds[1]!, 0, n.cur[1]!);
         if (n.normal) n.cur[1]!.set(n.cur[0]!);
-        const g = n.level * MASTER;
-        for (let k = 0; k < QUANTUM; k++) { n.cur[0]![k]! *= g; n.cur[1]![k]! *= g; }
+        // OUT-knop en daarna het mastervolume: twee gains na elkaar.
+        const lv = Math.fround(n.level), ms = Math.fround(MASTER);
+        for (let k = 0; k < QUANTUM; k++) {
+          n.cur[0]![k] = Math.fround(Math.fround(n.cur[0]![k]! * lv) * ms);
+          n.cur[1]![k] = Math.fround(Math.fround(n.cur[1]![k]! * lv) * ms);
+        }
       }
     }
     for (const o of outs) for (let k = 0; k < QUANTUM; k++) { left[q * QUANTUM + k]! += o.cur[0]![k]!; right[q * QUANTUM + k]! += o.cur[1]![k]!; }
