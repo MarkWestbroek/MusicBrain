@@ -12,7 +12,9 @@ import { automationCc, trackAutomationFile, type AutomationEvent } from '../auto
 import type { MidiBinding, ModularProject } from '../types';
 import type { MidiEvent } from './midiRecorder';
 
-export const MAX_TRACKS = 4;
+/** Een song begint met vier sporen; "4 sporen erbij" maakt er acht van. */
+export const BASE_TRACKS = 4;
+export const MAX_TRACKS = 8;
 
 export interface TrackAudio { channels: Float32Array[]; sampleRate: number }
 
@@ -45,7 +47,15 @@ export interface Song {
   metronome: boolean;
   /** De regio die geloopt wordt (drop-in); null = de hele song, zonder lus. */
   loop: Region | null;
+  /** Aantal sporen in het paneel: 4 (ontbreekt in oudere songs) of 8. */
+  slots?: number;
   tracks: SongTrack[];
+}
+
+/** Hoeveel sporen de song toont: 4, of 8 als die erbij gezet zijn of als
+ *  er al een vijfde spoor is. */
+export function songSlots(song: Pick<Song, 'slots' | 'tracks'>): number {
+  return (song.slots ?? BASE_TRACKS) > BASE_TRACKS || song.tracks.length > BASE_TRACKS ? MAX_TRACKS : BASE_TRACKS;
 }
 
 let seq = 0;

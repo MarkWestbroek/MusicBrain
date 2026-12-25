@@ -17,6 +17,28 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-25 — ≣ Sporen: acht sporen, en een song naar de library en terug
+
+- **＋ 4 sporen erbij** onder spoor 4 maakt van een song acht sporen. Het geldt
+  per song en blijft staan bij bewaren in de browser, in het songbestand en in
+  de library. Terug naar vier kan zolang spoor 5 t/m 8 leeg zijn. Oude songs
+  blijven vier sporen.
+- **⤒ library** zet de song in de library op musicbrain.nl, met het token van
+  Simulatie → Library: `<group>.song.json` (tempo, sporen, MIDI, knopbewegingen,
+  patches) en per opgenomen spoor een wav, in de map `opnames/songs`, group
+  `mmbsong-<naam>-<datum>-<tijd>`. **☁ uit library** toont de songs daar,
+  nieuwste eerst, en laadt er een.
+- Het songbestand op schijf (zip) is niet veranderd; de library krijgt dezelfde
+  bestanden los, omdat een zip daar niet als soort bekend is.
+- Code: `sim/song.ts` (`songSlots`), `sim/songLibrary.ts`, `songParts` en
+  `songFromParts` in `sim/songFile.ts`; 6 nieuwe tests.
+- In Chrome geprobeerd: vier naar acht sporen, een songbestand met zes en met
+  acht sporen inlezen, acht sporen afspelen (de klok loopt, geen fouten), en de
+  rondreis naar een nagebootste library en terug.
+- Niet geprobeerd: de echte library (of die `.song.json` aanneemt en de wavs
+  publiek teruggeeft), acht sporen op een telefoon, en het geluid van acht
+  sporen tegelijk op het gehoor.
+
 ### 2026-12-25 — Editor: een link opent een patch met een partij erbij (`&midi=`, `&set=`, `&bank=`)
 
 Een link naar de editor kon alleen een patch uit de pool openen (`?patch=<slug>`).

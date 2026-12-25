@@ -248,7 +248,11 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   vierspoors recorder, als overdub op tape. ● bij spoor 1: één maat
   aftellen (metronoom), dan opnemen zo lang je speelt, ■ om te stoppen.
   Kies een andere patch, ● bij spoor 2, enzovoort tot vier; de andere
-  sporen spelen mee. Een stuk overdoen: **lus** aan, de maten kiezen, ▶,
+  sporen spelen mee. **＋ 4 sporen erbij** maakt er acht van (per song;
+  terug naar vier kan zolang 5 t/m 8 leeg zijn). **⤒ library** zet de song
+  in de library op musicbrain.nl (song.json en per spoor een wav, in de map
+  `opnames/songs`, met het token van Simulatie → Library) en **☁ uit
+  library** haalt er een terug. Een stuk overdoen: **lus** aan, de maten kiezen, ▶,
   en ● op een spoor neemt de volgende ronde op in dat spoor (drop-in), zo
   vaak je wilt. Heeft de patch een tempoknop (ritmebox, klok), dan volgt
   de song die vóór het eerste spoor en de knop de song daarna. Per spoor

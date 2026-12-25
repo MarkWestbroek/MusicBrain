@@ -6,7 +6,7 @@
 import type { AutomationEvent } from '../automation';
 import type { ModularProject } from '../types';
 import type { MidiEvent } from './midiRecorder';
-import { MAX_TRACKS, clampBpm, clampRegion, type Region, type Song, type SongTrack } from './song';
+import { MAX_TRACKS, clampBpm, clampRegion, songSlots, type Region, type Song, type SongTrack } from './song';
 
 const DB = 'mmb-songs';
 const STORE = 'songs';
@@ -24,6 +24,8 @@ export interface StoredTrack {
 export interface StoredSong {
   id: string; name: string; bpm: number; beatsPerBar: number; metronome: boolean;
   loop: Region | null;
+  /** 4 of 8 sporen; ontbreekt in songs van vóór 2026-12-25 (= 4). */
+  slots?: number;
   savedAt: number;
   tracks: StoredTrack[];
 }
@@ -32,7 +34,7 @@ export interface SongSummary { id: string; name: string; bpm: number; tracks: nu
 // ── zuiver, voor de tests ──────────────────────────────────────────────────
 export function toStored(song: Song, savedAt = Date.now()): StoredSong {
   return {
-    id: song.id, name: song.name, bpm: song.bpm, beatsPerBar: song.beatsPerBar, metronome: song.metronome, loop: song.loop, savedAt,
+    id: song.id, name: song.name, bpm: song.bpm, beatsPerBar: song.beatsPerBar, metronome: song.metronome, loop: song.loop, slots: songSlots(song), savedAt,
     tracks: song.tracks.slice(0, MAX_TRACKS).map((t) => ({
       id: t.id, name: t.name, gain: t.gain, pan: t.pan, mute: t.mute,
       sampleRate: t.audio?.sampleRate ?? 0,
@@ -55,6 +57,7 @@ export function fromStored(s: StoredSong): Song {
   const song: Song = {
     id: s.id, name: s.name ?? '', bpm: clampBpm(s.bpm),
     beatsPerBar: Math.max(1, Math.min(16, Math.round(s.beatsPerBar || 4))), metronome: s.metronome !== false, loop: null, tracks,
+    slots: songSlots({ slots: s.slots, tracks }),
   };
   const r = s.loop;
   song.loop = r && typeof r.from === 'number' && typeof r.to === 'number' ? clampRegion(song, r) : null;

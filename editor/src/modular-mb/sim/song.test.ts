@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   barMs, clampRegion, cutRegion, emptyTrack, exportFiles, loopMs, midiToRegion, mixdown, newSong, panGains, punchIn, songBars, songMs,
-  spliceMidi, withTrack, withoutTrack, type Song,
+  songSlots, spliceMidi, withTrack, withoutTrack, type Song,
 } from './song';
 import { fromStored, summaryOf, toStored } from './songStore';
 
@@ -133,12 +133,22 @@ describe('sporen, export en opslag', () => {
     expect(exportFiles(withThree(), enc, true).map((f) => f.name)).toContain('song-2.wav');
   });
 
-  it('withTrack vult tot de plek, withoutTrack schuift op; nooit meer dan vier', () => {
+  it('withTrack vult tot de plek, withoutTrack schuift op; nooit meer dan acht', () => {
     let s = withTrack(song(), 2, emptyTrack('c'));
     expect(s.tracks.map((t) => t.name)).toEqual(['', '', 'c']);
-    s = withTrack(s, 5, emptyTrack('x'));
-    expect(s.tracks.length).toBe(4);
-    expect(withoutTrack(s, 0).tracks.map((t) => t.name)).toEqual(['', 'c', '']);
+    expect(withoutTrack(s, 0).tracks.map((t) => t.name)).toEqual(['', 'c']);
+    s = withTrack(s, 9, emptyTrack('x'));
+    expect(s.tracks.length).toBe(8);
+  });
+
+  it('een song toont vier sporen, of acht als ze erbij gezet zijn of als er een vijfde is', () => {
+    expect(songSlots(song())).toBe(4);
+    expect(songSlots({ ...song(), slots: 8 })).toBe(8);
+    expect(songSlots(withTrack(song(), 4, emptyTrack('vijf')))).toBe(8);
+    // De opslagvorm onthoudt het, en een oude song zonder het veld blijft vier.
+    expect(fromStored(toStored({ ...song(), slots: 8 })).slots).toBe(8);
+    const old = toStored(song()); delete old.slots;
+    expect(songSlots(fromStored(old))).toBe(4);
   });
 
   it('overleeft de rondreis door de opslagvorm, met de regio', () => {

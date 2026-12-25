@@ -24,8 +24,10 @@ import { setPatchTempo, useTempoNow } from '../useTempoSync';
 import { downloadBlob, encodeSmf, patchSnapshot, patchTempo } from './midiRecorder';
 import { TOOLBAR_BTN } from './ScreenKeys';
 import { LaneSvg } from './AutomationLanes';
-import { MAX_TRACKS, barMs, exportFiles, songBars, songMs, type SongTrack } from './song';
+import { BASE_TRACKS, barMs, exportFiles, songSlots, songBars, songMs, type SongTrack } from './song';
 import { songFileName, songFromFile, songToFile } from './songFile';
+import { fetchSong, listSongs as listLibrarySongs, uploadSong, type LibrarySong } from './songLibrary';
+import { loadLibrarySettings } from './mediaLibrary';
 import { deleteSong, listSongs, loadSong, saveSong, type SongSummary } from './songStore';
 import { getSongTransport, type SongTransport } from './SongTransport';
 import { encodeWav } from './wavRecorder';
@@ -130,6 +132,37 @@ export function OverdubPanel(): JSX.Element {
       setMsg(nlen(`Inlezen mislukt: ${e instanceof Error ? e.message : String(e)}`, `Could not read: ${e instanceof Error ? e.message : String(e)}`));
     }
   }
+  // ── library (musicbrain.nl), met het token van Simulatie → Library ──
+  const [libSongs, setLibSongs] = useState<LibrarySong[] | null>(null);
+  const [libBusy, setLibBusy] = useState(false);
+  const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+  async function saveLibrary(): Promise<void> {
+    const name = window.prompt(nlen('Naam van de song:', 'Name of the song:'), song.name || currentPatchInfo().name);
+    if (name === null) return;
+    t.setName(name.trim() || song.name);
+    setLibBusy(true); setMsg(nlen('Naar de library…', 'To the library…'));
+    try {
+      const r = await uploadSong(t.song, loadLibrarySettings());
+      setMsg(nlen(`In de library: ${r.group} (${r.assets.length} bestanden).`, `In the library: ${r.group} (${r.assets.length} files).`));
+    } catch (e) { setMsg(nlen(`Library: ${errText(e)}`, `Library: ${errText(e)}`)); }
+    finally { setLibBusy(false); }
+  }
+  async function openLibrary(): Promise<void> {
+    if (libSongs) { setLibSongs(null); return; }
+    setLibBusy(true);
+    try { const l = await listLibrarySongs(loadLibrarySettings()); setLibSongs(l); setMsg(l.length ? null : nlen('Nog geen songs in de library.', 'No songs in the library yet.')); }
+    catch (e) { setMsg(nlen(`Library: ${errText(e)}`, `Library: ${errText(e)}`)); }
+    finally { setLibBusy(false); }
+  }
+  async function loadLibrary(ls: LibrarySong): Promise<void> {
+    setLibBusy(true); setMsg(nlen(`${ls.name} ophalen…`, `Fetching ${ls.name}…`));
+    try {
+      const s = await fetchSong(ls, () => `song_${Date.now().toString(36)}`);
+      t.setSong(s); setSaved(null); setLibSongs(null);
+      setMsg(nlen(`${ls.name} geladen uit de library: ${s.tracks.filter((x) => x.audio).length} sporen.`, `${ls.name} loaded from the library: ${s.tracks.filter((x) => x.audio).length} tracks.`));
+    } catch (e) { setMsg(nlen(`Library: ${errText(e)}`, `Library: ${errText(e)}`)); }
+    finally { setLibBusy(false); }
+  }
   async function openList(): Promise<void> { setSaved(await listSongs()); }
   async function load(id: string): Promise<void> {
     const s = await loadSong(id);
@@ -137,7 +170,8 @@ export function OverdubPanel(): JSX.Element {
   }
   const setLoopBars = (from: number, to: number): void => t.setLoop({ from, to });
 
-  const rows = Array.from({ length: MAX_TRACKS }, (_, i) => song.tracks[i]);
+  const slots = songSlots(song);
+  const rows = Array.from({ length: slots }, (_, i) => song.tracks[i]);
   const bpmLocked = hasAudio;
   const recordTitle = (filled: boolean): string => loopOn
     ? nlen('Drop-in: de volgende ronde van de lus opnemen in dit spoor', 'Drop-in: record the next round of the loop into this track')
@@ -212,6 +246,15 @@ export function OverdubPanel(): JSX.Element {
           </div>
         );
       })}
+      <div>
+        {slots <= BASE_TRACKS
+          ? <button type="button" onClick={() => t.setSlots(8)} style={{ ...btn, ...small }}
+              title={nlen('Vier sporen erbij: de song krijgt acht sporen', 'Four more tracks: the song gets eight tracks')}>＋ {nlen('4 sporen erbij', '4 more tracks')}</button>
+          : song.tracks.length <= BASE_TRACKS
+            ? <button type="button" onClick={() => t.setSlots(BASE_TRACKS)} style={{ ...btn, ...small }}
+                title={nlen('Terug naar vier sporen (5 t/m 8 zijn leeg)', 'Back to four tracks (5 to 8 are empty)')}>− {nlen('4 sporen weg', 'remove 4 tracks')}</button>
+            : null}
+      </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', paddingTop: 4, borderTop: '1px solid #e2e8f0' }}>
         <button type="button" onClick={() => (phase === 'idle' ? void t.play() : t.stop())} disabled={!hasAudio && phase === 'idle'}
           style={{ ...btn, fontWeight: 700 }} aria-label={phase === 'idle' ? nlen('Afspelen', 'Play') : nlen('Stop', 'Stop')}>
@@ -248,6 +291,7 @@ export function OverdubPanel(): JSX.Element {
           <span style={{ flex: 1 }} />
           <button type="button" onClick={() => void save()} disabled={busy} style={btn} title={nlen('Bewaar de song in de browser (met de mix)', 'Save the song in the browser (with the mix)')}>⤓ {nlen('bewaren', 'save')}</button>
           <button type="button" onClick={saveFile} disabled={busy} style={btn} title={nlen('De hele song als één bestand (zip) op schijf: sporen, MIDI, knopbewegingen en patches. Met 📁 van schijf weer in te lezen, ook op een ander apparaat.', 'The whole song as one file (zip) on disk: tracks, MIDI, knob movements and patches. Read it back with 📁 from disk, also on another device.')}>💾 {nlen('bestand', 'file')}</button>
+          <button type="button" onClick={() => void saveLibrary()} disabled={busy || libBusy} style={btn} title={nlen('De song naar de library op musicbrain.nl: song.json en per spoor een wav (token bij Simulatie → Library)', 'The song to the library on musicbrain.nl: song.json and a wav per track (token under Simulation → Library)')}>⤒ {nlen('library', 'library')}</button>
           <button type="button" onClick={exportAll} disabled={busy} style={btn} title={nlen('Exporteren voor een DAW: de mix als wav, en per spoor mid + patch (+ knopbewegingen)', 'Export for a DAW: the mix as wav, and mid + patch per track (+ knob movements)')}>⤴ {nlen('export', 'export')}</button>
         </div>
       )}
@@ -257,11 +301,24 @@ export function OverdubPanel(): JSX.Element {
           title={nlen('Een songbestand (.mmbsong.zip, van 💾 bestand) van schijf inlezen', 'Read a song file (.mmbsong.zip, from 💾 file) from disk')}>
           📁 {nlen('van schijf', 'from disk')}
         </button>
+        <button type="button" onClick={() => void openLibrary()} disabled={busy || libBusy} style={btn}
+          title={nlen('Een song laden uit de library op musicbrain.nl', 'Load a song from the library on musicbrain.nl')}>
+          ☁ {nlen('uit library', 'from library')}
+        </button>
         <input ref={fileRef} type="file" accept=".zip,.mmbsong,application/zip" style={{ display: 'none' }}
           onChange={(e) => { void loadFile(e.target.files?.[0]); e.target.value = ''; }} />
         <span style={{ flex: 1 }} />
         {(msg || error) && <span style={{ ...small, color: error ? '#b91c1c' : small.color }}>{error ?? msg}</span>}
       </div>
+      {libSongs && libSongs.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 160, overflowY: 'auto' }}>
+          {libSongs.map((ls) => (
+            <button key={ls.group} type="button" onClick={() => void loadLibrary(ls)} disabled={libBusy} style={{ ...btn, textAlign: 'left', justifyContent: 'flex-start' }} title={ls.group}>
+              ☁ {ls.name} <span style={small}>· {ls.wavs.length} {nlen('sporen', 'tracks')} · {ls.group.slice(-15)}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {saved && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {saved.length === 0 && <span style={small}>{nlen('Nog geen bewaarde songs.', 'No saved songs yet.')}</span>}

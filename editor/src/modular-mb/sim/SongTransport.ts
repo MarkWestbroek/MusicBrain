@@ -28,7 +28,7 @@ import type { AudioEngine } from './AudioEngine';
 import { getEngine } from './engineSingleton';
 import { MidiRecorder } from './midiRecorder';
 import {
-  MAX_TRACKS, barMs, clampRegion, cutRegion, emptyTrack, loopMs, midiToRegion, newSong, punchIn, songMs, spliceMidi, withTrack, withoutTrack,
+  BASE_TRACKS, MAX_TRACKS, songSlots, barMs, clampRegion, cutRegion, emptyTrack, loopMs, midiToRegion, newSong, punchIn, songMs, spliceMidi, withTrack, withoutTrack,
   type Region, type Song, type SongTrack,
 } from './song';
 import { MasterRecorder } from './wavRecorder';
@@ -119,6 +119,11 @@ export class SongTransport {
     this.set({ song: { ...this.song, loop } });
     if (playing) void this.play();
   }
+  /** "4 sporen erbij": acht sporen; terug naar vier kan zolang 5–8 leeg zijn. */
+  setSlots(n: number): void {
+    if (n <= BASE_TRACKS && this.song.tracks.length > BASE_TRACKS) return;
+    this.set({ song: { ...this.song, slots: n > BASE_TRACKS ? MAX_TRACKS : BASE_TRACKS } });
+  }
   setTrack(i: number, patch: Partial<Pick<SongTrack, 'gain' | 'pan' | 'mute'>>): void {
     const t = this.song.tracks[i];
     if (!t) return;
@@ -167,7 +172,7 @@ export class SongTransport {
 
   /** ● op spoor `i`: vrij opnemen (geen lus) of drop-in (lus aan en spelend). */
   async record(i: number): Promise<void> {
-    if (i < 0 || i >= MAX_TRACKS) return;
+    if (i < 0 || i >= songSlots(this.song)) return;
     if (this.looping() && this.song.tracks.some((t) => t.audio)) return this.dropIn(i);
     return this.recordFree(i);
   }

@@ -10,6 +10,14 @@ een akkoord en een melodie, na elkaar ingespeeld, als sporen, hoogstens vier,
 > loopen en op een spoor overdoen (drop-in), meermalen; dan mixen en
 > bewaren. Onderstaande tekst beschrijft die werkwijze.
 
+> **Actueel (2026-12-25):** een song kan acht sporen hebben ("＋ 4 sporen
+> erbij", per song, `songSlots` in `sim/song.ts`), en kan naar de library op
+> musicbrain.nl en terug (⤒ library / ☁ uit library, `sim/songLibrary.ts`):
+> losse bestanden in één group, `<group>.song.json` plus een wav per spoor,
+> map `opnames/songs`. Nog niet tegen de echte library geprobeerd. Open: een
+> song openen via een link (`?song=`), wat vraagt dat de group publiek
+> leesbaar is, en een knop per spoor naar zijn patch en MIDI.
+
 ## 1. Wat het is
 
 Een vierspoors bandrecorder naast het klavier. Spoor 1 speel je vrij in op
