@@ -130,11 +130,13 @@ export function songFromParts(files: Map<string, Uint8Array>, newId: () => strin
       const bytes = t.wav ? files.get(t.wav) ?? files.get(t.wav.toLowerCase()) : undefined;
       if (t.wav && !bytes) throw new SongFileError(`${t.wav} ontbreekt.`);
       const w = bytes ? parseWav(bytes) : null;
-      const channels = w ? (w.channels.length === 1 ? [w.channels[0]!, w.channels[0]!] : w.channels.slice(0, 2)) : [];
+      // parseWav maakt verse buffers: die gaan zo de song in, zonder kopie
+      // (acht sporen zijn al gauw 90 MB; een telefoon merkt een kopie).
+      const channels = w ? (w.channels.length === 1 ? [w.channels[0]!, w.channels[0]!.slice()] : w.channels.slice(0, 2)) : [];
       return {
         id: t.id, name: t.name, gain: t.gain, pan: t.pan, mute: t.mute,
         sampleRate: w?.sampleRate ?? 0,
-        channels: channels.map((c) => c.slice().buffer),
+        channels: channels.map((c) => c.buffer as ArrayBuffer),
         midi: t.midi ?? [], automation: t.automation ?? [],
         patch: t.patch ? JSON.stringify(t.patch) : null,
       };

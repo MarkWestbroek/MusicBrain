@@ -17,6 +17,19 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-25 — Song uit een link: voortgang tijdens het laden
+
+- Een link met `?song=` toonde tot het bestand binnen was een leeg raster van
+  vier sporen, zonder melding. Bij 74 MB op een telefoon leek dat de song zelf
+  (melding van Mark). Nu staat er "Song laden… 23 van 74 MB" met een balk, de
+  pagina scrolt naar ≣ Sporen, en opnemen kan pas als de song er is.
+- Herlaadt de pagina halverwege, dan begint het laden opnieuw. Eerst bleef hij
+  dan leeg, omdat `song=` al uit het adres was.
+- Uitpakken maakt geen dubbele kopie van de audio meer.
+- Nagebootst in Chrome op telefoonformaat met 40 Mbit en de song Thuis (acht
+  sporen): na 15 s staan alle acht erin, en alle acht klinken. Niet op een
+  echte telefoon geprobeerd. Code: `sim/songLoading.ts`; één nieuwe test.
+
 ### 2026-12-25 — Mixerknoppen bewegen live mee (editor en bounce)
 
 - Volume en pan van MIXER, MIXER 8 en MIXER 16 deden niet mee als de

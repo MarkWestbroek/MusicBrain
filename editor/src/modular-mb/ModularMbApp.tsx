@@ -50,6 +50,7 @@ import { setPatchControl } from './setPatchControl';
 import { getSongTransport } from './sim/SongTransport';
 import { onSimTabRequest, publishEditorOpen } from './sim/trackOpen';
 import { songFromFile } from './sim/songFile';
+import { getSongLoading, setSongLoading } from './sim/songLoading';
 import { ControlSurfacePanel } from './ControlSurfacePanel';
 import { PresetsModal } from './PresetsModal';
 import { TeensyLinkModal } from './TeensyLinkModal';
@@ -164,16 +165,27 @@ export function ModularMbApp(): JSX.Element {
         catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
       }
       // `?song=<url>`: een songbestand in ≣ Sporen; het paneel gaat open.
-      if (link.song) {
+      if (link.song && !getSongLoading()) {
+        setSongLoading({ phase: 'ophalen', got: 0, total: null });
+        setTracksOpen(true);
         try {
-          const f = await fetchLinkSong(link);
-          if (f) { getSongTransport().setSong(songFromFile(f.bytes, () => `song_${Date.now().toString(36)}`)); setTracksOpen(true); }
+          const f = await fetchLinkSong(link, fetch, (got, total) => setSongLoading({ phase: 'ophalen', got, total }));
+          if (f) {
+            setSongLoading({ phase: 'uitpakken', got: f.bytes.length, total: f.bytes.length });
+            await new Promise((r) => setTimeout(r, 50));   // de melding eerst laten zien
+            getSongTransport().setSong(songFromFile(f.bytes, () => `song_${Date.now().toString(36)}`));
+            const done = new URL(window.location.href); done.searchParams.delete('song');
+            window.history.replaceState(null, '', done.toString());
+          }
         } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
+        finally { setSongLoading(null); }
       }
       if (errors.length) window.alert(nlen(`Niet alles uit de link is gelukt:\n${errors.join('\n')}`, `Not everything in the link worked:\n${errors.join('\n')}`));
     })();
     const u = new URL(window.location.href); u.searchParams.delete('patch'); u.searchParams.delete('mode');
-    for (const k of LINK_PARAMS) u.searchParams.delete(k);
+    // `song` blijft staan tot hij binnen is: herlaadt een telefoon de pagina
+    // halverwege, dan begint het laden opnieuw in plaats van leeg te blijven.
+    for (const k of LINK_PARAMS) if (k !== 'song') u.searchParams.delete(k);
     window.history.replaceState(null, '', u.toString());
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   // ≣ Sporen: de naam van een spoor leidt naar zijn patch en MIDI (alleen

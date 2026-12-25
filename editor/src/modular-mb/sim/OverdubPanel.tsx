@@ -29,6 +29,7 @@ import { songFileName, songFromFile, songToFile } from './songFile';
 import { fetchSong, listSongs as listLibrarySongs, uploadSong, type LibrarySong } from './songLibrary';
 import { loadLibrarySettings } from './mediaLibrary';
 import { openTrack, trackHasSource, useEditorOpen } from './trackOpen';
+import { useSongLoading } from './songLoading';
 import { deleteSong, listSongs, loadSong, saveSong, type SongSummary } from './songStore';
 import { getSongTransport, type SongTransport } from './SongTransport';
 import { encodeWav } from './wavRecorder';
@@ -55,6 +56,7 @@ export function useSongTransport(): SongTransport {
 }
 
 const btn: React.CSSProperties = { ...TOOLBAR_BTN, padding: '0 8px' };
+const mb = (n: number): string => (n / 1e6).toFixed(0);
 const small: React.CSSProperties = { fontSize: 11, color: '#64748b' };
 const fmt = (ms: number): string => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
 
@@ -69,7 +71,13 @@ export function OverdubPanel(): JSX.Element {
   useLang();
   const t = useSongTransport();
   const { song, phase, armed, waiting, error } = t.getState();
-  const busy = phase === 'countIn' || phase === 'recording' || waiting;
+  // Een song uit een link is onderweg: niets opnemen wat hij straks vervangt.
+  const loading = useSongLoading();
+  // Op een telefoon staat dit paneel onder de vouw: breng de melding in beeld.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const isLoading = loading !== null;
+  useEffect(() => { if (isLoading) panelRef.current?.scrollIntoView({ block: 'start' }); }, [isLoading]);
+  const busy = phase === 'countIn' || phase === 'recording' || waiting || loading !== null;
   const hasAudio = song.tracks.some((x) => x.audio);
   const bars = songBars(song);
   const total = songMs(song);
@@ -181,7 +189,15 @@ export function OverdubPanel(): JSX.Element {
     : nlen('Dit spoor opnemen: één maat aftellen, dan zo lang je speelt, tot ■', 'Record this track: one bar count-in, then for as long as you play, until ■');
 
   return (
-    <div data-tour="keys-tracks-panel" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8, padding: 8, border: '1px solid #cbd2d9', borderRadius: 8, background: '#f8fafc', fontSize: 12 }}>
+    <div ref={panelRef} data-tour="keys-tracks-panel" style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8, padding: 8, border: '1px solid #cbd2d9', borderRadius: 8, background: '#f8fafc', fontSize: 12 }}>
+      {loading && (
+        <div role="status" style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '6px 8px', borderRadius: 6, background: '#fef3c7', color: '#0f172a', fontWeight: 600 }}>
+          <span>{loading.phase === 'uitpakken'
+            ? nlen('Song uitpakken…', 'Unpacking song…')
+            : nlen(`Song laden… ${mb(loading.got)}${loading.total ? ` van ${mb(loading.total)}` : ''} MB`, `Loading song… ${mb(loading.got)}${loading.total ? ` of ${mb(loading.total)}` : ''} MB`)}</span>
+          <progress value={loading.total ? loading.got : undefined} max={loading.total ?? undefined} style={{ width: '100%', height: 8 }} />
+        </div>
+      )}
       {rows.map((tr, i) => {
         const isArmed = armed === i;
         const filled = !!tr?.audio;

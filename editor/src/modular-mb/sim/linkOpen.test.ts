@@ -61,6 +61,23 @@ describe('linkOpen', () => {
     expect(await fetchLinkSong(parseLink('?patch=x'), zip)).toBeNull();
   });
 
+  it('meldt de voortgang van een song, met en zonder bekende lengte, en stopt boven de grens', async () => {
+    const l = parseLink('?song=https%3A%2F%2Fa.nl%2Fdorp.mmbsong.zip');
+    const parts = [new Uint8Array([0x50, 0x4B, 3, 4]), new Uint8Array(1500).fill(7), new Uint8Array(1_200_000).fill(9)];
+    const size = parts.reduce((n, x) => n + x.length, 0);
+    const answer = (headers: Record<string, string>) => (async () => new Response(new ReadableStream({
+      start(c) { for (const x of parts) c.enqueue(x); c.close(); } }), { headers })) as unknown as typeof fetch;
+    for (const known of [true, false]) {
+      const seen: [number, number | null][] = [];
+      const f = await fetchLinkSong(l, answer(known ? { 'Content-Length': String(size) } : {}), (g, t) => seen.push([g, t]));
+      expect(f!.bytes.length).toBe(size);
+      expect([f!.bytes[3], f!.bytes[4], f!.bytes[size - 1]]).toEqual([4, 7, 9]);
+      expect(seen[0]).toEqual([0, known ? size : null]);
+      expect(seen.at(-1)).toEqual([size, known ? size : null]);
+    }
+    await expect(fetchLinkSong(l, answer({ 'Content-Length': String(300 * 1024 * 1024) }), () => {})).rejects.toThrow(/200 MB/);
+  });
+
   it('bewaart de .mid tot de speler luistert', () => {
     const got: string[] = [];
     offerLinkMidi({ bytes: new Uint8Array(1), name: 'a.mid', auto: null });

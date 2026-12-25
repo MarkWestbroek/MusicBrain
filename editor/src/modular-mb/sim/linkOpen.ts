@@ -77,13 +77,35 @@ function httpUrl(raw: string, what: string): URL {
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error(`${what}: alleen http(s)`);
   return u;
 }
-async function getBytes(u: URL, what: string, fetchImpl: typeof fetch, max = MAX_BYTES): Promise<Uint8Array> {
+/** De inhoud van een antwoord, met voortgang. Is de lengte bekend, dan gaat
+ *  alles in één keer op zijn plek; anders zou het bestand twee keer in het
+ *  geheugen staan, en dat telt op een telefoon. */
+async function readBody(r: Response, max: number, onProgress?: (got: number, total: number | null) => void): Promise<Uint8Array | null> {
+  const len = Number(r.headers.get('Content-Length') ?? 0) || null;
+  if (len !== null && len > max) return null;
+  if (!onProgress || !r.body) { const all = new Uint8Array(await r.arrayBuffer()); return all.length > max ? null : all; }
+  onProgress(0, len);
+  let buf = new Uint8Array(len ?? 1024 * 1024), got = 0;
+  const reader = r.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (got + value.length > max) { void reader.cancel(); return null; }
+    if (got + value.length > buf.length) { const big = new Uint8Array(Math.max(buf.length * 2, got + value.length)); big.set(buf.subarray(0, got)); buf = big; }
+    buf.set(value, got); got += value.length;
+    onProgress(got, len !== null && got <= len ? len : null);
+  }
+  return buf.subarray(0, got);
+}
+async function getBytes(u: URL, what: string, fetchImpl: typeof fetch, max = MAX_BYTES, onProgress?: (got: number, total: number | null) => void): Promise<Uint8Array> {
   let r: Response;
   try { r = await fetchImpl(u.toString(), { credentials: 'omit' }); }
   catch { throw new Error(`${what}: ${u.host} gaf geen antwoord of staat de editor niet toe (CORS)`); }
   if (!r.ok) throw new Error(`${what}: ${u.host} antwoordt ${r.status}`);
-  const bytes = new Uint8Array(await r.arrayBuffer());
-  if (bytes.length > max) throw new Error(`${what}: groter dan ${Math.round(max / 1048576)} MB`);
+  let bytes: Uint8Array | null;
+  try { bytes = await readBody(r, max, onProgress); }
+  catch { throw new Error(`${what}: de verbinding met ${u.host} viel weg; herlaad de pagina om het opnieuw te proberen`); }
+  if (!bytes) throw new Error(`${what}: groter dan ${Math.round(max / 1048576)} MB`);
   return bytes;
 }
 
@@ -99,10 +121,10 @@ export async function fetchLinkMidi(l: LinkRequest, fetchImpl: typeof fetch = fe
 }
 
 /** Het songbestand uit de link ophalen (een .mmbsong.zip, hooguit 200 MB). */
-export async function fetchLinkSong(l: LinkRequest, fetchImpl: typeof fetch = fetch): Promise<{ bytes: Uint8Array; name: string } | null> {
+export async function fetchLinkSong(l: LinkRequest, fetchImpl: typeof fetch = fetch, onProgress?: (got: number, total: number | null) => void): Promise<{ bytes: Uint8Array; name: string } | null> {
   if (!l.song) return null;
   const u = httpUrl(l.song, 'song');
-  const bytes = await getBytes(u, 'song', fetchImpl, 200 * 1024 * 1024);
+  const bytes = await getBytes(u, 'song', fetchImpl, 200 * 1024 * 1024, onProgress);
   if (!(bytes[0] === 0x50 && bytes[1] === 0x4B)) throw new Error('song: dit is geen songbestand (.mmbsong.zip)');
   return { bytes, name: decodeURIComponent(u.pathname.split('/').pop() || 'song.mmbsong.zip') };
 }
