@@ -10,7 +10,8 @@
 // Paden zijn relatief aan lijst.json. `patch` is wat de bounce ook aanneemt
 // (pool-slug, bestand.json, url of catalog:Label), `set` schrijft als --set.
 // `midi` en `patch` mogen ontbreken: dan is het spoor alleen audio. Hooguit
-// acht sporen. Het resultaat lees je in met 📁 van schijf in ≣ Sporen, of
+// acht sporen. De metronoom staat uit (een ingepakte song is af); met
+// "metronome": true tikt hij mee bij afspelen. Het resultaat lees je in met 📁 van schijf in ≣ Sporen, of
 // open je via een link: https://editor.musicbrain.nl/?song=<url van de zip>.
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +24,7 @@ import { songToFile } from '../../editor/src/modular-mb/sim/songFile';
 import { parseWav } from '../../editor/src/modular-mb/sim/takeEdit';
 
 export interface PackTrack { name: string; wav: string; midi?: string; patch?: string; set?: string[]; gain?: number; pan?: number; mute?: boolean }
-export interface PackList { name: string; bpm: number; beatsPerBar?: number; out: string; tracks: PackTrack[] }
+export interface PackList { name: string; bpm: number; beatsPerBar?: number; metronome?: boolean; out: string; tracks: PackTrack[] }
 
 export async function packSong(list: PackList, base: string): Promise<{ song: Song; bytes: Uint8Array; report: string[] }> {
   if (!Array.isArray(list.tracks) || list.tracks.length === 0) throw new Error('geen sporen in de lijst');
@@ -48,7 +49,7 @@ export async function packSong(list: PackList, base: string): Promise<{ song: So
     tracks.push({ ...emptyTrack(t.name), gain: t.gain ?? 0.8, pan: t.pan ?? 0, mute: t.mute ?? false, audio: { channels, sampleRate: w.sampleRate }, midi, patch });
     report.push(`${i + 1} ${t.name}: ${(channels[0]!.length / w.sampleRate).toFixed(1)} s, ${w.sampleRate} Hz, ${midi.length} MIDI-events, patch ${patch ? 'erbij' : 'geen'}`);
   }
-  const song: Song = { ...newSong(list.bpm), name: list.name, beatsPerBar: list.beatsPerBar ?? 4, slots: tracks.length > 4 ? 8 : 4, tracks };
+  const song: Song = { ...newSong(list.bpm), name: list.name, beatsPerBar: list.beatsPerBar ?? 4, metronome: list.metronome ?? false, slots: tracks.length > 4 ? 8 : 4, tracks };
   const bytes = songToFile(song);
   report.push(`${list.name}: ${tracks.length} sporen, ${(songMs(song) / 1000).toFixed(1)} s, ${list.bpm} bpm, ${(bytes.length / 1048576).toFixed(1)} MB`);
   return { song, bytes, report };

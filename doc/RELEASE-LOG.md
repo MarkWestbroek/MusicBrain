@@ -17,6 +17,18 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-25 — ≣ Sporen: van een spoor naar zijn patch en MIDI
+
+- In de editor is de naam van een spoor een link (↗). Een klik maakt de patch
+  van dat spoor actief, als nieuwe patch "Spoor <naam>" in het project, en zet
+  de MIDI van het spoor met de knopbewegingen in de MIDI-speler; de editor gaat
+  naar de Simulatie-tab. Nog eens klikken geeft geen tweede kopie.
+- Alleen bij sporen waar een patch of MIDI in zit, en niet in de speelmodus.
+- Code: `sim/trackOpen.ts` (2 tests). In Chrome geprobeerd met de proefsong van
+  de kerstkaart: spoor 3 en spoor 1 openen hun eigen patch en .mid, en de partij
+  klinkt in de MIDI-speler.
+- Niet geprobeerd: een spoor met knopbewegingen, en een telefoon.
+
 ### 2026-12-25 — Een song openen via een link (`?song=`), en song-pack (tools)
 
 - `https://editor.musicbrain.nl/?song=<url>` haalt een songbestand

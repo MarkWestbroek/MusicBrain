@@ -252,7 +252,9 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   terug naar vier kan zolang 5 t/m 8 leeg zijn). **⤒ library** zet de song
   in de library op musicbrain.nl (song.json en per spoor een wav, in de map
   `opnames/songs`, met het token van Simulatie → Library) en **☁ uit
-  library** haalt er een terug. Een stuk overdoen: **lus** aan, de maten kiezen, ▶,
+  library** haalt er een terug. In de editor is de naam van een spoor een
+  link (↗): de patch van dat spoor wordt actief en zijn MIDI, met de
+  knopbewegingen, staat klaar in de MIDI-speler op de Simulatie-tab. Een stuk overdoen: **lus** aan, de maten kiezen, ▶,
   en ● op een spoor neemt de volgende ronde op in dat spoor (drop-in), zo
   vaak je wilt. Heeft de patch een tempoknop (ritmebox, klok), dan volgt
   de song die vóór het eerste spoor en de knop de song daarna. Per spoor

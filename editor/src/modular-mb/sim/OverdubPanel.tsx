@@ -28,6 +28,7 @@ import { BASE_TRACKS, barMs, exportFiles, songSlots, songBars, songMs, type Song
 import { songFileName, songFromFile, songToFile } from './songFile';
 import { fetchSong, listSongs as listLibrarySongs, uploadSong, type LibrarySong } from './songLibrary';
 import { loadLibrarySettings } from './mediaLibrary';
+import { openTrack, trackHasSource, useEditorOpen } from './trackOpen';
 import { deleteSong, listSongs, loadSong, saveSong, type SongSummary } from './songStore';
 import { getSongTransport, type SongTransport } from './SongTransport';
 import { encodeWav } from './wavRecorder';
@@ -170,6 +171,7 @@ export function OverdubPanel(): JSX.Element {
   }
   const setLoopBars = (from: number, to: number): void => t.setLoop({ from, to });
 
+  const canOpen = useEditorOpen();
   const slots = songSlots(song);
   const rows = Array.from({ length: slots }, (_, i) => song.tracks[i]);
   const bpmLocked = hasAudio;
@@ -197,7 +199,19 @@ export function OverdubPanel(): JSX.Element {
             </button>
             <span style={{ width: 12, color: '#94a3b8' }}>{i + 1}</span>
             <span style={{ flex: '1 1 80px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: filled || isArmed ? '#0f172a' : '#94a3b8' }}>
-              {tr?.name || (isArmed ? currentPatchInfo().name : '—')}
+              {tr && canOpen && trackHasSource(tr)
+                ? <button type="button" disabled={busy} onClick={() => {
+                    const r = openTrack(tr, song);
+                    setMsg(r.patch
+                      ? nlen(`Patch "${r.patch}" is actief${r.midi ? '; de MIDI van het spoor staat in de MIDI-speler' : ''}.`, `Patch "${r.patch}" is active${r.midi ? '; the MIDI of the track is in the MIDI player' : ''}.`)
+                      : nlen('De MIDI van het spoor staat in de MIDI-speler.', 'The MIDI of the track is in the MIDI player.'));
+                  }}
+                    title={nlen('Naar de patch en de MIDI van dit spoor: de patch wordt actief en de MIDI staat klaar in de MIDI-speler (Simulatie)', 'To the patch and MIDI of this track: the patch becomes active and the MIDI is ready in the MIDI player (Simulation)')}
+                    aria-label={nlen(`Patch en MIDI van spoor ${i + 1} openen`, `Open patch and MIDI of track ${i + 1}`)}
+                    style={{ all: 'unset', cursor: 'pointer', color: '#1d4ed8', textDecoration: 'underline dotted' }}>
+                    {tr.name || '?'} ↗
+                  </button>
+                : tr?.name || (isArmed ? currentPatchInfo().name : '—')}
             </span>
             {/* Balkje: het spoor op de lengte van de song, de regio, en de positie. */}
             <span style={{ flex: '2 1 90px', height: 10, borderRadius: 3, background: '#e2e8f0', position: 'relative', overflow: 'hidden' }}>

@@ -48,6 +48,7 @@ import { LINK_PARAMS, fetchLinkMidi, fetchLinkSong, linkAsksSomething, offerLink
 import { loadBankIndex, setUserPick } from './sim/bankAutoLoad';
 import { setPatchControl } from './setPatchControl';
 import { getSongTransport } from './sim/SongTransport';
+import { onSimTabRequest, publishEditorOpen } from './sim/trackOpen';
 import { songFromFile } from './sim/songFile';
 import { ControlSurfacePanel } from './ControlSurfacePanel';
 import { PresetsModal } from './PresetsModal';
@@ -175,6 +176,10 @@ export function ModularMbApp(): JSX.Element {
     for (const k of LINK_PARAMS) u.searchParams.delete(k);
     window.history.replaceState(null, '', u.toString());
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // ≣ Sporen: de naam van een spoor leidt naar zijn patch en MIDI (alleen
+  // in de editor, niet in de speelmodus) en vraagt dan om de Simulatie-tab.
+  useEffect(() => { publishEditorOpen(expert); }, [expert]);
+  useEffect(() => onSimTabRequest(() => setTab('simulation')), []);
   const [editingName, setEditingName] = useState(false);
   const [editingVer,  setEditingVer]  = useState(false);
   const [editingDesc, setEditingDesc] = useState(false);
