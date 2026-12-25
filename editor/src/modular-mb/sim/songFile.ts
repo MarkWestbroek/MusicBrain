@@ -19,14 +19,15 @@ import { zipStore } from './exportDawProject';
 import { encodeSmf } from './midiRecorder';
 import { MAX_TRACKS, songMs, songSlots, type Song } from './song';
 import { fromStored, type StoredSong } from './songStore';
-import { parseWav } from './takeEdit';
+import { decodeTrackAudio } from './trackAudio';
 import { encodeWav } from './wavRecorder';
 
 export const SONG_FILE_VERSION = 1;
 
 interface SongJsonTrack {
   id: string; name: string; gain: number; pan: number; mute: boolean;
-  /** Bestandsnaam van de wav in de zip; null = leeg spoor. */
+  /** Bestandsnaam van de opname in de zip (wav, of FLAC uit song-pack);
+   *  null = leeg spoor. */
   wav: string | null;
   midi: StoredSong['tracks'][number]['midi'];
   automation: NonNullable<StoredSong['tracks'][number]['automation']>;
@@ -43,6 +44,10 @@ interface SongJson {
 
 export class SongFileError extends Error {}
 
+/** Hoe de opname van een spoor het bestand in gaat; de editor: wav, 24 bit. */
+export type EncodeAudio = (channels: Float32Array[], sampleRate: number) => { ext: string; data: Uint8Array };
+const wav24: EncodeAudio = (channels, sampleRate) => ({ ext: 'wav', data: new Uint8Array(encodeWav(channels, sampleRate, 'i24')) });
+
 const safe = (s: string): string => s.trim().replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 
 export function songFileName(song: Song): string {
@@ -51,15 +56,16 @@ export function songFileName(song: Song): string {
 
 /** De bestanden van een song: song.json eerst, dan per spoor wav, mid en
  *  (als ze er zijn) de knopbewegingen. */
-export function songParts(song: Song, savedAt = Date.now()): { name: string; data: Uint8Array }[] {
+export function songParts(song: Song, savedAt = Date.now(), encode: EncodeAudio = wav24): { name: string; data: Uint8Array }[] {
   const enc = new TextEncoder();
   const files: { name: string; data: Uint8Array }[] = [];
   const tracks: SongJsonTrack[] = song.tracks.slice(0, MAX_TRACKS).map((t, i) => {
     const stem = `${i + 1}-${safe(t.name) || 'spoor'}`;
     let wav: string | null = null;
     if (t.audio) {
-      wav = `${stem}.wav`;
-      files.push({ name: wav, data: new Uint8Array(encodeWav(t.audio.channels, t.audio.sampleRate, 'i24')) });
+      const a = encode(t.audio.channels, t.audio.sampleRate);
+      wav = `${stem}.${a.ext}`;
+      files.push({ name: wav, data: a.data });
       files.push({ name: `${stem}.mid`, data: encodeSmf(t.midi, { lengthMs: songMs(song), name: t.name, bpm: song.bpm, beatsPerBar: song.beatsPerBar }) });
       const auto = trackAutomationFile(t.patch, t.automation ?? [], songMs(song));
       if (auto) files.push({ name: `${stem}.auto.json`, data: enc.encode(JSON.stringify(auto)) });
@@ -74,8 +80,8 @@ export function songParts(song: Song, savedAt = Date.now()): { name: string; dat
 }
 
 /** De song als zip-bestand. */
-export function songToFile(song: Song, savedAt = Date.now()): Uint8Array<ArrayBuffer> {
-  return zipStore(songParts(song, savedAt));
+export function songToFile(song: Song, savedAt = Date.now(), encode: EncodeAudio = wav24): Uint8Array<ArrayBuffer> {
+  return zipStore(songParts(song, savedAt, encode));
 }
 
 /** Leest een zip zonder compressie (zoals zipStore hem schrijft). Een zip
@@ -111,26 +117,31 @@ export function unzipStore(buf: Uint8Array): Map<string, Uint8Array> {
 
 /** Een song uit een bestand van songToFile. Krijgt een nieuwe id, zodat
  *  bewaren in de browser geen bestaande song overschrijft. */
-export function songFromFile(buf: Uint8Array, newId: () => string): Song {
+export async function songFromFile(buf: Uint8Array, newId: () => string): Promise<Song> {
   return songFromParts(unzipStore(buf), newId);
 }
 
 /** Een song uit losse bestanden (song.json plus de wavs), zoals ze in de
  *  zip of in de library staan. */
-export function songFromParts(files: Map<string, Uint8Array>, newId: () => string): Song {
+export async function songFromParts(files: Map<string, Uint8Array>, newId: () => string): Promise<Song> {
   const jsonBytes = files.get('song.json');
   if (!jsonBytes) throw new SongFileError('Geen song.json gevonden; is dit een song van de MusicBrain-editor?');
   let json: SongJson;
   try { json = JSON.parse(new TextDecoder().decode(jsonBytes)) as SongJson; } catch { throw new SongFileError('song.json is geen geldige JSON.'); }
   if (json.format !== 'musicbrain-song' || !Array.isArray(json.tracks)) throw new SongFileError('song.json is geen MusicBrain-song.');
+  // Eén voor één: acht sporen tegelijk decoderen vraagt een telefoon te veel.
+  const audio: ({ sampleRate: number; channels: Float32Array[] } | null)[] = [];
+  for (const t of json.tracks) {
+    const bytes = t.wav ? files.get(t.wav) ?? files.get(t.wav.toLowerCase()) : undefined;
+    if (t.wav && !bytes) throw new SongFileError(`${t.wav} ontbreekt.`);
+    audio.push(bytes ? await decodeTrackAudio(bytes) : null);
+  }
   const stored: StoredSong = {
     id: newId(), name: json.name ?? '', bpm: json.bpm, beatsPerBar: json.beatsPerBar, metronome: json.metronome,
     loop: json.loop ?? null, slots: json.slots, savedAt: json.savedAt ?? Date.now(),
-    tracks: json.tracks.map((t) => {
-      const bytes = t.wav ? files.get(t.wav) ?? files.get(t.wav.toLowerCase()) : undefined;
-      if (t.wav && !bytes) throw new SongFileError(`${t.wav} ontbreekt.`);
-      const w = bytes ? parseWav(bytes) : null;
-      // parseWav maakt verse buffers: die gaan zo de song in, zonder kopie
+    tracks: json.tracks.map((t, i) => {
+      const w = audio[i] ?? null;
+      // Het decoderen maakt verse buffers: die gaan zo de song in, zonder kopie
       // (acht sporen zijn al gauw 90 MB; een telefoon merkt een kopie).
       const channels = w ? (w.channels.length === 1 ? [w.channels[0]!, w.channels[0]!.slice()] : w.channels.slice(0, 2)) : [];
       return {

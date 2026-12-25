@@ -17,6 +17,22 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-25 — Songbestanden met FLAC: vier keer zo klein
+
+- De editor leest in een songbestand (`.mmbsong.zip`) nu ook FLAC per spoor,
+  via een link (`?song=`), van schijf en uit de library. De browser decodeert
+  op de samplerate van het bestand, en de editor controleert de lengte: de
+  sporen blijven precies gelijk lopen.
+- `song-pack` schrijft voortaan FLAC, 16 bit. In de lijst kan `"audio"` ook
+  `"flac24"` zijn (24 bit) of `"wav24"` (zoals voorheen). FLAC vraagt ffmpeg.
+- Gemeten met Thuis (acht sporen, 29 s): de opnames gaan van 67 MB naar 10 MB,
+  in 24 bit naar 24 MB. De patches en MIDI erbij zijn nog 6 MB.
+- In Chrome monster voor monster vergeleken met de wavs: 24 bit is exact
+  gelijk, 16 bit wijkt hooguit 0,9 stap van 16 bit af. Safari en een
+  echte telefoon zijn niet geprobeerd.
+- De editor zelf bewaart songs nog als wav, 24 bit. Code: `sim/trackAudio.ts`;
+  drie nieuwe tests.
+
 ### 2026-12-25 — Song uit een link: voortgang tijdens het laden
 
 - Een link met `?song=` toonde tot het bestand binnen was een leeg raster van

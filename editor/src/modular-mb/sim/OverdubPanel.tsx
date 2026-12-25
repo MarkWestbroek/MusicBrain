@@ -134,7 +134,7 @@ export function OverdubPanel(): JSX.Element {
   async function loadFile(file: File | undefined): Promise<void> {
     if (!file) return;
     try {
-      const s = songFromFile(new Uint8Array(await file.arrayBuffer()), () => `song_${Date.now().toString(36)}`);
+      const s = await songFromFile(new Uint8Array(await file.arrayBuffer()), () => `song_${Date.now().toString(36)}`);
       t.setSong(s); setSaved(null);
       setMsg(nlen(`${file.name} geladen: ${s.tracks.filter((x) => x.audio).length} sporen.`, `${file.name} loaded: ${s.tracks.filter((x) => x.audio).length} tracks.`));
     } catch (e) {

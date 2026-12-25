@@ -83,9 +83,9 @@ function demoSong(): Song {
 }
 
 describe('song als bestand', () => {
-  it('heen en terug: sporen, MIDI, knopbewegingen, mix en lus blijven', () => {
+  it('heen en terug: sporen, MIDI, knopbewegingen, mix en lus blijven', async () => {
     const s = demoSong();
-    const back = songFromFile(songToFile(s, 42), () => 'nieuw');
+    const back = await songFromFile(songToFile(s, 42), () => 'nieuw');
     expect(back.id).toBe('nieuw');
     expect(back).toMatchObject({ name: 'Mijn song', bpm: 100, beatsPerBar: 4, loop: { from: 0, to: 1 } });
     expect(back.tracks).toHaveLength(2);
@@ -106,8 +106,8 @@ describe('song als bestand', () => {
     expect(names).toEqual(['song.json', '1-Koper.wav', '1-Koper.mid', '1-Koper.auto.json', '2-Bas.wav', '2-Bas.mid']);
   });
 
-  it('geen song: duidelijke fout', () => {
-    expect(() => songFromFile(new Uint8Array([1, 2, 3]), () => 'x')).toThrowError(SongFileError);
+  it('geen song: duidelijke fout', async () => {
+    await expect(songFromFile(new Uint8Array([1, 2, 3]), () => 'x')).rejects.toThrowError(SongFileError);
   });
 });
 

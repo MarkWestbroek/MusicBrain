@@ -173,7 +173,7 @@ export function ModularMbApp(): JSX.Element {
           if (f) {
             setSongLoading({ phase: 'uitpakken', got: f.bytes.length, total: f.bytes.length });
             await new Promise((r) => setTimeout(r, 50));   // de melding eerst laten zien
-            getSongTransport().setSong(songFromFile(f.bytes, () => `song_${Date.now().toString(36)}`));
+            getSongTransport().setSong(await songFromFile(f.bytes, () => `song_${Date.now().toString(36)}`));
             const done = new URL(window.location.href); done.searchParams.delete('song');
             window.history.replaceState(null, '', done.toString());
           }

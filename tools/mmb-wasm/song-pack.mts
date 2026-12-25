@@ -7,6 +7,9 @@
 //     "tracks": [ { "name": "Fluit", "wav": "fluit.wav", "midi": "fluit.mid",
 //                   "patch": "mellotron-fluit-8", "set": ["sampler.bank=27"], "gain": 0.8, "pan": 0 } ] }
 //
+// De opnames gaan als FLAC de zip in, 16 bit ("audio": "flac16"); dat vraagt
+// ffmpeg. "flac24" houdt 24 bit, "wav24" is ongecomprimeerd en zonder ffmpeg.
+//
 // Paden zijn relatief aan lijst.json. `patch` is wat de bounce ook aanneemt
 // (pool-slug, bestand.json, url of catalog:Label), `set` schrijft als --set.
 // `midi` en `patch` mogen ontbreken: dan is het spoor alleen audio. Hooguit
@@ -14,17 +17,50 @@
 // "metronome": true tikt hij mee bij afspelen. Het resultaat lees je in met 📁 van schijf in ≣ Sporen, of
 // open je via een link: https://editor.musicbrain.nl/?song=<url van de zip>.
 
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { applyOverrides, loadPatch } from './bounce.mts';
 import { parseSmf } from '../../editor/src/modular-mb/sim/midiFilePlayer';
 import { patchSnapshot, type MidiEvent } from '../../editor/src/modular-mb/sim/midiRecorder';
 import { MAX_TRACKS, emptyTrack, newSong, songMs, type Song, type SongTrack } from '../../editor/src/modular-mb/sim/song';
-import { songToFile } from '../../editor/src/modular-mb/sim/songFile';
+import { songToFile, type EncodeAudio } from '../../editor/src/modular-mb/sim/songFile';
+import { encodeWav } from '../../editor/src/modular-mb/sim/wavRecorder';
 import { parseWav } from '../../editor/src/modular-mb/sim/takeEdit';
 
 export interface PackTrack { name: string; wav: string; midi?: string; patch?: string; set?: string[]; gain?: number; pan?: number; mute?: boolean }
-export interface PackList { name: string; bpm: number; beatsPerBar?: number; metronome?: boolean; out: string; tracks: PackTrack[] }
+/** Vorm van de opnames in de zip. `flac16` (standaard) is het kleinst;
+ *  `flac24` houdt 24 bit; `wav24` is wat de editor zelf schrijft. */
+export type PackAudio = 'flac16' | 'flac24' | 'wav24';
+function wav16(channels: Float32Array[], sampleRate: number): Uint8Array {
+  const ch = channels.length, n = channels[0]!.length, b = Buffer.alloc(44 + n * ch * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * ch * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); b.writeUInt16LE(ch, 22); b.writeUInt32LE(sampleRate, 24); b.writeUInt32LE(sampleRate * ch * 2, 28);
+  b.writeUInt16LE(ch * 2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * ch * 2, 40);
+  let o = 44;
+  for (let i = 0; i < n; i++) for (const c of channels) { b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(c[i]! * 32768))), o); o += 2; }
+  return b;
+}
+/** FLAC via ffmpeg. Naar een tijdelijk bestand en niet naar een pipe: alleen
+ *  dan staat de lengte in de kop, en die controleert de editor. */
+function flacEncoder(bits: 16 | 24): EncodeAudio {
+  return (channels, sampleRate) => {
+    const dir = mkdtempSync(join(tmpdir(), 'song-pack-'));
+    try {
+      const a = join(dir, 'in.wav'), b = join(dir, 'uit.flac');
+      // Zelf naar 16 bit: ffmpeg kapt de onderste bits af, dit rondt af.
+      writeFileSync(a, bits === 24 ? new Uint8Array(encodeWav(channels, sampleRate, 'i24')) : wav16(channels, sampleRate));
+      const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', a, '-map_metadata', '-1', '-compression_level', '8',
+        ...(bits === 16 ? ['-sample_fmt', 's16'] : ['-sample_fmt', 's32', '-bits_per_raw_sample', '24']), b], { encoding: 'utf8' });
+      if (r.error) throw new Error(`ffmpeg start niet (${r.error.message}); installeer het of zet "audio": "wav24" in de lijst`);
+      if (r.status !== 0) throw new Error(`ffmpeg: ${r.stderr.trim()}`);
+      return { ext: 'flac', data: new Uint8Array(readFileSync(b)) };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+}
+
+export interface PackList { name: string; bpm: number; beatsPerBar?: number; metronome?: boolean; audio?: PackAudio; out: string; tracks: PackTrack[] }
 
 export async function packSong(list: PackList, base: string): Promise<{ song: Song; bytes: Uint8Array; report: string[] }> {
   if (!Array.isArray(list.tracks) || list.tracks.length === 0) throw new Error('geen sporen in de lijst');
@@ -50,8 +86,10 @@ export async function packSong(list: PackList, base: string): Promise<{ song: So
     report.push(`${i + 1} ${t.name}: ${(channels[0]!.length / w.sampleRate).toFixed(1)} s, ${w.sampleRate} Hz, ${midi.length} MIDI-events, patch ${patch ? 'erbij' : 'geen'}`);
   }
   const song: Song = { ...newSong(list.bpm), name: list.name, beatsPerBar: list.beatsPerBar ?? 4, metronome: list.metronome ?? false, slots: tracks.length > 4 ? 8 : 4, tracks };
-  const bytes = songToFile(song);
-  report.push(`${list.name}: ${tracks.length} sporen, ${(songMs(song) / 1000).toFixed(1)} s, ${list.bpm} bpm, ${(bytes.length / 1048576).toFixed(1)} MB`);
+  const audio = list.audio ?? 'flac16';
+  if (!['flac16', 'flac24', 'wav24'].includes(audio)) throw new Error(`audio "${String(audio)}": kies flac16, flac24 of wav24`);
+  const bytes = audio === 'wav24' ? songToFile(song) : songToFile(song, Date.now(), flacEncoder(audio === 'flac16' ? 16 : 24));
+  report.push(`${list.name}: ${tracks.length} sporen, ${(songMs(song) / 1000).toFixed(1)} s, ${list.bpm} bpm, ${audio}, ${(bytes.length / 1e6).toFixed(1)} MB`);
   return { song, bytes, report };
 }
 

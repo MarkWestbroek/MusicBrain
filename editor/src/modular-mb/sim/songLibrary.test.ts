@@ -66,8 +66,8 @@ describe('songLibrary', () => {
     expect(l.map((x) => x.name)).toEqual(['b', 'a']);
   });
 
-  it('het songbestand op schijf houdt acht sporen', () => {
-    const back = songFromFile(songToFile(demo()), () => 'n');
+  it('het songbestand op schijf houdt acht sporen', async () => {
+    const back = await songFromFile(songToFile(demo()), () => 'n');
     expect(back.tracks).toHaveLength(6);
     expect(back.slots).toBe(8);
   });
