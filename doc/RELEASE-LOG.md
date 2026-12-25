@@ -52,6 +52,35 @@ Uit FW-AU-24. Nog niet geflasht; de rekentijd op de Teensy is niet gemeten.
   Fuzz −54/−70), `bitcheck/check.sh tube` en `oversample`, vitest 1772,
   `pio run`.
 
+### 2026-12-25 — Bounce: een patch en een .mid naar wav, zonder browser (tools, ED-BN-1)
+
+Geen nieuwe firmware en geen wijziging aan de editor.
+
+- **`tools/mmb-wasm/bounce.mts`**: patch (slug uit de pool, json, url of
+  `catalog:<label>`) plus een .mid erin, stereo wav eruit. 12 tot 100 keer
+  sneller dan realtime, bij dezelfde invoer altijd dezelfde uitvoer. Niveau
+  als in de editor, niet genormaliseerd. Opties: samplerate, uitklank, knoppen
+  overschrijven (`--set sampler.bank=27`), een andere bank, f32/i24/i16.
+- **Zelfde klank als de simulator**: de bounce laadt de worklet-code van de
+  editor zelf (`mmb-worklet.js`) en gebruikt de graaf-uitvouwer, de
+  bankparser, de CMI-tabellen en de patchcontrole van de editor. Nagebouwd is
+  alleen het doorgeven van signalen: kabels, mixers, OUT, het klavier-gemak.
+- **Materiaal**: samplerbanken uit `editor/public/banks` (ook voor de
+  tape-strip), de fabrieksbanken van de DX7, de golftabel van de CMI uit de
+  patch. Niet: lyricbank van ZANG, USER-bank van de DX7, getekende golven,
+  automation, AUDIO IN.
+- **MCP**: de tool `render_patch` in `tools/mmb-mcp`, ook met een lijst noten
+  in plaats van een .mid en op de actieve patch van het werkproject.
+- **Gemeten** tegen de echte engine in Chrome (`bounce-vergelijk.mts`), acht
+  noten, 44,1 kHz: Synthex ×8, Mellotron-fluit, DX7 ×8, Fairlight CMI,
+  Martenot + Diffuseur, SID met LFO en Choir-EQ-comp zijn monster-gelijk
+  (rond −147 dB). De ladder-patch met losse modules per stem is niet gelijk
+  gekregen; daar spelen de startmomenten van 48 modules in de browser mee en
+  dat is niet uitgezocht. Alle 27 patches uit de publieke pool renderen met
+  geluid.
+- Tests: `bounce.test.mts` (5) en `render_patch` in de rooktest van de MCP.
+  Uitleg: [`tools/mmb-wasm/README-bounce.md`](../tools/mmb-wasm/README-bounce.md).
+
 ### 2026-12-24 — fw 0.5.124: OUT, één kabel in L klinkt in het midden
 <!-- EN: OUT: L is normalled to R, a single cable into L plays on both sides -->
 Besluit van Mark (2026-12-24), laatste punt van FW-MOD-1. Nog niet geflasht.

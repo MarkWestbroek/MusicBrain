@@ -46,6 +46,11 @@ Lezen: `list_module_types`, `get_module_type`, `list_patches`,
 `get_patch_summary`, `compile_recipe`, `get_project_path`.
 Wijzigen: `build_patch`, `set_voices`, `replace_module`, `add_bus_fx`,
 `add_modulation`, `set_active_patch`, `load_project`, `save_project`.
+Renderen: `render_patch` (bounce): een patch met een .mid of een lijst noten
+naar een stereo wav, zonder browser en sneller dan realtime. De patch is een
+slug uit de pool, een json, een url, `catalog:<label>` of de actieve patch
+van het werkproject. Uitleg en wat er gemeten is:
+[`tools/mmb-wasm/README-bounce.md`](../mmb-wasm/README-bounce.md).
 
 De definities staan in `editor/src/modular-mb/recipe/tools.ts` en zijn
 dezelfde als die de browser-editor aan DeepSeek/OpenAI geeft (function

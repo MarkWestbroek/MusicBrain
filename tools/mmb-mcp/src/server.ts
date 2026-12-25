@@ -19,6 +19,7 @@ import { TOOLS, runTool } from '../../../editor/src/modular-mb/recipe/tools';
 import { RecipeError } from '../../../editor/src/modular-mb/recipe/types';
 import { emptyModularProject, migrateProject, type ModularProject } from '../../../editor/src/modular-mb/types';
 import { seedInternals } from '../../../editor/src/modular-mb/seedModules';
+import { renderPatch, type NoteSpec, type WavFormat } from '../../mmb-wasm/bounce.mts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const argIdx = process.argv.indexOf('--project');
@@ -47,6 +48,21 @@ const EXTRA = [
     inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
   { name: 'save_project', description: 'Schrijf het project weg, optioneel naar een ander pad (dat wordt dan het werkbestand). Importeer het in de editor via Import.',
     inputSchema: { type: 'object', properties: { path: { type: 'string' } } } },
+  { name: 'render_patch', description: 'Bounce: render een patch met noten naar een stereo wav, zonder browser en sneller dan realtime. Dezelfde wasm-modules en dezelfde regels als de simulator van de editor (tools/mmb-wasm/bounce.mts), niveau als in de editor, niet genormaliseerd. `patch`: slug uit de pool op musicbrain.nl, pad naar een project- of patch-json, url, of `catalog:<label>`; weggelaten = de actieve patch van het werkproject (of `patch_name`). Noten: `midi` (pad naar een .mid) en/of `notes`. Geeft terug: lengte, piek, snelheid, geladen banken en waarschuwingen (bv. een bank die ontbreekt of een stille uitvoer).',
+    inputSchema: { type: 'object', required: ['out'], properties: {
+      patch: { type: 'string', description: 'Slug, bestand, url of catalog:<label>. Weggelaten: het werkproject.' },
+      patch_name: { type: 'string', description: 'Naam of id van een patch in het werkproject (als `patch` ontbreekt).' },
+      midi: { type: 'string', description: 'Pad naar een .mid (type 0 of 1). Alle kanalen gaan naar MIDI-In.' },
+      notes: { type: 'array', description: 'Noten zonder .mid.', items: { type: 'object', required: ['t', 'note', 'dur'], properties: {
+        t: { type: 'number', description: 'Begin in seconden.' }, note: { type: 'number', description: 'MIDI-noot 0-127.' },
+        dur: { type: 'number', description: 'Duur in seconden.' }, vel: { type: 'number', description: 'Velocity 1-127 (standaard 100).' } } } },
+      out: { type: 'string', description: 'Pad van de wav die geschreven wordt.' },
+      sample_rate: { type: 'number', description: 'Standaard 48000. De modules rekenen op 44100; daar wordt niet omgerekend.' },
+      tail: { type: 'number', description: 'Seconden uitklank na de laatste noot (standaard 3).' },
+      seconds: { type: 'number', description: 'Vaste lengte in plaats van laatste noot + tail.' },
+      set: { type: 'array', items: { type: 'string' }, description: 'Knoppen overschrijven: "module.control=waarde", module = id, typeId (dx7 of tp_mmb_dx7) of naam. Bv. "sampler.bank=27".' },
+      bank: { type: 'string', description: 'Bankbestand uit editor/public/banks in plaats van wat de patch vraagt.' },
+      format: { type: 'string', enum: ['f32', 'i24', 'i16'], description: 'Standaard f32 (zonder clipping).' } } } },
 ];
 
 const server = new Server({ name: 'mmb', version: '0.1.0' }, { capabilities: { tools: {} } });
@@ -72,6 +88,24 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
         if (typeof args.path === 'string' && args.path.trim()) projectPath = path.resolve(args.path);
         save();
         return text({ ok: true, path: projectPath });
+      }
+      case 'render_patch': {
+        let loaded;
+        if (typeof args.patch !== 'string' || !args.patch.trim()) {
+          const want = typeof args.patch_name === 'string' ? args.patch_name : project.activePatchId;
+          const patch = project.patches.find((p) => p.id === want || p.name === want) ?? project.patches[0];
+          if (!patch) throw new RecipeError('Het werkproject heeft geen patch.');
+          loaded = { project, patch, source: `werkproject: ${patch.name}`, findings: [] };
+        }
+        return text(await renderPatch({
+          patch: loaded ? undefined : String(args.patch), loaded,
+          out: path.resolve(String(args.out ?? '')), midi: typeof args.midi === 'string' ? path.resolve(args.midi) : undefined,
+          notes: Array.isArray(args.notes) ? args.notes as NoteSpec[] : undefined,
+          sampleRate: typeof args.sample_rate === 'number' ? args.sample_rate : undefined,
+          tail: typeof args.tail === 'number' ? args.tail : undefined, seconds: typeof args.seconds === 'number' ? args.seconds : undefined,
+          set: Array.isArray(args.set) ? args.set.map(String) : undefined, bank: typeof args.bank === 'string' ? args.bank : undefined,
+          format: typeof args.format === 'string' ? args.format as WavFormat : undefined,
+        }));
       }
       default: {
         const r = runTool(project, name, args);

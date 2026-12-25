@@ -60,10 +60,18 @@ try {
   const rep = await call('tools/call', { name: 'replace_module', arguments: { from: 'filter', to: 'ms20' } });
   check(!rep.result.isError && /MS-20/.test(textOf(rep).summary), `replace_module: ${textOf(rep).summary}`);
 
-  const bad = await call('tools/call', { name: 'get_module_type', arguments: { typeId: 'flanger' } });
+  const bad = await call('tools/call', { name: 'get_module_type', arguments: { typeId: 'bestaat-niet-xyz' } });
   check(bad.result.isError === true && /Onbekend/.test(bad.result.content[0].text), 'fout als isError');
 
   check(fs.existsSync(tmp) && JSON.parse(fs.readFileSync(tmp, 'utf8')).patches.length === 1, 'project-JSON weggeschreven');
+  // Bounce: de patch die net gebouwd is, met drie noten, naar een wav.
+  const wav = path.join(os.tmpdir(), `mmb-mcp-smoke-${process.pid}.wav`);
+  const ren = await call('tools/call', { name: 'render_patch', arguments: { out: wav, sample_rate: 44100, tail: 1,
+    notes: [{ t: 0.2, note: 60, dur: 0.8 }, { t: 0.2, note: 64, dur: 0.8 }, { t: 0.2, note: 67, dur: 0.8 }] } });
+  const rr = ren.result.isError ? {} : textOf(ren);
+  check(!ren.result.isError && rr.piek > 0.001 && fs.existsSync(wav), `render_patch: ${ren.result.isError ? ren.result.content[0].text : `${rr.seconden} s, piek ${rr.piekDb} dB, ${rr.keerRealtime}x realtime`}`);
+  try { fs.unlinkSync(wav); } catch { /* al weg */ }
+
 } catch (e) {
   check(false, String(e));
 } finally {

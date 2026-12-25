@@ -44,6 +44,11 @@ als op de hardware.
 Daarmee spelen o.a. de **Krell**- en **808-jam**-seeds in de browser.
 (De DX7 heeft zijn eigen worklet, zie `tools/dx7-wasm`.)
 
+## Bounce: een hele patch naar wav
+
+`bounce.mts` rendert een patch met een MIDI-bestand naar wav, zonder browser:
+zie [README-bounce.md](README-bounce.md).
+
 ## Hoe het werkt
 
 ```
