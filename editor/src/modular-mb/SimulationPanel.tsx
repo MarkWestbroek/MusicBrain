@@ -42,6 +42,7 @@ import { ModlinkPanel } from './sim/ModlinkPanel';
 import { setLastTake as rememberLastTake, markUploaded } from './sim/lastTakeStore';
 import { MidiFileUi } from './sim/MidiFileUi';
 import { onLinkMidi } from './sim/linkOpen';
+import { LatencySelect } from './sim/LatencySelect';
 import { midiMonitor } from './sim/midiMonitor';
 import { RecordButton } from './sim/RecordButton';
 import { bindRecordHandlers, publishRecordState } from './sim/recordControl';
@@ -539,6 +540,7 @@ export function SimulationPanel(): JSX.Element {
           </label>
           <LevelMeter level={status.level} />
         </div>
+        <LatencySelect running={status.running} />
         <div style={row}>
           <button onClick={() => void toggleCompare()} disabled={compareBusy}
             title="Teensy in je linkeroor, simulator in je rechter — om te horen of ze gelijk klinken"

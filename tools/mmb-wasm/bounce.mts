@@ -30,6 +30,7 @@ import { emptyModularProject, migrateProject, resolveControls, type ModularProje
 import { planSimGraph, MIDIIN_TYPE } from '../../editor/src/modular-mb/sim/simGraph';
 import { NoteStack, notePriorityOf, pickVoiceIndex, stealStrategyOf, type VoiceState } from '../../editor/src/modular-mb/sim/polySim';
 import { WasmModule, type WasmZone } from '../../editor/src/modular-mb/runtime/audio/WasmModule';
+import { rampLead } from '../../editor/src/modular-mb/sim/audioLatency';
 import { tuneVolts, effectiveA4 } from '../../editor/src/modular-mb/sim/tuning';
 import { seedInternals } from '../../editor/src/modular-mb/seedModules';
 import { addPatchSnapshot } from '../../editor/src/modular-mb/sim/takeLibrary';
@@ -47,8 +48,8 @@ const WASM_DIR = join(PUBLIC, 'wasm');
 const QUANTUM = 128;
 const ARP_TYPE = 'tp_mmb_arp';
 const MASTER = 0.7;
-/** Tone.js plant een glijdende gain zoveel later (Context.lookAhead). */
-const LOOKAHEAD_S = 0.1;
+/** Zoveel later begint een glijdende gain (rampLead in sim/audioLatency.ts). */
+const LOOKAHEAD_S = rampLead(undefined);
 /** Zo lang glijden OUT en de mixerknoppen naar hun nieuwe stand (AudioEngine.updateControl). */
 const RAMP_S = 0.02;
 const SAMPLER_TYPES = ['tp_mmb_sampler', 'tp_mmb_tapestrip', 'tp_mmb_percuter'];

@@ -301,6 +301,10 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   **snelmenu**: elk menu-item heeft een ☆, en wat je aanzet staat daar als
   losse knop. Het begint met Teensy, Internals en Test-patch en wordt per
   browser onthouden.
+- **Reactie: snel / veilig** (Simulatie-tab): hoe snel het geluid op je toetsen
+  reageert. Snel vraagt de browser om een korte geluidsbuffer en is standaard
+  op een computer; veilig is standaard op een telefoon. Hoor je tikken, kies
+  dan veilig. Geldt na herladen.
 - **Link met een partij**: `?patch=<slug>` opent een patch uit de pool. Met
   `&midi=<url>` staat er ook een .mid klaar in de MIDI-speler (Simulatie-tab;
   ▶ start hem), met `&auto=<url>` de knopbewegingen erbij. `&set=module.control=waarde`

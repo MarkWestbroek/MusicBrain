@@ -17,6 +17,23 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-25 — Snellere reactie op toetsen en knoppen (ED-SM-1)
+
+- Van toets tot geluidsuitgang ging het van ongeveer 45 naar 20 ms (Chrome op
+  Windows, gemeten met echte toetsaanslagen op Synthex, E-piano en DX7). Bijna
+  al die tijd zat in de geluidsbuffer van de browser; de editor vraagt nu de
+  kortste.
+- In de Simulatie-tab staat **Reactie: snel / veilig**. Snel is standaard op
+  een computer, veilig (zoals het was) op een telefoon of tablet. Hoor je
+  tikken, kies dan veilig. De keuze geldt na herladen.
+- De OUT-knop en de mixerknoppen reageren in 30 ms in plaats van 120 ms. De
+  bounce doet hetzelfde.
+- Uitval geteld in de browser: nul bij zes zware patches met twaalf noten
+  tegelijk, en nul in 8 s freestyle. Bij een eerdere proef viel er alleen
+  tijdens het laden van patches soms een paar milliseconden weg. Niet gemeten
+  op een trage computer, een telefoon, Firefox of Safari.
+- Code: `sim/audioLatency.ts`, `sim/LatencySelect.tsx`; drie nieuwe tests.
+
 ### 2026-12-25 — Songbestanden met FLAC: vier keer zo klein
 
 - De editor leest in een songbestand (`.mmbsong.zip`) nu ook FLAC per spoor,

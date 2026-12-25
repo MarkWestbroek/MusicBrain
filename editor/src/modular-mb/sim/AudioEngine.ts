@@ -21,6 +21,7 @@
 // zijn optellen en pannen; daar valt niets na te bootsen.
 
 import * as Tone from 'tone';
+import { ensureAudioContext } from './audioLatency';
 import type {
   ModularProject, Patch, ModuleInstance, ModuleType,
   PatchConnection, ControlValue, SignalType,
@@ -158,6 +159,8 @@ export class AudioEngine {
    *  de Teensy. Stop draait daarom hier de kraan dicht. Blijft leven over een
    *  `build()` heen, net als `simOut`. */
   private runGate: Tone.Gain | null = null;
+  /** Vóór elke andere node: de AudioContext met de gekozen buffer. */
+  private readonly ready_ = ensureAudioContext();
   private nodes = new Map<string, EngineNode>();
   private connections: PatchConnection[] = [];
   private portIndex = new Map<string, { signalType: SignalType; direction: 'in' | 'out' }>();
