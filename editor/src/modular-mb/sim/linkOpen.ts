@@ -5,6 +5,7 @@
 //   &set=module.control=waarde   een knop anders dan in de patch (herhaalbaar)
 //   &bank=NN=bestand.mmbs        een andere samplebank op bank-knop NN
 //   &bank=bestand.mmbs           idem, op de bank-knop van de sampler(s) in de patch
+//   ?song=<url>                  een songbestand (.mmbsong.zip) dat klaarstaat in ≣ Sporen
 //
 // `set` en `bank` schrijven zoals --set en --bank van de bounce
 // (tools/mmb-wasm/bounce.mts): `module` is een module-id, een typeId, een
@@ -14,15 +15,15 @@
 
 import { resolveControls, type ControlValue, type ModularProject, type Patch } from '../types';
 
-export interface LinkRequest { midi: string | null; auto: string | null; sets: string[]; banks: string[] }
+export interface LinkRequest { midi: string | null; auto: string | null; sets: string[]; banks: string[]; song?: string | null }
 
 export function parseLink(search: string): LinkRequest {
   const q = new URLSearchParams(search);
-  return { midi: q.get('midi'), auto: q.get('auto'), sets: q.getAll('set'), banks: q.getAll('bank') };
+  return { midi: q.get('midi'), auto: q.get('auto'), sets: q.getAll('set'), banks: q.getAll('bank'), song: q.get('song') };
 }
-export const LINK_PARAMS = ['midi', 'auto', 'set', 'bank'] as const;
+export const LINK_PARAMS = ['midi', 'auto', 'set', 'bank', 'song'] as const;
 export function linkAsksSomething(l: LinkRequest): boolean {
-  return Boolean(l.midi) || l.sets.length > 0 || l.banks.length > 0;
+  return Boolean(l.midi) || Boolean(l.song) || l.sets.length > 0 || l.banks.length > 0;
 }
 
 /** Types met een samplebank op hun `bank`-knop (delen één bank in de sim). */
@@ -76,13 +77,13 @@ function httpUrl(raw: string, what: string): URL {
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error(`${what}: alleen http(s)`);
   return u;
 }
-async function getBytes(u: URL, what: string, fetchImpl: typeof fetch): Promise<Uint8Array> {
+async function getBytes(u: URL, what: string, fetchImpl: typeof fetch, max = MAX_BYTES): Promise<Uint8Array> {
   let r: Response;
   try { r = await fetchImpl(u.toString(), { credentials: 'omit' }); }
   catch { throw new Error(`${what}: ${u.host} gaf geen antwoord of staat de editor niet toe (CORS)`); }
   if (!r.ok) throw new Error(`${what}: ${u.host} antwoordt ${r.status}`);
   const bytes = new Uint8Array(await r.arrayBuffer());
-  if (bytes.length > MAX_BYTES) throw new Error(`${what}: groter dan 4 MB`);
+  if (bytes.length > max) throw new Error(`${what}: groter dan ${Math.round(max / 1048576)} MB`);
   return bytes;
 }
 
@@ -95,6 +96,15 @@ export async function fetchLinkMidi(l: LinkRequest, fetchImpl: typeof fetch = fe
   const name = decodeURIComponent(u.pathname.split('/').pop() || 'link.mid');
   const auto = l.auto ? await getBytes(httpUrl(l.auto, 'auto'), 'auto', fetchImpl) : null;
   return { bytes, name, auto };
+}
+
+/** Het songbestand uit de link ophalen (een .mmbsong.zip, hooguit 200 MB). */
+export async function fetchLinkSong(l: LinkRequest, fetchImpl: typeof fetch = fetch): Promise<{ bytes: Uint8Array; name: string } | null> {
+  if (!l.song) return null;
+  const u = httpUrl(l.song, 'song');
+  const bytes = await getBytes(u, 'song', fetchImpl, 200 * 1024 * 1024);
+  if (!(bytes[0] === 0x50 && bytes[1] === 0x4B)) throw new Error('song: dit is geen songbestand (.mmbsong.zip)');
+  return { bytes, name: decodeURIComponent(u.pathname.split('/').pop() || 'song.mmbsong.zip') };
 }
 
 // Overdracht naar de MIDI-speler (SimulationPanel is altijd gemount, maar

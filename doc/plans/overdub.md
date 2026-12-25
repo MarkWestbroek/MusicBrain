@@ -15,8 +15,12 @@ een akkoord en een melodie, na elkaar ingespeeld, als sporen, hoogstens vier,
 > musicbrain.nl en terug (⤒ library / ☁ uit library, `sim/songLibrary.ts`):
 > losse bestanden in één group, `<group>.song.json` plus een wav per spoor,
 > map `opnames/songs`. Nog niet tegen de echte library geprobeerd. Open: een
-> song openen via een link (`?song=`), wat vraagt dat de group publiek
-> leesbaar is, en een knop per spoor naar zijn patch en MIDI.
+> knop per spoor naar zijn patch en MIDI, en een song uit de library openen
+> via een link (vraagt dat de group publiek leesbaar is).
+> Een songbestand op een eigen server opent wel via een link:
+> `?song=<url van de .mmbsong.zip>` (`sim/linkOpen.ts`). Zo'n bestand maak je
+> ook buiten de editor, uit per spoor een wav, een .mid en een patch:
+> `tools/mmb-wasm/song-pack.mts lijst.json`.
 
 ## 1. Wat het is
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchLinkMidi, offerLinkMidi, onLinkMidi, parseLink, planLink } from './linkOpen';
+import { fetchLinkMidi, fetchLinkSong, offerLinkMidi, onLinkMidi, parseLink, planLink } from './linkOpen';
 import { PATCH_CATALOG } from '../patchCatalog';
 import { emptyModularProject } from '../types';
 import { seedInternals } from '../seedModules';
@@ -50,6 +50,15 @@ describe('linkOpen', () => {
     await expect(fetchLinkMidi({ midi: 'javascript:alert(1)', auto: null, sets: [], banks: [] }, ok)).rejects.toThrow(/http/);
     const gone = (async () => new Response('', { status: 404 })) as unknown as typeof fetch;
     await expect(fetchLinkMidi({ midi: 'https://a.nl/b.mid', auto: null, sets: [], banks: [] }, gone)).rejects.toThrow(/404/);
+  });
+
+  it('haalt een songbestand op en weigert wat geen zip is', async () => {
+    const l = parseLink('?song=https%3A%2F%2Fa.nl%2Fkerst%2Fdorp.mmbsong.zip');
+    const zip = (async () => new Response(new Uint8Array([0x50, 0x4B, 3, 4]))) as unknown as typeof fetch;
+    expect((await fetchLinkSong(l, zip))?.name).toBe('dorp.mmbsong.zip');
+    const html = (async () => new Response('<html>')) as unknown as typeof fetch;
+    await expect(fetchLinkSong(l, html)).rejects.toThrow(/geen songbestand/);
+    expect(await fetchLinkSong(parseLink('?patch=x'), zip)).toBeNull();
   });
 
   it('bewaart de .mid tot de speler luistert', () => {

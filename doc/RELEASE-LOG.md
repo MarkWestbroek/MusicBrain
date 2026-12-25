@@ -17,6 +17,22 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-25 — Een song openen via een link (`?song=`), en song-pack (tools)
+
+- `https://editor.musicbrain.nl/?song=<url>` haalt een songbestand
+  (`.mmbsong.zip`, hooguit 200 MB) op en zet het in ≣ Sporen; het paneel gaat
+  open op de Simulatie-tab. ▶ speelt de sporen. De server van het bestand moet
+  de editor toelaten (`Access-Control-Allow-Origin`). Geen token nodig.
+- `tools/mmb-wasm/song-pack.mts lijst.json` maakt zo'n songbestand buiten de
+  editor: per spoor een wav, en als ze er zijn de .mid en de patch (pool-slug,
+  bestand, url of `catalog:`), met `set` zoals de bounce. Hooguit acht sporen.
+- Geprobeerd: vier stukken van de kerstkaart (harp, CMI, CS-80, DX7) ingepakt
+  tot 34 MB, via een link geopend in Chrome vanaf een andere server: vier
+  sporen met audio, MIDI en patch, volume en pan uit de lijst, de klok loopt.
+- Niet geprobeerd: het geluid op het gehoor, een telefoon, een bestand van 200 MB.
+- Er is nog geen knop om van een spoor naar zijn patch en MIDI te gaan; die
+  zitten wel in het songbestand.
+
 ### 2026-12-25 — ≣ Sporen: acht sporen, en een song naar de library en terug
 
 - **＋ 4 sporen erbij** onder spoor 4 maakt van een song acht sporen. Het geldt

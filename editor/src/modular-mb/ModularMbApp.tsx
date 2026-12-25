@@ -33,7 +33,7 @@ import { FrontTab } from './FrontTab';
 import { SimulationPanel } from './SimulationPanel';
 import { SimQuickBar } from './sim/SimQuickBar';
 import { OverdubPanel } from './sim/OverdubPanel';
-import { useTracksOpen } from './tracksOpen';
+import { setTracksOpen, useTracksOpen } from './tracksOpen';
 import { MidiMonitorHost } from './sim/MidiMonitorWindow';
 import { TakeEditorHost } from './sim/TakeEditorWindow';
 import { usePatchSysex } from './sim/PatchExportMenu';
@@ -44,9 +44,11 @@ import { cmiVoices } from './cmiSync';
 import { catalogMenu } from './patchCatalog';
 import { PatchInboxHost } from './sim/PatchInbox';
 import { PoolWindowsHost, openFromPool } from './sim/PoolWindows';
-import { LINK_PARAMS, fetchLinkMidi, linkAsksSomething, offerLinkMidi, parseLink, planLink } from './sim/linkOpen';
+import { LINK_PARAMS, fetchLinkMidi, fetchLinkSong, linkAsksSomething, offerLinkMidi, parseLink, planLink } from './sim/linkOpen';
 import { loadBankIndex, setUserPick } from './sim/bankAutoLoad';
 import { setPatchControl } from './setPatchControl';
+import { getSongTransport } from './sim/SongTransport';
+import { songFromFile } from './sim/songFile';
 import { ControlSurfacePanel } from './ControlSurfacePanel';
 import { PresetsModal } from './PresetsModal';
 import { TeensyLinkModal } from './TeensyLinkModal';
@@ -123,7 +125,7 @@ export function ModularMbApp(): JSX.Element {
     const mode = q.get('mode');
     const link = parseLink(window.location.search);
     if (!slug && !mode && !linkAsksSomething(link)) return;
-    if (link.midi) { setExpert(true); setTab('simulation'); }
+    if (link.midi || link.song) { setExpert(true); setTab('simulation'); }
     else if (mode === 'play') setExpert(false);
     else if (mode === 'edit' || slug) { setExpert(true); setTab('patcher'); }
     void (async () => {
@@ -159,6 +161,13 @@ export function ModularMbApp(): JSX.Element {
       if (link.midi) {
         try { const m = await fetchLinkMidi(link); if (m) offerLinkMidi(m); }
         catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
+      }
+      // `?song=<url>`: een songbestand in ≣ Sporen; het paneel gaat open.
+      if (link.song) {
+        try {
+          const f = await fetchLinkSong(link);
+          if (f) { getSongTransport().setSong(songFromFile(f.bytes, () => `song_${Date.now().toString(36)}`)); setTracksOpen(true); }
+        } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
       }
       if (errors.length) window.alert(nlen(`Niet alles uit de link is gelukt:\n${errors.join('\n')}`, `Not everything in the link worked:\n${errors.join('\n')}`));
     })();
