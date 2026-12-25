@@ -53,6 +53,7 @@ const EXTRA = [
       patch: { type: 'string', description: 'Slug, bestand, url of catalog:<label>. Weggelaten: het werkproject.' },
       patch_name: { type: 'string', description: 'Naam of id van een patch in het werkproject (als `patch` ontbreekt).' },
       midi: { type: 'string', description: 'Pad naar een .mid (type 0 of 1). Alle kanalen gaan naar MIDI-In.' },
+      auto: { type: 'string', description: 'Pad naar de knopbewegingen (.auto.json) van een take. Weggelaten: het bestand met dezelfde naam naast de .mid, als dat er is. "none" = zonder.' },
       notes: { type: 'array', description: 'Noten zonder .mid.', items: { type: 'object', required: ['t', 'note', 'dur'], properties: {
         t: { type: 'number', description: 'Begin in seconden.' }, note: { type: 'number', description: 'MIDI-noot 0-127.' },
         dur: { type: 'number', description: 'Duur in seconden.' }, vel: { type: 'number', description: 'Velocity 1-127 (standaard 100).' } } } },
@@ -100,6 +101,7 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
         return text(await renderPatch({
           patch: loaded ? undefined : String(args.patch), loaded,
           out: path.resolve(String(args.out ?? '')), midi: typeof args.midi === 'string' ? path.resolve(args.midi) : undefined,
+          auto: typeof args.auto === 'string' && args.auto.trim() ? (args.auto === 'none' ? 'none' : path.resolve(args.auto)) : undefined,
           notes: Array.isArray(args.notes) ? args.notes as NoteSpec[] : undefined,
           sampleRate: typeof args.sample_rate === 'number' ? args.sample_rate : undefined,
           tail: typeof args.tail === 'number' ? args.tail : undefined, seconds: typeof args.seconds === 'number' ? args.seconds : undefined,

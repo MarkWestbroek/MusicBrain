@@ -16,17 +16,17 @@
 // Ook nagebouwd: het klavier-gemak (een module zonder gate-kabel speelt mee
 // met de toetsen: toetsenstapel, stemkeuze, glide, hertrigger na 5 ms).
 //
-// Niet: AUDIO IN, lyricbanken van ZANG, de USER-bank van de DX7, getekende golven, automation.
+// Niet: AUDIO IN, lyricbanken van ZANG, de USER-bank van de DX7, getekende golven.
 //
 // Aanroep (vanuit de repo-root), zie ook tools/mmb-wasm/README-bounce.md:
 //   node tools/mmb-mcp/node_modules/tsx/dist/cli.mjs tools/mmb-wasm/bounce.mts \
 //     --patch <slug | bestand.json | url | catalog:Label> --midi <in.mid> --out <uit.wav>
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
-import { emptyModularProject, migrateProject, type ModularProject, type Patch, type ControlValue } from '../../editor/src/modular-mb/types';
+import { emptyModularProject, migrateProject, resolveControls, type ModularProject, type Patch, type ControlValue } from '../../editor/src/modular-mb/types';
 import { planSimGraph, MIDIIN_TYPE } from '../../editor/src/modular-mb/sim/simGraph';
 import { NoteStack, notePriorityOf, pickVoiceIndex, stealStrategyOf, type VoiceState } from '../../editor/src/modular-mb/sim/polySim';
 import { WasmModule, type WasmZone } from '../../editor/src/modular-mb/runtime/audio/WasmModule';
@@ -38,6 +38,8 @@ import { parseBank } from '../../editor/src/modular-mb/sampleBank';
 import { cmiTables } from '../../editor/src/modular-mb/cmiSync';
 import { parseSmf } from '../../editor/src/take-player/smf';
 import { PATCH_CATALOG } from '../../editor/src/modular-mb/patchCatalog';
+import { contractControl, keyOf, parseAutomation, resolveTarget, type AutomationFile } from '../../editor/src/modular-mb/automation';
+import { writePatchControl } from '../../editor/src/modular-mb/setPatchControl';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const PUBLIC = join(ROOT, 'editor/public');
@@ -45,12 +47,18 @@ const WASM_DIR = join(PUBLIC, 'wasm');
 const QUANTUM = 128;
 const ARP_TYPE = 'tp_mmb_arp';
 const MASTER = 0.7;
+/** Tone.js plant een glijdende gain zoveel later (Context.lookAhead). */
+const LOOKAHEAD_S = 0.1;
+/** Zo lang glijdt de OUT-knop naar zijn nieuwe stand (AudioEngine.updateControl). */
+const OUT_RAMP_S = 0.02;
 const SAMPLER_TYPES = ['tp_mmb_sampler', 'tp_mmb_tapestrip', 'tp_mmb_percuter'];
 const DX7_TYPE = 'tp_mmb_dx7';
 const ZANG_TYPE = 'tp_mmb_zang';
 const POOL_API = 'https://musicbrain.nl/api/patches';
 
 export interface MidiEvent { t: number; status: number; d1: number; d2: number }
+/** Een knopbeweging: op `t` seconden komt `value` op deze modules te staan. */
+export interface KnobMove { t: number; controlId: string; value: number | boolean; targets: string[] }
 export interface BounceOptions {
   sampleRate: number;
   /** Lengte in seconden. Weggelaten: laatste gebeurtenis + `tail`. */
@@ -58,6 +66,8 @@ export interface BounceOptions {
   /** Uitklank na de laatste gebeurtenis (standaard 3 s). */
   tail?: number;
   events: MidiEvent[];
+  /** Knopbewegingen (automationMoves). */
+  moves?: KnobMove[];
   /** Hele quanta die de noten later komen (voor het vergelijken met de browser). */
   shiftQuanta?: number;
   /** Alleen voor het vergelijken: het klavier-gemak komt zoveel quanta na de MIDI aan. */
@@ -152,7 +162,28 @@ interface WasmSim {
   inArg: Float32Array[][]; curArg: Float32Array[][]; prevArg: Float32Array[][]; cabled: Set<string>; channel: number; gateDriven: boolean;
 }
 interface MixerSim { kind: 'mixer'; id: string; feeds: Feed[][]; vol: number[]; gl: number[]; gr: number[]; cur: Float32Array[] }
-interface OutSim { kind: 'out'; id: string; feeds: Feed[][]; level: number; normal: boolean; cur: Float32Array[] }
+interface OutSim {
+  kind: 'out'; id: string; feeds: Feed[][]; level: number; normal: boolean; cur: Float32Array[];
+  /** Geplande standen van de OUT-knop, en de glijbeweging die nu loopt. */
+  ramps: { at: number; to: number }[]; glide: { at: number; from: number; to: number } | null;
+}
+/** Stand van de OUT-knop op tijd `t`: recht van de stand van dat moment naar
+ *  de nieuwe, in OUT_RAMP_S; een volgende beweging breekt de vorige af. */
+function outLevelAt(n: OutSim, t: number): number {
+  const during = (at: number): number => {
+    const g = n.glide;
+    if (!g) return n.level;
+    const x = (at - g.at) / OUT_RAMP_S;
+    return x >= 1 ? g.to : g.from + (g.to - g.from) * Math.max(0, x);
+  };
+  while (n.ramps.length && n.ramps[0]!.at <= t) {
+    const r = n.ramps.shift()!;
+    n.glide = { at: r.at, from: during(r.at), to: r.to };
+  }
+  const v = during(t);
+  if (n.glide && t >= n.glide.at + OUT_RAMP_S) { n.level = n.glide.to; n.glide = null; }
+  return v;
+}
 type SimNode = WasmSim | MixerSim | OutSim;
 
 function knob(c: Record<string, ControlValue>, id: string, def: number): number {
@@ -201,7 +232,7 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
       continue;
     }
     if (t.id === 'tp_mmb_out') {
-      nodes.set(m.id, { kind: 'out', id: m.id, feeds: [[], []], level: clamp(knob(ctrl, 'level', 0.8), 0, 1), normal: false, cur: [buf(), buf()] });
+      nodes.set(m.id, { kind: 'out', id: m.id, feeds: [[], []], level: clamp(knob(ctrl, 'level', 0.8), 0, 1), ramps: [], glide: null, normal: false, cur: [buf(), buf()] });
       continue;
     }
     if (!WasmModule.supports(t.id)) { warnings.push(`${t.id}: speelt niet in de simulator`); continue; }
@@ -292,7 +323,8 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
 
   // 5. Renderen, per render-quantum van 128 frames.
   const events = [...opts.events].sort((a, b) => a.t - b.t);
-  const lastT = events.length ? events[events.length - 1]!.t : 0;
+  const moves = [...(opts.moves ?? [])].sort((a, b) => a.t - b.t);
+  const lastT = Math.max(events.length ? events[events.length - 1]!.t : 0, moves.length ? moves[moves.length - 1]!.t : 0);
   const seconds = opts.seconds ?? lastT + (opts.tail ?? 3);
   const total = Math.ceil(seconds * opts.sampleRate / QUANTUM);
   const left = new Float32Array(total * QUANTUM), right = new Float32Array(total * QUANTUM);
@@ -317,11 +349,15 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
 
   // Het klavier-gemak van de editor (AudioEngine.noteOn/noteOff, wasmNoteOn):
   // een module zonder gate-kabel volgt de toetsen zelf.
-  const miCtl = (miMod ? patch.controlState[miMod.id] : undefined) ?? {};
-  const steal = stealStrategyOf(knob(miCtl, 'steal', 0));
-  const glideMs = Math.max(0, knob(miCtl, 'glide', 0));
-  const priority = notePriorityOf(knob(miCtl, 'priority', 0));
-  const legato = knob(miCtl, 'legato', 0) >= 0.5;
+  let miCtl: Record<string, ControlValue> = { ...((miMod ? patch.controlState[miMod.id] : undefined) ?? {}) };
+  let steal = stealStrategyOf(0), glideMs = 0, priority = notePriorityOf(0), legato = false;
+  const readMidiIn = (): void => {
+    steal = stealStrategyOf(knob(miCtl, 'steal', 0));
+    glideMs = Math.max(0, knob(miCtl, 'glide', 0));
+    priority = notePriorityOf(knob(miCtl, 'priority', 0));
+    legato = knob(miCtl, 'legato', 0) >= 0.5;
+  };
+  readMidiIn();
   const noteStack = new NoteStack();
   const voiceOf = new Map<string, VoiceState>();
   const glidePrimed = new Set<string>();
@@ -413,6 +449,29 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
     driveOff(midi);
   };
 
+  // Een knopbeweging zoals AudioEngine.updateControl hem doorgeeft: een
+  // wasm-module (en zijn poly-volgers) krijgt een bericht, OUT glijdt.
+  const still = new Set<string>();
+  const applyMove = (m: KnobMove): void => {
+    const v = Number(m.value);
+    for (const id of m.targets) {
+      const n = nodes.get(id);
+      if (!n) continue;
+      if (n.kind === 'mixer') { still.add(`mixer ${m.controlId}`); continue; }
+      if (n.kind === 'out') { if (m.controlId === 'level') n.ramps.push({ at: m.t + LOOKAHEAD_S, to: clamp(v, 0, 1) }); continue; }
+      if (n.typeId === MIDIIN_TYPE) {
+        if (m.controlId === 'voiceCount' || m.controlId === 'a4') { still.add(`MIDI-In ${m.controlId}`); continue; }
+        if (m.controlId === 'channel') n.channel = clamp(Math.round(v) || 1, 1, 16);
+        miCtl = { ...miCtl, [m.controlId]: m.value }; readMidiIn();
+      }
+      for (const fid of new Set([id, ...(plan.groups.get(id) ?? [])])) {
+        const f = nodes.get(fid);
+        if (f?.kind === 'wasm') f.proc.port.onmessage?.({ data: { t: 'ctl', id: m.controlId, v } });
+      }
+    }
+  };
+  let mv = 0;
+
   const t0 = performance.now();
   for (let q = 0; q < total; q++) {
     // MIDI komt in de browser als bericht binnen en geldt vanaf het
@@ -427,6 +486,8 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
         if (keyShift > 0) timers.push({ t: now + keyShift * quantumS - 1e-9, fn: () => run(now + keyShift * quantumS) }); else run(now);
       }
     }
+    // De MIDI-speler verstuurt op hetzelfde moment eerst de noten, dan de knoppen.
+    while (mv < moves.length && moves[mv]!.t <= now) applyMove(moves[mv++]!);
     for (let i = 0; i < timers.length;) { if (timers[i]!.t <= now) timers.splice(i, 1)[0]!.fn(); else i++; }
     // Eerst alle uitgangen van het vorige quantum opzij: een kabel tussen
     // twee modules is precies één quantum vertraagd, wie van de twee er ook
@@ -457,8 +518,10 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
         sum(n.feeds[1]!, 0, n.cur[1]!);
         if (n.normal) n.cur[1]!.set(n.cur[0]!);
         // OUT-knop en daarna het mastervolume: twee gains na elkaar.
-        const lv = Math.fround(n.level), ms = Math.fround(MASTER);
+        const ms = Math.fround(MASTER);
+        let lv = Math.fround(n.level);
         for (let k = 0; k < QUANTUM; k++) {
+          if (n.ramps.length || n.glide) lv = Math.fround(outLevelAt(n, now + k / opts.sampleRate));
           n.cur[0]![k] = Math.fround(Math.fround(n.cur[0]![k]! * lv) * ms);
           n.cur[1]![k] = Math.fround(Math.fround(n.cur[1]![k]! * lv) * ms);
         }
@@ -466,6 +529,7 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
     }
     for (const o of outs) for (let k = 0; k < QUANTUM; k++) { left[q * QUANTUM + k]! += o.cur[0]![k]!; right[q * QUANTUM + k]! += o.cur[1]![k]!; }
   }
+  if (still.size) warnings.push(`knopbeweging zonder effect, net als in de MIDI-speler: ${[...still].join(', ')}`);
   return { left, right, sampleRate: opts.sampleRate, seconds: total * QUANTUM / opts.sampleRate, renderMs: performance.now() - t0, warnings, assets: assets.notes };
 }
 
@@ -538,15 +602,49 @@ export function applyOverrides(lp: LoadedPatch, sets: string[]): string[] {
   return done;
 }
 
+/** Een .auto.json naar knopbewegingen op deze patch: modules teruggevonden
+ *  op id of op type en volgnummer, hernoemde knoppen op hun nieuwe naam,
+ *  uitgewaaierd over de stemmen (automation.ts, automationSink). */
+export function automationMoves(file: AutomationFile, project: ModularProject, patch: Patch): { moves: KnobMove[]; labels: string[]; missing: string[] } {
+  const where = new Map<string, { controlId: string; targets: string[] } | null>();
+  const moves: KnobMove[] = [];
+  const labels = new Map<string, number>(), missing = new Set<string>();
+  for (const e of file.events) {
+    const key = keyOf(e.moduleId, e.controlId), wk = `${key}|${e.twins ? 1 : 0}`;
+    const label = file.controls[key]?.label ?? key;
+    if (!where.has(wk)) {
+      const mod = resolveTarget(file, project, patch, e.moduleId);
+      const controlId = contractControl(file, e.moduleId, e.controlId);
+      const inst = project.modules.find((m) => m.id === mod);
+      const known = !!inst && resolveControls(inst, project.moduleTypes).some((c) => c.id === controlId);
+      const targets = mod && controlId !== null && known ? writePatchControl(project, patch.id, mod, controlId, e.value, { twins: Boolean(e.twins) }).targets : [];
+      where.set(wk, targets.length && controlId !== null ? { controlId, targets } : null);
+    }
+    const w = where.get(wk);
+    if (!w) { missing.add(label); continue; }
+    labels.set(label, (labels.get(label) ?? 0) + 1);
+    moves.push({ t: e.t / 1000, controlId: w.controlId, value: e.value, targets: w.targets });
+  }
+  return { moves, labels: [...labels].map(([l, n]) => `${l} (${n})`), missing: [...missing] };
+}
+
+/** De .auto.json die bij een .mid van een take hoort, of undefined. */
+export function autoFileOf(midi: string): string | undefined {
+  const p = midi.replace(/\.midi?$/i, '.auto.json');
+  return p !== midi && existsSync(p) ? p : undefined;
+}
+
 /** Een .mid naar de berichten die MIDI-In krijgt (zelfde regels als
  *  midiFilePlayer.toMidiEvent + AudioEngine): alle kanalen samen, program
- *  change niet, noot met velocity 0 = loslaten. */
-export function midiEvents(bytes: Uint8Array): { events: MidiEvent[]; seconds: number; name?: string } {
+ *  change niet, noot met velocity 0 = loslaten. `skipCc`: CC-lanes die
+ *  dezelfde beweging dragen als de automation; die slaat de speler over. */
+export function midiEvents(bytes: Uint8Array, skipCc: readonly { ch: number; cc: number }[] = []): { events: MidiEvent[]; seconds: number; name?: string } {
   const smf = parseSmf(bytes);
   const events: MidiEvent[] = [];
   for (const e of smf.events) {
     const s = (e.bytes[0] ?? 0) & 0xF0, d1 = e.bytes[1] ?? 0, d2 = e.bytes[2] ?? 0;
     const t = e.t / 1000;
+    if (s === 0xB0 && skipCc.some((l) => l.cc === d1 && l.ch === ((e.bytes[0] ?? 0) & 0x0F) + 1)) continue;
     if (s === 0x90 && d2 > 0) events.push({ t, status: 0x90, d1, d2 });
     else if (s === 0x80 || s === 0x90) events.push({ t, status: 0x80, d1, d2: s === 0x80 ? d2 : 0 });
     else if (s === 0xD0) events.push({ t, status: 0xD0, d1, d2: 0 });
@@ -583,13 +681,19 @@ export interface RenderRequest {
   patch?: string;
   /** Een patch die al geladen is (de MCP-server: het werkproject). */
   loaded?: LoadedPatch;
+  /** Knopbewegingen (.auto.json). Weggelaten: het bestand naast de .mid, als
+   *  dat er is. 'none': geen. */
+  auto?: string;
   midi?: string; events?: MidiEvent[]; notes?: NoteSpec[]; out: string;
   sampleRate?: number; tail?: number; seconds?: number; set?: string[]; bank?: string; format?: WavFormat;
 }
 export interface RenderReport {
   patch: string; bron: string; uit: string; seconden: number; sampleRate: number; formaat: WavFormat;
   renderMs: number; keerRealtime: number; piek: number; piekDb: number | null; rms: number;
-  noten: number; materiaal: string[]; knoppen: string[]; patchcontrole: string[]; waarschuwingen: string[];
+  noten: number; materiaal: string[]; knoppen: string[];
+  /** Bestand en per knop het aantal standen; null = geen automation. */
+  automation: { bestand: string; knoppen: string[] } | null;
+  patchcontrole: string[]; waarschuwingen: string[];
 }
 
 /** Alles in één: patch laden, noten lezen, renderen, wav schrijven. */
@@ -602,9 +706,12 @@ export async function renderPatch(req: RenderRequest): Promise<RenderReport> {
     const vel = clamp(Math.round(n.vel ?? 100), 1, 127);
     events.push({ t: n.t, status: 0x90, d1: n.note, d2: vel }, { t: n.t + n.dur, status: 0x80, d1: n.note, d2: 0 });
   }
-  if (req.midi) events = [...midiEvents(new Uint8Array(readFileSync(req.midi))).events, ...events];
+  const autoPath = req.auto === 'none' ? undefined : req.auto ?? (req.midi ? autoFileOf(req.midi) : undefined);
+  const autoFile = autoPath ? parseAutomation(new Uint8Array(readFileSync(autoPath))) : null;
+  const auto = autoFile ? automationMoves(autoFile, lp.project, lp.patch) : null;
+  if (req.midi) events = [...midiEvents(new Uint8Array(readFileSync(req.midi)), autoFile?.cc).events, ...events];
   const format = req.format ?? 'f32';
-  const r = bouncePatch(lp.project, lp.patch, { sampleRate: req.sampleRate ?? 48000, seconds: req.seconds, tail: req.tail, events, bankFile: req.bank });
+  const r = bouncePatch(lp.project, lp.patch, { sampleRate: req.sampleRate ?? 48000, seconds: req.seconds, tail: req.tail, events, moves: auto?.moves, bankFile: req.bank });
   writeWav(req.out, r.left, r.right, r.sampleRate, format);
   let peak = 0, sq = 0;
   for (let i = 0; i < r.left.length; i++) {
@@ -613,13 +720,15 @@ export async function renderPatch(req: RenderRequest): Promise<RenderReport> {
     sq += r.left[i]! * r.left[i]! + r.right[i]! * r.right[i]!;
   }
   const warnings = [...r.warnings];
+  if (auto?.missing.length) warnings.push(`knopbewegingen zonder plek op deze patch: ${auto.missing.join(', ')}`);
   if (peak > 1 && format !== 'f32') warnings.push(`piek ${peak.toFixed(2)} > 1: ${format} is geklemd; gebruik f32 of zet OUT lager`);
   if (peak === 0) warnings.push('de uitvoer is stil');
   return {
     patch: lp.patch.name, bron: lp.source, uit: req.out, seconden: +r.seconds.toFixed(3), sampleRate: r.sampleRate, formaat: format,
     renderMs: Math.round(r.renderMs), keerRealtime: +(r.seconds * 1000 / Math.max(1, r.renderMs)).toFixed(1),
     piek: +peak.toFixed(4), piekDb: peak > 0 ? +(20 * Math.log10(peak)).toFixed(1) : null, rms: +Math.sqrt(sq / (2 * r.left.length || 1)).toFixed(4),
-    noten: events.filter((e) => (e.status & 0xF0) === 0x90).length, materiaal: r.assets, knoppen, patchcontrole: lp.findings, waarschuwingen: warnings,
+    noten: events.filter((e) => (e.status & 0xF0) === 0x90).length, materiaal: r.assets, knoppen,
+    automation: auto && autoPath ? { bestand: basename(autoPath), knoppen: auto.labels } : null, patchcontrole: lp.findings, waarschuwingen: warnings,
   };
 }
 
@@ -631,10 +740,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const many = (k: string): string[] => args.flatMap((a, i) => (a === `--${k}` && args[i + 1] ? [args[i + 1]!] : []));
   const patch = one('patch'), out = one('out');
   if (!patch || !out) {
-    console.error('gebruik: bounce.mts --patch <slug|bestand.json|url|catalog:Label> --out <uit.wav> [--midi in.mid] [--sr 48000] [--tail 3] [--seconds N] [--set module.control=waarde]… [--bank bestand.mmbs] [--format f32|i24|i16]');
+    console.error('gebruik: bounce.mts --patch <slug|bestand.json|url|catalog:Label> --out <uit.wav> [--midi in.mid] [--auto take.auto.json|none] [--sr 48000] [--tail 3] [--seconds N] [--set module.control=waarde]… [--bank bestand.mmbs] [--format f32|i24|i16]');
     process.exit(2);
   }
   const num = (k: string): number | undefined => (one(k) === undefined ? undefined : Number(one(k)));
-  const report = await renderPatch({ patch, out, midi: one('midi'), sampleRate: num('sr'), tail: num('tail'), seconds: num('seconds'), set: many('set'), bank: one('bank'), format: one('format') as WavFormat | undefined });
+  const report = await renderPatch({ patch, out, midi: one('midi'), auto: one('auto'), sampleRate: num('sr'), tail: num('tail'), seconds: num('seconds'), set: many('set'), bank: one('bank'), format: one('format') as WavFormat | undefined });
   console.log(JSON.stringify(report, null, 1));
 }

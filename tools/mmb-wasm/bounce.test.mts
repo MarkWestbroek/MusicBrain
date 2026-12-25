@@ -4,7 +4,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyOverrides, bouncePatch, loadPatch, midiEvents, type MidiEvent } from './bounce.mts';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { applyOverrides, automationMoves, bouncePatch, loadPatch, midiEvents, renderPatch, type MidiEvent } from './bounce.mts';
+import { buildAutomationFile, type AutomationEvent } from '../../editor/src/modular-mb/automation';
 
 const chord = (notes: number[], on = 0.2, off = 0.9): MidiEvent[] => notes.flatMap((n) => [
   { t: on, status: 0x90, d1: n, d2: 100 }, { t: off, status: 0x80, d1: n, d2: 0 }]);
@@ -55,4 +59,55 @@ test('een .mid wordt de berichten voor MIDI-In', () => {
   const { events } = midiEvents(smf);
   assert.deepEqual(events.map((e) => [e.status, e.d1, e.d2]), [[0x90, 60, 100], [0x80, 60, 0], [0xE0, 0, 0x50]]);
   assert.ok(Math.abs(events[1]!.t - 0.5) < 1e-6, String(events[1]!.t));
+});
+
+const rms = (a: Float32Array, from: number, to: number): number => { let q = 0; for (let i = from; i < to; i++) q += a[i]! * a[i]!; return Math.sqrt(q / (to - from)); };
+
+test('een knopbeweging klinkt op alle stemmen vanaf zijn moment, en ervoor niets', async () => {
+  const lp = await loadPatch('catalog:Synthex ×8');
+  const syn = lp.project.modules.find((m) => m.typeId === 'tp_mmb_synthex' && lp.patch.controlState[m.id])!;
+  const file = buildAutomationFile(lp.project, lp.patch, [{ t: 1000, moduleId: syn.id, controlId: 'level', value: 0 }], 2000);
+  const { moves, missing } = automationMoves(file, lp.project, lp.patch);
+  assert.deepEqual(missing, []);
+  const opts = { sampleRate: 44100, seconds: 2, events: chord([48, 60, 67], 0.1, 1.9) };
+  const a = bouncePatch(lp.project, lp.patch, opts), b = bouncePatch(lp.project, lp.patch, { ...opts, moves });
+  const at = 44100;
+  let first = -1;
+  for (let i = 0; i < a.left.length && first < 0; i++) if (a.left[i] !== b.left[i]) first = i;
+  assert.ok(first >= at && first < at + 1000, `eerste verschil op monster ${first}`);
+  // Alle drie de noten vallen stil, dus alle stemmen kregen de knop.
+  assert.ok(rms(a.left, at + 22050, at + 35000) > 0.05);
+  assert.ok(rms(b.left, at + 22050, at + 35000) < 0.0001);
+});
+
+test('de OUT-knop glijdt naar zijn nieuwe stand', async () => {
+  const lp = await loadPatch('catalog:Synthex ×8');
+  const out = lp.project.modules.find((m) => m.typeId === 'tp_mmb_out' && lp.patch.controlState[m.id])!;
+  const file = buildAutomationFile(lp.project, lp.patch, [{ t: 500, moduleId: out.id, controlId: 'level', value: 0 }], 2000);
+  const { moves } = automationMoves(file, lp.project, lp.patch);
+  const r = bouncePatch(lp.project, lp.patch, { sampleRate: 44100, seconds: 1, events: chord([60], 0.1, 0.9), moves });
+  assert.ok(rms(r.left, 20000, 24000) > 0.01);
+  assert.equal(peak(r.left.subarray(Math.ceil(0.63 * 44100))), 0);
+});
+
+test('de .auto.json naast de .mid doet vanzelf mee, met auto: none niet; een dubbele CC-lane valt weg', async () => {
+  const lp = await loadPatch('catalog:Synthex ×8');
+  const syn = lp.project.modules.find((m) => m.typeId === 'tp_mmb_synthex' && lp.patch.controlState[m.id])!;
+  const dir = mkdtempSync(join(tmpdir(), 'bounce-'));
+  try {
+    const track = [0x00, 0x90, 60, 100, 0x00, 0xB0, 74, 10, 0x83, 0x60, 0x90, 60, 0, 0x00, 0xFF, 0x2F, 0x00];
+    const smf = new Uint8Array([0x4D, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xE0, 0x4D, 0x54, 0x72, 0x6B, 0, 0, 0, track.length, ...track]);
+    writeFileSync(join(dir, 'take.mid'), smf);
+    const ev: AutomationEvent[] = [{ t: 100, moduleId: syn.id, controlId: 'freq', value: 0.5 }, { t: 200, moduleId: 'weg', controlId: 'x', value: 1 }];
+    const file = { ...buildAutomationFile(lp.project, lp.patch, ev, 500), events: ev, cc: [{ ch: 1, cc: 74 }] };
+    writeFileSync(join(dir, 'take.auto.json'), JSON.stringify(file));
+    const req = { patch: 'catalog:Synthex ×8', midi: join(dir, 'take.mid'), out: join(dir, 'uit.wav'), tail: 0.2 };
+    const met = await renderPatch(req), zonder = await renderPatch({ ...req, auto: 'none' });
+    assert.equal(met.automation?.bestand, 'take.auto.json');
+    assert.equal(met.automation?.knoppen.length, 1);
+    assert.ok(met.waarschuwingen.some((w) => /zonder plek/.test(w)));
+    assert.equal(zonder.automation, null);
+    assert.deepEqual(midiEvents(smf, file.cc).events.map((e) => e.status), [0x90, 0x80]);
+    assert.equal(midiEvents(smf).events.length, 3);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

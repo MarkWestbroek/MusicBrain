@@ -25,6 +25,7 @@ node tools/mmb-mcp/node_modules/tsx/dist/cli.mjs tools/mmb-wasm/bounce.mts `
 |---|---|
 | `--patch` | Slug uit de pool op musicbrain.nl, pad naar een json (export, pool-bestand of de `patch.json` van een take), url, of `catalog:<label>` voor een voorbeeld uit de catalogus |
 | `--midi` | Een .mid, type 0 of 1. Alle kanalen gaan naar MIDI-In, net als in de editor. Programmawissels tellen niet mee. |
+| `--auto` | De knopbewegingen van een take (`.auto.json`). Weggelaten: het bestand met dezelfde naam naast de .mid, als dat er is. `--auto none` laat ze weg. |
 | `--out` | De wav die geschreven wordt |
 | `--sr` | Samplerate, standaard 48000. De modules rekenen op 44100; op 44100 wordt er niets omgerekend. |
 | `--tail` | Seconden uitklank na de laatste noot, standaard 3 |
@@ -39,6 +40,33 @@ waarschuwingen: een bank die ontbreekt of een stille uitvoer staat daar.
 
 Het niveau is dat van de editor (OUT-knop maal 0,7) en wordt niet
 genormaliseerd.
+
+## Knopbewegingen
+
+Een take uit de editor heeft naast de .mid vaak een `.auto.json`. De bounce
+speelt die mee zoals de MIDI-speler: modules worden teruggevonden op id of op
+type en volgnummer, hernoemde knoppen op hun nieuwe naam, en een knop gaat naar
+alle stemmen. Een CC-lane in de .mid die dezelfde beweging draagt telt niet
+dubbel. In het verslag staat onder `automation` welk bestand het was en hoeveel
+standen elke knop kreeg; een knop zonder plek op de patch staat bij de
+waarschuwingen.
+
+- Volume en pan van een mixer, en de stemtoon en het aantal stemmen van
+  MIDI-In, bewegen niet mee. Dat doen ze in de MIDI-speler ook niet; de bounce
+  meldt het.
+- Na het einde van de take blijft de laatste stand staan tijdens de uitklank.
+  De MIDI-speler zet de knoppen dan terug op de patch.
+
+Nagemeten (2026-12-25) met twee opnames van de 6-stemmige ladder-filter van
+12 oktober, tegen de wav die de editor toen opnam. Mediaan van het verschil per
+venster van 85 ms:
+
+| Take | Helderheid met | zonder | Niveau met | zonder |
+|---|---|---|---|---|
+| 37 s, vier knoppen, 621 standen | 0,08 octaaf | 0,54 octaaf | 0,27 dB | 0,60 dB |
+| 22 s, cutoff, 355 standen | 0,03 octaaf | 0,51 octaaf | 0,12 dB | 0,46 dB |
+
+Helderheid is het zwaartepunt van het spectrum.
 
 ## Als MCP-tool
 
@@ -55,7 +83,7 @@ Noten kunnen ook zonder .mid, als lijst `notes` met begin, noot en duur.
   patch vraagt (`simBanks`) en anders de standaardindeling in
   `banks/index.json`. Gebruik `--bank` of `--set sampler.bank=…` als je een
   andere wilt.
-- Automation (`.auto.json`) en het songbestand.
+- Het songbestand van ≣ Sporen.
 - `dx7/roms.bin` staat niet in git. Zonder dat bestand speelt de DX7 zijn
   ingebouwde klank; de bounce meldt dat.
 

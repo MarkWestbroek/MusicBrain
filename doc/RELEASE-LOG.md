@@ -17,6 +17,19 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-25 — Bounce: knopbewegingen doen mee (tools, ED-BN-1)
+
+- `bounce.mts` en de MCP-tool `render_patch` spelen de knopbewegingen van een
+  take mee. Staat er een `.auto.json` met dezelfde naam naast de .mid, dan gaat
+  dat vanzelf; `--auto <bestand>` kiest een ander, `--auto none` laat ze weg.
+- Zelfde regels als de MIDI-speler. Mixerknoppen bewegen daar niet mee en dus
+  hier ook niet; de bounce meldt dat.
+- Nagemeten met twee echte takes van 12 oktober tegen hun eigen opname: de
+  helderheid ligt er 0,03 en 0,08 octaaf naast, zonder knopbewegingen een halve
+  octaaf. Zonder automation is de uitvoer op zes patches monster voor monster
+  gelijk aan de vorige versie. Drie nieuwe tests.
+- De MCP-server moet opnieuw gestart worden om `auto` te kennen.
+
 ### 2026-12-25 — ≣ Sporen: van een spoor naar zijn patch en MIDI
 
 - In de editor is de naam van een spoor een link (↗). Een klik maakt de patch
