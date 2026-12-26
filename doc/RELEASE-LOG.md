@@ -17,6 +17,25 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-26 — fw 0.5.126: geen fluittoon meer na een noot in Elements
+<!-- EN: No more whistling after a note in Elements -->
+Nog niet geflasht; op de Teensy niet beluisterd.
+- Bij een hoge Geometry of een hoge noot kon Elements na het loslaten gaan
+  fluiten: een toon rond 10,5 kHz die in een paar seconden tot bijna vol
+  niveau groeide. Gehoord op noot 62 van *Elements solo (stuiterbel)*; het
+  gebeurde ook met Bow op 0.
+- **Oorzaak**: de onderste acht boventonen hebben elk een strijklus. Is die
+  maar 2 of 3 samples lang (een boventoon boven 8 kHz), dan kan hij via de
+  strijktabel gaan rondzingen. Dit zit in de originele code van Mutable
+  Instruments.
+- **Oplossing**: lussen korter dan 4 samples draaien niet meer mee. De gewone
+  filters voor die boventonen blijven klinken.
+- **Gemeten op de pc**: noot 36 t/m 96 op tien Geometry-standen, geen toon
+  blijft hangen. Klank bij lage Geometry en lage noten bit voor bit gelijk;
+  met Bow open onder 7,5 kHz geen meetbaar verschil, daarboven hooguit 2 dB.
+- Code: `mi-elements/elements/dsp/resonator.cc`; test in
+  `sim/wasmElementsCv.test.ts`.
+
 ### 2026-12-26 — Een patch uit een link speelt met zijn eigen samplebank
 
 - Had je in de Simulatie-tab ooit zelf een bank gekozen voor een nummer, dan

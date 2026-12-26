@@ -85,6 +85,7 @@ size_t Resonator::ComputeFilters() {
   float q_loss = brightness * (2.0f - brightness) * 0.85f + 0.15f;
   float q_loss_damping_rate = geometry_ * (2.0f - geometry_) * 0.1f;
   size_t num_modes = 0;
+  num_banded_wg_ = 0;
   for (size_t i = 0; i < min(kMaxModes, resolution_); ++i) {
     // Update the first 24 modes every time (2kHz). The higher modes are
     // refreshed as a slowest rate.
@@ -101,6 +102,18 @@ size_t Resonator::ComputeFilters() {
           1.0f + partial_frequency * q);
       if (i < kMaxBowedModes) {
         size_t period = 1.0f / partial_frequency;
+        // MusicBrain change, not in the original Mutable Instruments code:
+        // only run a banded waveguide when its delay loop is at least
+        // kMinBowedPeriod samples long. The bow table feeds the sum of all
+        // waveguides back into each of them, even when the bow level is 0.
+        // With a very short loop (a partial above a quarter of the sample
+        // rate, reached with a high GEOMETRY and/or a high note) the total
+        // loop gain can exceed 1, and a loud high-pitched whistle builds up
+        // after the note is released. These partials are still rendered by
+        // the regular modal filters.
+        if (period >= kMinBowedPeriod) {
+          num_banded_wg_ = i + 1;
+        }
         while (period >= kMaxDelayLineSize) period >>= 1;
         d_bow_[i].set_delay(period);
         f_bow_[i].set_g_q(f_[i].g(), 1.0f + partial_frequency * 1500.0f);
@@ -130,7 +143,7 @@ void Resonator::Process(
     float* sides,
     size_t size) {
   size_t num_modes = ComputeFilters();
-  size_t num_banded_wg = min(kMaxBowedModes, num_modes);
+  size_t num_banded_wg = min(num_banded_wg_, num_modes);
   // Linearly interpolate position. This parameter is extremely sensitive to
   // zipper noise.
   float position_increment = (position_ - previous_position_) / size;

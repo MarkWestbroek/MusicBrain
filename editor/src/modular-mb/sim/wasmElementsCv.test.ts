@@ -45,3 +45,23 @@ describe('tp_mmb_elements: CV + attenuverters', () => {
     expect(rms(await hit({ play: 1 }, {}, false))).toBeGreaterThan(1e-3);
   });
 });
+
+// Fw 0.5.126: een strijklus van 3 samples of korter kon gaan rondzingen, ook
+// met bow op 0. Knoppen van de patch 'Elements solo (stuiterbel)'.
+describe('tp_mmb_elements: geen fluittoon na het loslaten', () => {
+  const BEL = { strike: 0.8465810139973958, space: 0.5, level: 0.8, strike_meta: 0.9194776332420154,
+    damping: 0.26707204182942706, blow: 0, blow_meta: 0.8341926574707031, envelope: 1,
+    brightness: 0.8395828247070313, geometry: 0.8600425720214844 };
+  // 62 en 67 hoorde/mat LIEDJE; 96 op geometry 0,6 ging ook met bow open mis.
+  it.each([[62, {}], [67, {}], [73, {}], [96, { geometry: 0.6, bow: 0.3 }]] as const)(
+    'noot %i sterft uit', async (note, extra) => {
+      const m = await load('tp_mmb_elements');
+      for (const [k, v] of Object.entries({ ...BEL, ...extra })) m.setCtl(k, v);
+      m.setIn('voct', (note - 60) / 12);
+      m.setIn('gate', 1);
+      expect(rms(m.render(2.4).out_l!)).toBeGreaterThan(1e-3);
+      m.setIn('gate', 0);
+      m.render(8);
+      expect(rms(m.render(0.5).out_l!)).toBeLessThan(3e-3);
+    });
+});

@@ -1,6 +1,6 @@
 # Modulecatalogus (Modular MB / Cortex)
 
-> GEGENEREERD door `editor/scripts/moduleCatalog.ts` (`npm run catalog` in `editor/`), niet met de hand bewerken. Bron: de moduledefinities in de editor, de simulatorselectie en het firmware-contract 0.5.125. Gegenereerd op 2026-12-24.
+> GEGENEREERD door `editor/scripts/moduleCatalog.ts` (`npm run catalog` in `editor/`), niet met de hand bewerken. Bron: de moduledefinities in de editor, de simulatorselectie en het firmware-contract 0.5.126. Gegenereerd op 2026-12-26.
 
 Wat de kolommen betekenen:
 

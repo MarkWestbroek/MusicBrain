@@ -42,6 +42,9 @@ namespace elements {
 
 const size_t kMaxModes = 64;
 const size_t kMaxBowedModes = 8;
+// Shortest delay loop, in samples, for which a banded waveguide is rendered.
+// See Resonator::ComputeFilters().
+const size_t kMinBowedPeriod = 4;
 const size_t kMaxDelayLineSize = 1024;
 
 class Resonator {
@@ -125,6 +128,7 @@ class Resonator {
   
   stmlib::Svf f_[kMaxModes];
   stmlib::Svf f_bow_[kMaxBowedModes];
+  size_t num_banded_wg_;  // Number of banded waveguides that are safe to run.
   stmlib::DelayLine<float, kMaxDelayLineSize> d_bow_[kMaxBowedModes];
   
   size_t clock_divider_;

@@ -53,7 +53,14 @@ The sources are otherwise byte-exact; the only intentional changes are:
    `.flashmem` section with plain const data).
 2. **`elements/drivers/debug_pin.h`** — a new stub providing no-op `TIC`/`TOC`
    macros, replacing the original STM32 GPIO timing driver (not vendored).
+3. **`elements/dsp/resonator.cc` / `.h`** — a stability fix (2026-12-26).
+   Banded waveguides whose delay loop is shorter than 4 samples
+   (`kMinBowedPeriod`) are no longer rendered. Through the bow table, which is
+   active even with the bow level at 0, such a short loop could reach a gain
+   above 1 and build up a loud whistle around 10.5 kHz after note-off, for
+   example on MIDI note 62 with GEOMETRY at 0.86. The regular modal filters
+   for those partials are unchanged.
 
-No DSP math was altered. The original STM32 hardware drivers, the CMSIS /
+Apart from item 3, no DSP math was altered. The original STM32 hardware drivers, the CMSIS /
 fixed-point `third_party/` tree, and the rest of `stmlib` were not copied.
 
