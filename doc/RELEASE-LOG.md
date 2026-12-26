@@ -17,6 +17,19 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-26 — Een patch uit een link speelt met zijn eigen samplebank
+
+- Had je in de Simulatie-tab ooit zelf een bank gekozen voor een nummer, dan
+  ging die keuze ook voor op een patch die je via een link opende
+  (`?patch=`). Een strijkerspatch kon zo als taiko klinken. Een patch uit een
+  link gebruikt nu zijn eigen bank, of anders de standaardbank voor dat
+  nummer. Ook na herladen.
+- Je onthouden keuze blijft staan voor je andere patches. Kies je in de patch
+  uit de link zelf een bank, dan telt je keuze daar ook weer.
+- Een bank die traag binnenkomt overschrijft de bank die daarna gevraagd is
+  niet meer. De freestyle-machine slaat de onthouden keuze ook over.
+- Code: `sim/bankAutoLoad.ts` (`setFromLink`), `sim/SamplerBankBar.tsx`.
+
 ### 2026-12-25 — Snellere reactie op toetsen en knoppen (ED-SM-1)
 
 - Van toets tot geluidsuitgang ging het van ongeveer 45 naar 20 ms (Chrome op

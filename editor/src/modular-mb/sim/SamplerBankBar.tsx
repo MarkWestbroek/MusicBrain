@@ -2,10 +2,10 @@
 // patch, dan haalt dit de bank van de server die zijn Bank-knop aanwijst,
 // en kun je hier een andere serverbank voor dat nummer kiezen.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ModularProject, Patch } from '../types';
 import { useTeensyLink } from '../teensyLink';
-import { bankLabel, ensureSamplerBank, loadBankIndex, resolveBank, setUserPick, currentBank, type BankIndex, type LoadedBank } from './bankAutoLoad';
+import { bankLabel, ensureSamplerBank, loadBankIndex, resolveBank, setUserPick, currentBank, isFromLink, setFromLink, subscribeBanks, banksVersion, type BankIndex, type LoadedBank } from './bankAutoLoad';
 
 export function SamplerBankBar(props: { project: ModularProject; patch: Patch }): JSX.Element | null {
   const { project, patch } = props;
@@ -15,6 +15,8 @@ export function SamplerBankBar(props: { project: ModularProject; patch: Patch })
     && patch.connections.some((c) => c.from.moduleId === m.id || c.to.moduleId === m.id));
   const nn = sampler ? Math.round(Number(patch.controlState[sampler.id]?.bank ?? 0)) : null;
   const hint = nn === null ? undefined : patch.simBanks?.[String(nn)];
+  useSyncExternalStore(subscribeBanks, banksVersion, banksVersion);
+  const usePick = !isFromLink(patch.id);
   const [index, setIndex] = useState<BankIndex | null>(null);
   const [state, setState] = useState<{ busy?: boolean; bank?: LoadedBank | null; err?: string }>({ bank: currentBank() });
   const [tick, setTick] = useState(0);
@@ -24,14 +26,14 @@ export function SamplerBankBar(props: { project: ModularProject; patch: Patch })
     if (nn === null) return;
     let cancelled = false;
     setState((s) => ({ ...s, busy: true, err: undefined }));
-    ensureSamplerBank(nn, sdNames, tick > 0, hint)
+    ensureSamplerBank(nn, sdNames, tick > 0, hint, usePick)
       .then((bank) => { if (!cancelled) setState({ bank, busy: false }); })
       .catch((e) => { if (!cancelled) setState({ busy: false, err: e instanceof Error ? e.message : String(e) }); });
     return () => { cancelled = true; };
-  }, [nn, (sdNames ?? []).join('|'), tick, hint]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [nn, (sdNames ?? []).join('|'), tick, hint, usePick]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (nn === null) return null;
-  const resolved = index ? resolveBank(index, nn, sdNames, hint) : null;
+  const resolved = index ? resolveBank(index, nn, sdNames, hint, usePick) : null;
   const src = { teensy: 'zelfde naam als op de SD-kaart', keuze: 'jouw keuze voor dit nummer', patch: 'gevraagd door de patch', standaard: 'standaardindeling' } as const;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13,
@@ -39,7 +41,7 @@ export function SamplerBankBar(props: { project: ModularProject; patch: Patch })
       <strong>Sampler-bank {String(nn).padStart(2, '0')}</strong>
       <select value={resolved?.file ?? ''} style={{ fontSize: 13, maxWidth: 280 }}
               title="Welke bank van de server de simulator voor dit nummer laadt. Je keuze wordt onthouden (per nummer)."
-              onChange={(e) => { setUserPick(nn, e.target.value || null); setTick((t) => t + 1); }}>
+              onChange={(e) => { setUserPick(nn, e.target.value || null); setFromLink(patch.id, false); setTick((t) => t + 1); }}>
         {!resolved && <option value="">—</option>}
         {index?.files.map((f) => (
           <option key={f.file} value={f.file}>{bankLabel(f)} ({(f.size / 1e6).toFixed(1)} MB)</option>

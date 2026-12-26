@@ -45,7 +45,7 @@ import { catalogMenu } from './patchCatalog';
 import { PatchInboxHost } from './sim/PatchInbox';
 import { PoolWindowsHost, openFromPool } from './sim/PoolWindows';
 import { LINK_PARAMS, fetchLinkMidi, fetchLinkSong, linkAsksSomething, offerLinkMidi, parseLink, planLink } from './sim/linkOpen';
-import { loadBankIndex, setUserPick } from './sim/bankAutoLoad';
+import { loadBankIndex, setFromLink } from './sim/bankAutoLoad';
 import { setPatchControl } from './setPatchControl';
 import { getSongTransport } from './sim/SongTransport';
 import { onSimTabRequest, publishEditorOpen } from './sim/trackOpen';
@@ -132,7 +132,12 @@ export function ModularMbApp(): JSX.Element {
     else if (mode === 'edit' || slug) { setExpert(true); setTab('patcher'); }
     void (async () => {
       if (slug) {
-        try { await openFromPool(slug); }
+        try {
+          await openFromPool(slug);
+          // De bank van de patch (of `&bank=`) wint van een onthouden keuze.
+          const id = getProject().activePatchId;
+          if (id) setFromLink(id, true);
+        }
         catch (e) {
           console.warn('patch-pool:', e instanceof Error ? e.message : e);
           window.alert(nlen(`De patch "${slug}" kon niet geopend worden: ${e instanceof Error ? e.message : String(e)}`,
@@ -152,8 +157,6 @@ export function ModularMbApp(): JSX.Element {
             for (const w of plan.writes) setPatchControl(patch.id, w.moduleId, w.controlId, w.value);
             const banks = Object.entries(plan.simBanks);
             if (banks.length) {
-              // De link wint van een eerdere eigen keuze voor die bank-knop.
-              for (const [nn] of banks) setUserPick(Number(nn), null);
               updateProject((p) => ({ ...p, patches: p.patches.map((x) => (x.id === patch.id ? { ...x, simBanks: { ...(x.simBanks ?? {}), ...plan.simBanks } } : x)) }), { forceCommit: true });
             }
             errors.push(...plan.errors);

@@ -9,6 +9,9 @@
 //   2. een keuze die je in de simulatie maakte (onthouden per NN);
 //   3. wat de patch zelf vraagt (`patch.simBanks[NN]`, bv. een Mellotron-seed);
 //   4. de standaardindeling in banks/index.json.
+// Een patch die via een link is geopend slaat 2 over (`fromLink`): wie zo'n
+// link volgt hoort de bank van de patch, niet een keuze van eerder. Kies je
+// daarna in die patch zelf een bank, dan telt je keuze weer.
 // De sampler-wasm heeft één bank voor alle instanties (WasmModule.setBlob
 // per type), dus de laatst gevraagde bank wint.
 
@@ -17,6 +20,7 @@ import { parseBank } from '../sampleBank';
 
 const TYPE_ID = 'tp_mmb_sampler';
 const PICK_KEY = 'mmb.sim.bankPick.v1';
+const LINK_KEY = 'mmb.sim.bankFromLink.v1';
 
 /** name = de naam in de kop (daarop koppelen aan de SD-kaart); title = nette weergavenaam als die afwijkt. */
 export interface BankIndexEntry { file: string; name: string; title?: string; size: number }
@@ -63,7 +67,7 @@ export function hostBankList(): { n: number; name: string }[] | null { return ho
 export function simBankName(nn: number): string | null {
   if (loaded && loaded.nn === nn) return loaded.name;
   if (!indexCache) { void loadBankIndex(); return null; }
-  const r = resolveBank(indexCache, nn);
+  const r = resolveBank(indexCache, nn, undefined, lastAsk?.nn === nn ? lastAsk.hint : undefined, lastAsk?.usePick ?? true);
   const f = r ? indexCache.files.find((x) => x.file === r.file) : undefined;
   return r ? (f ? bankLabel(f) : r.file) : null;
 }
@@ -78,11 +82,23 @@ export function setUserPick(nn: number, file: string | null): void {
   emit();
 }
 
+/** Patches die via een link zijn geopend (blijft bewaard: na herladen geldt het nog). */
+function linkPatches(): string[] {
+  try { const v: unknown = JSON.parse(localStorage.getItem(LINK_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; } catch { return []; }
+}
+export function isFromLink(patchId: string): boolean { return linkPatches().includes(patchId); }
+export function setFromLink(patchId: string, on: boolean): void {
+  const rest = linkPatches().filter((x) => x !== patchId);
+  try { localStorage.setItem(LINK_KEY, JSON.stringify((on ? [...rest, patchId] : rest).slice(-200))); } catch { /* geen opslag */ }
+  emit();
+}
+
 export type BankSource = 'teensy' | 'keuze' | 'patch' | 'standaard';
 
 /** Welk serverbestand hoort bij bank NN (zonder te laden). `hint` is wat de
- *  patch zelf vraagt (`patch.simBanks[NN]`). */
-export function resolveBank(index: BankIndex, nn: number, sdNames?: (string | undefined)[], hint?: string): { file: string; source: BankSource } | null {
+ *  patch zelf vraagt (`patch.simBanks[NN]`); `usePick` false = de onthouden
+ *  keuze overslaan. */
+export function resolveBank(index: BankIndex, nn: number, sdNames?: (string | undefined)[], hint?: string, usePick = true): { file: string; source: BankSource } | null {
   const sd = sdNames?.[nn]?.trim();
   if (sd) {
     // Meerdere serverbanken met dezelfde naam (beide vleugels heten
@@ -91,7 +107,7 @@ export function resolveBank(index: BankIndex, nn: number, sdNames?: (string | un
     const hit = hits.find((f) => f.file === index.defaults[String(nn)]) ?? hits[0];
     if (hit) return { file: hit.file, source: 'teensy' };
   }
-  const pick = userPicks()[String(nn)];
+  const pick = usePick ? userPicks()[String(nn)] : undefined;
   if (pick && index.files.some((f) => f.file === pick)) return { file: pick, source: 'keuze' };
   if (hint && index.files.some((f) => f.file === hint)) return { file: hint, source: 'patch' };
   const def = index.defaults[String(nn)];
@@ -102,29 +118,39 @@ export interface LoadedBank { nn: number; file: string; name: string; source: Ba
 let loaded: LoadedBank | null = null;
 let inflight: Promise<LoadedBank | null> | null = null;
 let inflightKey = '';
+let loadSeq = 0;
+/** Wat het laatst gevraagd is, zodat het paneel dezelfde bank noemt. */
+let lastAsk: { nn: number; hint?: string; usePick: boolean } | null = null;
 export function currentBank(): LoadedBank | null { return loaded; }
 /** Wordt bank NN nu van de server gehaald? Dan klinkt nog de vorige (paneel: "laden…"). */
 export function simBankLoading(nn: number): boolean { return inflight !== null && inflightKey.startsWith(`${nn}:`); }
 
 /** Zorg dat bank NN in de sampler-wasm staat; doet niets als hij er al staat. */
-export async function ensureSamplerBank(nn: number, sdNames?: (string | undefined)[], force = false, hint?: string): Promise<LoadedBank | null> {
+export async function ensureSamplerBank(nn: number, sdNames?: (string | undefined)[], force = false, hint?: string, usePick = true): Promise<LoadedBank | null> {
+  const ask = { nn, hint, usePick };
+  lastAsk = ask;
   const index = await loadBankIndex();
-  const r = resolveBank(index, nn, sdNames, hint);
+  // Intussen iets anders gevraagd? Dan is dat de bank die moet klinken.
+  if (lastAsk !== ask) return inflight ?? loaded;
+  const r = resolveBank(index, nn, sdNames, hint, usePick);
   if (!r) return null;
   const key = `${nn}:${r.file}`;
-  if (!force && loaded && `${loaded.nn}:${loaded.file}` === key) return loaded;
+  if (!force && loaded && `${loaded.nn}:${loaded.file}` === key) { loadSeq++; inflight = null; inflightKey = ''; return loaded; }
   if (inflight && inflightKey === key) return inflight;
   inflightKey = key;
+  const seq = ++loadSeq;
   inflight = (async () => {
     const res = await fetch(`${base()}banks/${encodeURIComponent(r.file)}`);
     if (!res.ok) throw new Error(`${r.file} niet op de server (${res.status})`);
     const { name, slots, zones } = parseBank(await res.arrayBuffer());
+    // Een trage oudere bank mag de nieuwere niet overschrijven.
+    if (seq !== loadSeq) return inflight ?? loaded;
     slots.forEach((s, i) => WasmModule.setBlob(TYPE_ID, i, s.data, s.rate, s.name ?? '', s.channels));
     WasmModule.setZones(TYPE_ID, zones);
     const entry = indexCache?.files.find((x) => x.file === r.file);
     loaded = { nn, file: r.file, name: entry?.title ?? (name || r.file), source: r.source, summary: `${slots.length} samples, ${zones.length} zones` };
     return loaded;
-  })().finally(() => { inflight = null; emit(); });
+  })().finally(() => { if (seq === loadSeq) { inflight = null; inflightKey = ''; } emit(); });
   emit();
   return inflight;
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { resolveBank, setUserPick, type BankIndex } from './bankAutoLoad';
+import { isFromLink, resolveBank, setFromLink, setUserPick, type BankIndex } from './bankAutoLoad';
 
 const index = JSON.parse(readFileSync(fileURLToPath(new URL('../../../public/banks/index.json', import.meta.url)), 'utf8')) as BankIndex;
 
@@ -40,6 +40,17 @@ describe('samplebank kiezen voor de sim', () => {
     setUserPick(7, 'gu-choir.mmbs');
     expect(resolveBank(index, 7, undefined, 'gu-flute.mmbs')).toEqual({ file: 'gu-choir.mmbs', source: 'keuze' });
     setUserPick(7, null);
+  });
+
+  it('patch uit een link: de onthouden keuze telt niet mee en blijft staan', () => {
+    setUserPick(3, 'gu-taiko.mmbs');
+    expect(resolveBank(index, 3, undefined, 'gu-strings.mmbs', false)).toEqual({ file: 'gu-strings.mmbs', source: 'patch' });
+    expect(resolveBank(index, 3, undefined, undefined, false)).toEqual({ file: index.defaults['3'], source: 'standaard' });
+    expect(resolveBank(index, 3)!.file).toBe('gu-taiko.mmbs');
+    setFromLink('p1', true); setFromLink('p1', true);
+    expect([isFromLink('p1'), isFromLink('p2')]).toEqual([true, false]);
+    setFromLink('p1', false);
+    expect(isFromLink('p1')).toBe(false);
   });
 
   it('volgorde: SD-naam, dan eigen keuze, dan standaard', () => {

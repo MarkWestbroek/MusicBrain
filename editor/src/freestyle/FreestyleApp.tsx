@@ -132,7 +132,7 @@ export function FreestyleApp({ onExit }: { onExit?: () => void }): JSX.Element {
     // leest dezelfde bank). Buiten de editor is er geen SamplerBankBar die dat doet.
     if (style.pad) {
       const { nn, file } = style.pad;
-      ensureSamplerBank(nn, undefined, false, file)
+      ensureSamplerBank(nn, undefined, false, file, false)
         .then((b) => setLog(b ? `mellotron: ${b.name}` : 'mellotron: bank not found'))
         .catch((e) => setLog(`mellotron: ${e instanceof Error ? e.message : String(e)}`));
     }
