@@ -68,7 +68,7 @@ export function FrontKeys({ stage, record = false, sink, hint: hintText, tracks:
     try { const raw = localStorage.getItem(OCT_KEY); const v = raw === null ? NaN : Number(raw); return v >= 0 && v <= 8 ? v : 4; } catch { return 4; }
   });
   const [slide, setSlideState] = useState<SlideMode>(() => {
-    try { return localStorage.getItem(SLIDE_KEY) === 'bend' ? 'bend' : 'note'; } catch { return 'note'; }
+    try { const v = localStorage.getItem(SLIDE_KEY); return v === 'bend' || v === 'vibrato' ? v : 'note'; } catch { return 'note'; }
   });
   const setSlide = (m: SlideMode): void => { setSlideState(m); try { localStorage.setItem(SLIDE_KEY, m); } catch { /* geen opslag */ } };
   const [bendKeys, setBendKeysState] = useState<number>(() => remembered(BEND_KEY, (r) => { const v = Number(r); return v >= 1 && v <= 12 ? v : 2; }));

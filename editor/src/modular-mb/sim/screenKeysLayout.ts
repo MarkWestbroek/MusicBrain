@@ -56,6 +56,37 @@ export function bendFor(dx: number, keys = 1, w = KEY_W): number {
   return Math.round(8192 + t * 8191);
 }
 
+// Stand "wisselen + vibrato": wiebelen op de toets buigt de toon licht, zoals
+// de zijwaarts bewegende toetsen van de ondes Martenot; pas voorbij de rand
+// wisselt de noot.
+/** Een hele toetsbreedte uit het midden = zoveel halve tonen. */
+export const VIB_SEMIS = 1;
+/** Zover voorbij de rand van de toets wisselt de noot pas (een wiebel bij de
+ *  rand mag niet trillen tussen twee noten). */
+export const VIB_EDGE = 4;
+/** Zo snel (s) schuift het midden naar waar de vinger rust: langzamer dan een
+ *  vibrato, zodat een stilliggende vinger altijd weer zuiver is. */
+export const VIB_CENTER_S = 0.4;
+
+/** De noot onder (x, y) in de vibrato-stand, met de vastgehouden toets `cur`. */
+export function keyAtVibrato(keys: KeyRect[], cur: KeyRect, x: number, y: number): KeyRect | null {
+  const k = keyAt(keys, x, y);
+  if (!k || k.midi === cur.midi) return k;
+  const back = x > cur.x + cur.w / 2 ? -VIB_EDGE : VIB_EDGE;
+  return keyAt(keys, x + back, y)?.midi === cur.midi ? cur : k;
+}
+
+/** Het midden van de wiebel, `dt` seconden verder. */
+export function vibratoCenter(center: number, x: number, dt: number): number {
+  return center + (x - center) * (1 - Math.exp(-dt / VIB_CENTER_S));
+}
+
+/** Pitch bend (14 bit) voor de wiebel; `bendRange` = halve tonen van de MIDI-IN. */
+export function vibratoBend(dx: number, bendRange: number, w = KEY_W): number {
+  const semis = Math.max(-1, Math.min(1, dx / w)) * VIB_SEMIS;
+  return Math.max(0, Math.min(16383, Math.round(8192 + 8192 * semis / Math.max(1, bendRange))));
+}
+
 /** Aftertouch uit omhoog schuiven na de aanslag: 0 op de aanslagplek, 127
  *  na 60 % van de toetshoogte omhoog; omlaag schuiven blijft 0. */
 export function aftertouchFor(dy: number, h = KEY_H): number {

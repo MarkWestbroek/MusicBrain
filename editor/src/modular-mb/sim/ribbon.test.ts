@@ -1,13 +1,15 @@
 // Het lint (Trautonium-draad) als invoer: rekenlaag en vingerlogica.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { emptyModularProject } from '../types';
+import { seedCs80BrassPatch } from '../seedBrass';
+import { getProject, updateProject } from '../store';
 import { seedInternals, seedSoloVoicePatch } from '../seedModules';
 import {
   RIBBON_H, RIBBON_SEMI, RibbonPlayer, bendFor, needsNewAnchor, pitchAt, pressureAt, ribbonReady, ribbonWidth,
 } from './ribbonLayout';
-import { ribbonMidiIn } from './ribbonSetup';
+import { ribbonMidiIn, restoreBendRange } from './ribbonSetup';
 
 const xOf = (semis: number): number => (semis + 0.5) * RIBBON_SEMI;   // midden van vak `semis`
 
@@ -124,6 +126,31 @@ describe('lint: MIDI-IN van de patch', () => {
     const set = { ...patch, controlState: { ...patch.controlState, [midi.id]: { ...(patch.controlState[midi.id] ?? {}), bendPitch: 1, bendRange: 24 } } };
     expect(ribbonMidiIn(set, project).ready(24)).toBe(true);
     expect(ribbonMidiIn(set, project).ready(12)).toBe(false);
+  });
+  it('klaarzetten schrijft de patch, en terug op het klavier komt het eigen bereik terug', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } });
+    const project = seedSoloVoicePatch(seedInternals(emptyModularProject()), 'tp_mmb_vco', 'VCO', 'out', 'out', { level: 0.5 });
+    updateProject(() => project);
+    const patch = () => getProject().patches.find((x) => x.id === project.activePatchId)!;
+    const r = () => ribbonMidiIn(patch(), getProject());
+    const midi = project.modules.find((m) => m.typeId === 'tp_mmb_midiin' && patch().connections.some((c) => c.from.moduleId === m.id))!;
+    r().enableBend();
+    expect(patch().controlState[midi.id]).toMatchObject({ bendPitch: 1 });
+    r().fix(24); r().fix(12);
+    expect(r().ready(12)).toBe(true);
+    restoreBendRange();
+    expect(r().ready(2)).toBe(true);
+    vi.unstubAllGlobals();
+  });
+  it('een patch met een cv_bend-kabel wordt niet óók nog gevouwen', () => {
+    const project = seedCs80BrassPatch(seedInternals(emptyModularProject()), 4);
+    updateProject(() => project);
+    const patch = () => getProject().patches.find((x) => x.id === project.activePatchId)!;
+    const midiId = patch().connections.find((c) => c.from.portId === 'cv_bend')!.from.moduleId;
+    ribbonMidiIn(patch(), getProject()).fix(24);
+    expect(patch().controlState[midiId]?.bendPitch ?? 0).toBe(0);
+    expect(patch().controlState[midiId]?.bendRange).toBe(24);
   });
   it('zonder patch of MIDI-IN: geen melding', () => {
     expect(ribbonMidiIn(undefined, emptyModularProject()).present).toBe(false);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { KEY_H, KEY_H_TALL, KEY_W, WHEEL_W, aftertouchFor, bendFor, bendFromY, keyAt, keyLayout, layoutWidth, modFromY, velocityAt, wheelAt } from './screenKeysLayout';
+import { KEY_H, KEY_H_TALL, KEY_W, WHEEL_W, aftertouchFor, bendFor, bendFromY, keyAt, keyAtVibrato, keyLayout, layoutWidth, modFromY, velocityAt, vibratoBend, vibratoCenter, wheelAt } from './screenKeysLayout';
 
 describe('schermtoetsenbord: layout en hit-test', () => {
   const keys = keyLayout(60, 2);   // C4..C6
@@ -56,6 +56,31 @@ describe('schermtoetsenbord: layout en hit-test', () => {
     expect(bendFromY(KEY_H)).toBe(1);
     expect(modFromY(KEY_H)).toBe(0);
     expect(modFromY(0)).toBe(127);
+  });
+});
+
+describe('wisselen + vibrato', () => {
+  const keys = keyLayout(60, 2), at = (m: number) => keys.find((k) => k.midi === m)!, low = KEY_H - 5;
+  it('wisselt pas een stukje voorbij de rand, naar beide kanten', () => {
+    const e = at(64), edge = e.x + KEY_W;                       // E4 | F4
+    expect(keyAtVibrato(keys, e, edge + 2, low)?.midi).toBe(64);
+    expect(keyAtVibrato(keys, e, edge + 6, low)?.midi).toBe(65);
+    expect(keyAtVibrato(keys, at(65), edge - 3, low)?.midi).toBe(65);
+    expect(keyAtVibrato(keys, at(65), edge - 7, low)?.midi).toBe(64);
+  });
+  it('van wit naar zwart kan ook (bovenaan de toetsen)', () => {
+    const cis = at(61);
+    expect(keyAtVibrato(keys, at(60), cis.x + 6, 10)?.midi).toBe(61);
+  });
+  it('de uitslag is in halve tonen, los van het bendbereik', () => {
+    const semis = (r: number) => (vibratoBend(KEY_W / 2, r) - 8192) / 8192 * r;
+    expect(semis(2)).toBeCloseTo(0.5, 2);
+    expect(semis(12)).toBeCloseTo(0.5, 2);
+  });
+  it('een stilliggende vinger wordt weer zuiver', () => {
+    let c = 0;
+    for (let i = 0; i < 300; i++) c = vibratoCenter(c, 8, 0.01);
+    expect(vibratoBend(8 - c, 2)).toBeLessThan(8192 + 5);
   });
 });
 

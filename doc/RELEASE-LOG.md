@@ -17,6 +17,22 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-27 — editor: glijden en buigen werken op elke patch met een MIDI-IN
+
+- Op de Martenot, de Mixtur en andere patches zonder bend-kabel deden het
+  lint (〰), *opzij: buigen* en het pitchwiel op het scherm niets: de MIDI-IN
+  gaf de bend niet door (B→P stond uit). De editor zet dat nu zelf aan, de
+  eerste keer dat je buigt of het lint aanraakt. De knop *MIDI-IN
+  klaarzetten* is daarmee weg.
+- Het lint zet het bendbereik op ±24 en geeft de patch zijn eigen bereik
+  terug zodra je weer op het klavier speelt.
+- Een patch die de bend zelf bekabelt (CS-80), wordt niet dubbel gebogen.
+- Nieuwe Martenot- en Mixtur-patches hebben B→P al aan, dus ook het
+  pitchwiel van een echt keyboard werkt daar.
+- Nieuwe stand *opzij: wisselen + vibrato*: wiebelen op een toets geeft
+  vibrato, zoals op de toetsen van de ondes Martenot, en pas voorbij de rand
+  wisselt de noot. Ligt de vinger stil, dan wordt de toon weer zuiver.
+
 ### 2026-12-26 — fw 0.5.126: geen fluittoon meer na een noot in Elements
 <!-- EN: No more whistling after a note in Elements -->
 Nog niet geflasht; op de Teensy niet beluisterd.

@@ -267,15 +267,18 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   spoor ("🎛 bewogen: Cutoff") en als lijn op de tijd van de song; drop-in
   vervangt ze in de regio.
   Ontwerp: [doc/plans/overdub.md](../doc/plans/overdub.md).
+- **Opzij schuiven** op het schermtoetsenbord heeft drie standen: *wisselen*
+  (naar de volgende noot), *wisselen + vibrato* (wiebelen op de toets geeft
+  vibrato, voorbij de rand wisselt de noot) en *buigen* (pitch bend).
 - **Lint** (〰 in de werkbalk van het toetsenbord, ook in de Simulatie-tab):
   in plaats van toetsen een draad zoals op het Trautonium. De plek is de
   toonhoogte, traploos (glissando, vibrato met de vinger); laag op het lint
   is hard (de druk gaat als aftertouch mee, een pen of drukgevoelig scherm
   geeft echte druk). *Aantrekken* trekt naar de halve tonen (links traploos,
-  rechts vaste halve tonen). Het lint speelt een noot plus pitch bend; dat
-  klinkt pas traploos als de MIDI-IN de bend in de toonhoogte vouwt. Staat
-  dat nog niet goed, dan verschijnt **MIDI-IN klaarzetten** (zet B→P aan en
-  Bend op het gekozen *bereik*, en past daarmee de patch aan). Eén noot
+  rechts vaste halve tonen). Het lint speelt een noot plus pitch bend; bij
+  de eerste aanraking zet het daarvoor de MIDI-IN van de patch klaar (B→P
+  aan als de patch de bend nog niet gebruikt, en Bend op het gekozen
+  *bereik*). Terug op 🎹 krijgt de patch zijn eigen bereik terug. Eén noot
   tegelijk, zoals één manuaal; een tweede vinger neemt het over. Klinkt het
   best met MIXTUR op Dyn = Press. 🎹 brengt het klavier terug.
 - **Patch kiezen**: de keuzelijst is de snelle keuze (je patches en de

@@ -9,7 +9,8 @@
 //     zijn meerdere noten;
 //   • aanslag uit de plek op de toets: laag op de toets is hard;
 //   • schuiven na de aanslag: omhoog = aftertouch (per noot én kanaal), en
-//     opzij = óf de noot wisselen (glijden, standaard) óf pitch bend
+//     opzij = óf de noot wisselen (glijden, standaard), óf
+//     wisselen met vibrato (wiebelen op de toets buigt licht), óf pitch bend
 //     (`slide: 'bend'`: één toetsbreedte = het volle bereik); loslaten zet
 //     bend en aftertouch terug.
 // Wissel 🎹/〰: in plaats van het klavier een lint (Trautonium-draad,
@@ -18,18 +19,18 @@
 // browser; `ribbon` (van de aanroeper) zegt of de MIDI-IN klaarstaat.
 // De component weet niets van de engine: hij roept de callbacks.
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { nlen } from '../../i18n';
 import { RIBBON_BENDS } from './ribbonLayout';
-import type { RibbonMidiIn } from './ribbonSetup';
+import { restoreBendRange, type RibbonMidiIn } from './ribbonSetup';
 import { ScreenRibbon } from './ScreenRibbon';
 import {
-  BEND_KEYS, KEY_H, KEY_H_TALL, KEY_W, WHEEL_W, WHEELS_W, aftertouchFor, bendFor, bendFromY, keyAt, keyLayout, layoutWidth, modFromY, velocityAt, wheelAt,
+  BEND_KEYS, KEY_H, KEY_H_TALL, KEY_W, WHEEL_W, WHEELS_W, aftertouchFor, bendFor, bendFromY, keyAt, keyAtVibrato, keyLayout, layoutWidth, modFromY, velocityAt, vibratoBend, vibratoCenter, wheelAt,
   type KeyRect, type Wheel,
 } from './screenKeysLayout';
 
-export type SlideMode = 'note' | 'bend';
+export type SlideMode = 'note' | 'vibrato' | 'bend';
 
 /** Stijl van een knop in de werkbalk van het toetsenbord: vaste hoogte,
  *  inhoud gecentreerd. Ook voor knoppen van buiten (`extra`). */
@@ -55,7 +56,7 @@ function stored(key: string): string | null { try { return localStorage.getItem(
 function store(key: string, value: string): void { try { localStorage.setItem(key, value); } catch { /* geen opslag */ } }
 
 export function ScreenKeys({
-  octave, octaves = 2, onNoteOn, onNoteOff, onOctave, onAftertouch, onBend, onMod, onSustain, pedal, slide = 'note', onSlide,
+  octave, octaves = 2, onNoteOn, onNoteOff, onOctave, onAftertouch, onBend: sendBend, onMod, onSustain, pedal, slide = 'note', onSlide,
   bendKeys = 1, onBendKeys, tall = false, onTall, onPanic, extra, maxWidth = 560, hint, ribbon,
 }: {
   octave: number; octaves?: number;
@@ -72,7 +73,7 @@ export function ScreenKeys({
   onSustain?: (on: boolean) => void;
   /** Pedaalschuif (expressie/wah): het label zegt welk CC-nummer, 0..127. */
   pedal?: { label: string; onChange: (value: number) => void };
-  /** Wat opzij schuiven doet: de noot wisselen of buigen. */
+  /** Wat opzij schuiven doet: de noot wisselen, wisselen met vibrato, of buigen. */
   slide?: SlideMode;
   onSlide?: (mode: SlideMode) => void;
   /** Hoeveel toetsbreedtes opzij het volle bendbereik is (bend-stand). */
@@ -102,6 +103,11 @@ export function ScreenKeys({
   });
   const setRange = (v: number): void => { setRangeState(v); store(RANGE_KEY, String(v)); };
   const isRibbon = input === 'ribbon';
+  // Een patch die de bend nergens voor gebruikt, buigt vanaf de eerste keer
+  // dat je buigt (wiel, opzij schuiven): MIDI-IN `bendPitch` gaat dan aan.
+  const onBend = sendBend && ((v: number): void => { if (v !== 8192 && !isRibbon) ribbon?.enableBend(); sendBend(v); });
+  // Op het klavier hoort het eigen bendbereik van de patch, niet dat van het lint.
+  useEffect(() => { if (!isRibbon) restoreBendRange(); }, [isRibbon]);
   // Wielen links (alleen met onMod); de toetsen schuiven dan WHEELS_W op.
   const wheels = !!onMod && input === 'keys';
   const off = wheels ? WHEELS_W : 0;
@@ -120,7 +126,7 @@ export function ScreenKeys({
   const wheelHeld = useRef(new Map<number, Wheel>());
   const svgRef = useRef<SVGSVGElement>(null);
   // pointerId → noot en aanslagplek; en de ingedrukte noten voor de kleur.
-  const held = useRef(new Map<number, { midi: number; x0: number; y0: number; at: number }>());
+  const held = useRef(new Map<number, { midi: number; x0: number; y0: number; at: number; x: number }>());
   const [down, setDown] = useState<Set<number>>(new Set());
   const heldNotes = () => new Set([...held.current.values()].map((h) => h.midi));
 
@@ -134,7 +140,7 @@ export function ScreenKeys({
     const prev = held.current.get(pointerId);
     if (prev?.midi === k.midi) return;
     if (prev) release(pointerId);
-    held.current.set(pointerId, { midi: k.midi, x0: x, y0: y, at: 0 });
+    held.current.set(pointerId, { midi: k.midi, x0: x, y0: y, at: 0, x });
     onNoteOn(k.midi, velocityAt(k, y));
     setDown(heldNotes());
   }
@@ -148,7 +154,7 @@ export function ScreenKeys({
       if (h.at > 0) onAftertouch?.(h.midi, 0);
       onNoteOff(h.midi);
     }
-    if (held.current.size === 0 && slide === 'bend') onBend?.(8192);
+    if (held.current.size === 0 && slide !== 'note') onBend?.(8192);
     setDown(still);
   }
   /** Schuiven na de aanslag: omhoog = aftertouch, opzij = bend (in de bend-stand). */
@@ -158,7 +164,28 @@ export function ScreenKeys({
     const at = aftertouchFor(y - hd.y0, h);
     if (at !== hd.at) { hd.at = at; onAftertouch?.(hd.midi, at); }
     if (slide === 'bend') onBend?.(bendFor(x - hd.x0, bendKeys));
+    else hd.x = x;
   }
+  // Vibrato: het midden (x0) kruipt naar waar de vinger rust. Dat moet ook
+  // doorlopen als de vinger stilligt, dus op een klok en niet op beweging.
+  // De bend geldt voor het hele kanaal: de nieuwste vinger bepaalt hem.
+  const wobble = useRef<(dt: number) => void>(() => { /* gezet hieronder */ });
+  const lastBend = useRef(8192);
+  wobble.current = (dt) => {
+    const hd = [...held.current.values()].pop();
+    if (!hd) { lastBend.current = 8192; return; }
+    hd.x0 = vibratoCenter(hd.x0, hd.x, dt);
+    const v = vibratoBend(hd.x - hd.x0, ribbon?.range ?? 2);
+    if (Math.abs(v - lastBend.current) < 8 && (v !== 8192 || lastBend.current === 8192)) return;
+    lastBend.current = v;
+    onBend?.(v);
+  };
+  useEffect(() => {
+    if (slide !== 'vibrato' || isRibbon) return;
+    let t = performance.now();
+    const id = setInterval(() => { const n = performance.now(); wobble.current((n - t) / 1000); t = n; }, 10);
+    return () => clearInterval(id);
+  }, [slide, isRibbon]);
 
   function wheelTo(w: Wheel, y: number): void {
     if (w === 'bend') { const v = bendFromY(y, h); setBendPos(v); onBend?.(v); }
@@ -190,6 +217,10 @@ export function ScreenKeys({
     if (!held.current.has(e.pointerId)) return;
     if (slide === 'note') {
       const k = keyAt(keys, x - off, y);
+      if (k) press(e.pointerId, k, x - off, y);
+    } else if (slide === 'vibrato') {
+      const cur = keys.find((q) => q.midi === held.current.get(e.pointerId)!.midi);
+      const k = cur ? keyAtVibrato(keys, cur, x - off, y) : keyAt(keys, x - off, y);
       if (k) press(e.pointerId, k, x - off, y);
     }
     slideTo(e.pointerId, x - off, y);
@@ -261,26 +292,19 @@ export function ScreenKeys({
             </label>
           )}
           {isRibbon && (
-            <label style={{ fontSize: 12, display: 'inline-flex', gap: 4, alignItems: 'center' }} title={nlen('Bendbereik van het lint in halve tonen; moet gelijk zijn aan de Bend-knop van de MIDI-IN', 'Bend range of the ribbon in semitones; must match the Bend knob of the MIDI-IN')}>
+            <label style={{ fontSize: 12, display: 'inline-flex', gap: 4, alignItems: 'center' }} title={nlen('Bendbereik van het lint in halve tonen; de Bend-knop van de MIDI-IN gaat vanzelf mee', 'Bend range of the ribbon in semitones; must match the Bend knob of the MIDI-IN')}>
               {nlen('bereik', 'range')}
               <select value={range} onChange={(e) => setRange(Number(e.target.value))} style={{ fontSize: 12, height: 28 }}>
                 {RIBBON_BENDS.map((r) => <option key={r} value={r}>±{r}</option>)}
               </select>
             </label>
           )}
-          {isRibbon && ribbon?.present && !ribbon.ready(range) && (
-            <button type="button" onClick={() => ribbon.fix(range)}
-              style={{ ...btn, background: '#fef3c7', borderColor: '#d97706' }}
-              title={nlen(`Het lint speelt een noot plus pitch bend. Dat klinkt pas traploos als de MIDI-IN de bend in de toonhoogte vouwt: zet B→P aan en Bend op ${range}. Dit past de patch aan.`,
-                `The ribbon plays a note plus pitch bend. It only sounds stepless once the MIDI-IN folds the bend into the pitch: switch B→P on and Bend to ${range}. This changes the patch.`)}>
-              {nlen('MIDI-IN klaarzetten', 'Set up MIDI-IN')}
-            </button>
-          )}
           {onSlide && !isRibbon && (
             <label data-tour="keys-slide" style={{ fontSize: 12, display: 'inline-flex', gap: 4, alignItems: 'center' }} title={nlen('Wat opzij schuiven over de toetsen doet; omhoog schuiven is altijd aftertouch', 'What sliding sideways across the keys does; sliding up is always aftertouch')}>
               {nlen('opzij:', 'slide:')}
               <select value={slide} onChange={(e) => onSlide(e.target.value as SlideMode)} style={{ fontSize: 12, height: 28 }}>
                 <option value="note">{nlen('wisselen', 'note')}</option>
+                <option value="vibrato">{nlen('wisselen + vibrato', 'note + vibrato')}</option>
                 <option value="bend">{nlen('buigen', 'bend')}</option>
               </select>
             </label>
@@ -308,6 +332,7 @@ export function ScreenKeys({
       </div>
       {isRibbon ? (
         <ScreenRibbon startMidi={(octave + 1) * 12} octaves={octaves} tall={tall} bendRange={range} snap={snap}
+          onTouch={() => { if (ribbon?.present && !ribbon.ready(range)) ribbon.fix(range); }}
           onNoteOn={onNoteOn} onNoteOff={onNoteOff} onBend={onBend} onAftertouch={onAftertouch} />
       ) : (
       <svg
@@ -332,7 +357,7 @@ export function ScreenKeys({
         aria-label={nlen('Toetsenbord', 'Keyboard')}
         data-tour="keys-board"
       >
-        <title>{nlen('Laag op de toets is hard; omhoog schuiven is aftertouch; opzij: noot wisselen of buigen', 'Low on the key is loud; sliding up is aftertouch; sideways: change note or bend')}</title>
+        <title>{nlen('Laag op de toets is hard; omhoog schuiven is aftertouch; opzij: noot wisselen, vibrato of buigen', 'Low on the key is loud; sliding up is aftertouch; sideways: change note, vibrato or bend')}</title>
         {wheels && (
           <g pointerEvents="none">
             {/* Pitch bend: midden = rust; het blokje toont de stand. */}

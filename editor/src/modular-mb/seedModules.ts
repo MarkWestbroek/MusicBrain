@@ -6231,7 +6231,9 @@ export function seedSoloVoicePatch(
     controlState: {
       [inst.id]: controls,
       [out.id]:  { level: 0.8 },
-      [mi.id]:   arp ?? { channel: 0, voiceCount: 1 },
+      // Martenot en Trautonium leven van het glijden: de bend werkt meteen,
+      // ook met het pitchwiel van een echt keyboard.
+      [mi.id]:   arp ?? { channel: 0, voiceCount: 1, ...(typeId === 'tp_mmb_martenot' || typeId === 'tp_mmb_mixtur' ? { bendPitch: 1 } : {}) },
       ...(fxm ? { [fxm.id]: fx!.controls ?? {} } : {}),
     },
     envelopes: [], lfos: [],

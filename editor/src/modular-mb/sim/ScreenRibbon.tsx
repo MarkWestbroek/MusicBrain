@@ -17,13 +17,15 @@ import { RIBBON_H, RIBBON_H_TALL, RIBBON_SEMI, RibbonPlayer, ribbonWidth } from 
 const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 
 export function ScreenRibbon({
-  startMidi, octaves = 2, tall = false, bendRange, snap, onNoteOn, onNoteOff, onBend, onAftertouch,
+  startMidi, octaves = 2, tall = false, bendRange, snap, onTouch, onNoteOn, onNoteOff, onBend, onAftertouch,
 }: {
   startMidi: number; octaves?: number; tall?: boolean;
   /** Bendbereik van de ontvanger in halve tonen (moet gelijk zijn aan MIDI-IN `bendRange`). */
   bendRange: number;
   /** 0 = traploos, 1 = vaste halve tonen. */
   snap: number;
+  /** Vlak voor een vinger neerkomt: de MIDI-IN klaarzetten. */
+  onTouch?: () => void;
   onNoteOn: (midi: number, velocity: number) => void;
   onNoteOff: (midi: number) => void;
   onBend?: (value14: number) => void;
@@ -50,6 +52,7 @@ export function ScreenRibbon({
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.preventDefault();
     svgRef.current?.setPointerCapture(e.pointerId);
+    onTouch?.();
     const { x, y } = pointOf(e);
     player.current!.down(e.pointerId, x, y, e.pressure);
     setMarker(player.current!.marker());

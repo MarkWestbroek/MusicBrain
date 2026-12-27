@@ -72,7 +72,7 @@ export function seedMartenotPolyPatch(project: ModularProject, voiceCount = 4): 
       c(diff, 'out', out, 'r'),
     ],
     controlState: {
-      [mi.id]:     { channel: 0, voiceCount: N, steal: 0 },
+      [mi.id]:     { channel: 0, voiceCount: N, steal: 0, bendPitch: 1 },
       [master.id]: { onde: 0.8, creux: 0.15, souffle: 0.05, glide: 0, vib: 0.18, vib_rate: 5.5, touche: 0, attack: 12, release: 400, bright: 0.6, level: 0.7 },
       [mixer.id]:  Object.fromEntries(Array.from({ length: N }, (_, i) => [[`vol${i + 1}`, 0.5], [`pan${i + 1}`, 0]]).flat()) as Record<string, ControlValue>,
       [diff.id]:   { type: 1, mix: 0.5, tune: 0, ring: 0.55, gong: 196, level: 1 },
