@@ -91,6 +91,8 @@
 #include "AcidModule.h"
 #include "MixturModule.h"
 #include "MartenotModule.h"
+#include "VlToneModule.h"
+#include "VlRhythmModule.h"
 #include "DiffuseurModule.h"
 #include "ArpModule.h"
 #include "CmiModule.h"
@@ -221,6 +223,8 @@ inline void registerAllRuntimeModules() {
     AcidModule::registerFactory();      // 303-stijl basstem met accent en slide
     MixturModule::registerFactory();    // Trautonium-stem: glimlamp, ondertoondelers, vaste formanten
     MartenotModule::registerFactory();  // Ondes Martenot-stem: tiroir, touche, vibrato
+    VlToneModule::registerFactory();    // Casio VL-1: de stem (pulsvormen, ADSR in cijfers)
+    VlRhythmModule::registerFactory();  // Casio VL-1: de ritmebox (Po, Pi, Sha)
     DiffuseurModule::registerFactory(); // Martenot-luidsprekers: Principal, Palme, Métallique
     ArpModule::registerFactory();       // arpeggiator: hoort zelf MIDI-noten
     CmiModule::registerFactory();       // Fairlight CMI-stem: golfvormsynthese, 32 segmenten

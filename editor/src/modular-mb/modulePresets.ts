@@ -58,6 +58,16 @@ export const MODULE_PRESETS: Record<string, ModulePreset[]> = {
     { name: 'Wurli', values: { type: 1, timbre: 0.4, bell: 0.3, decay: 0.45, drive: 0.45, tremolo: 0.35, trem_rate: 5.5, damper: 0.65 } },
     { name: 'Wurli vuil', values: { type: 1, timbre: 0.6, bell: 0.4, decay: 0.4, drive: 0.85, tremolo: 0, damper: 0.7 } },
   ],
+  // VL-TONE: de fabrieksklanken en de voorbeelden uit de handleiding van de VL-1, als ADSR-getal.
+  tp_mmb_vltone: [
+    { name: 'Piano', values: { sound: 0, attack: 0, decay: 4, suslevel: 5, sustime: 3, release: 2, vibrato: 0, tremolo: 0 } },
+    { name: 'Fantasy', values: { sound: 1, attack: 0, decay: 0, suslevel: 9, sustime: 9, release: 6, vibrato: 3, tremolo: 0 } },
+    { name: 'Violin', values: { sound: 2, attack: 3, decay: 0, suslevel: 9, sustime: 9, release: 1, vibrato: 3, tremolo: 0 } },
+    { name: 'Flute', values: { sound: 3, attack: 3, decay: 0, suslevel: 9, sustime: 9, release: 1, vibrato: 3, tremolo: 0 } },
+    { name: 'Guitar', values: { sound: 4, attack: 1, decay: 0, suslevel: 7, sustime: 1, release: 2, vibrato: 0, tremolo: 0 } },
+    { name: 'English horn', values: { sound: 6, attack: 1, decay: 0, suslevel: 7, sustime: 9, release: 1, vibrato: 3, tremolo: 0 } },
+    { name: 'Synthe-sound', values: { sound: 7, attack: 0, decay: 0, suslevel: 9, sustime: 9, release: 9, vibrato: 2, tremolo: 4 } },
+  ],
   // ACID (303): wave 0 Saw, 1 Sqr.
   tp_mmb_acid: [
     { name: 'Klassiek', values: { wave: 0, cutoff: 0.35, res: 0.7, envmod: 0.6, decay: 0.4, accent: 0.6 } },

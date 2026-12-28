@@ -1,6 +1,6 @@
 {
   "$comment": "GEGENEREERD door tools/contract_dump.py — niet met de hand bewerken. Poort-ids zijn letterlijk wat de firmware accepteert (aliassen als out/out_l en naam/naam_cv staan er dus allebei in).",
-  "firmwareVersion": "0.5.127",
+  "firmwareVersion": "0.5.128",
   "modules": {
     "...": {
       "typeId": "...",
@@ -3211,6 +3211,51 @@
           "lamp": "0.5.78"
         }
       }
+    },
+    "tp_mmb_vlrhythm": {
+      "typeId": "tp_mmb_vlrhythm",
+      "source": "firmware/app-modular-brain/src/VlRhythmModule.h",
+      "ports": [
+        "bar",
+        "clock",
+        "out",
+        "pi",
+        "po",
+        "reset",
+        "sha",
+        "start",
+        "step"
+      ],
+      "controls": [
+        "extclock",
+        "level",
+        "rhythm",
+        "run",
+        "tempo"
+      ]
+    },
+    "tp_mmb_vltone": {
+      "typeId": "tp_mmb_vltone",
+      "source": "firmware/app-modular-brain/src/VlToneModule.h",
+      "ports": [
+        "env",
+        "gate",
+        "out",
+        "voct"
+      ],
+      "controls": [
+        "attack",
+        "decay",
+        "level",
+        "octave",
+        "release",
+        "sound",
+        "suslevel",
+        "sustime",
+        "tremolo",
+        "tune",
+        "vibrato"
+      ]
     },
     "tp_mmb_wah": {
       "typeId": "tp_mmb_wah",

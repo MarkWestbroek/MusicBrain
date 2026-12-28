@@ -385,6 +385,28 @@ export const MODULE_HELP: Readonly<Record<string, ModuleHelp>> = {
       perc: ['Volume van bongo, conga, claves, koebel en rimshot.', 'Level of bongo, conga, claves, cowbell and rimshot.'],
     },
   },
+  tp_mmb_vlrhythm: {
+    about: ['De ritmebox van de Casio VL-1: drie klanken, tien ritmes.', 'The rhythm box of the Casio VL-1: three sounds, ten rhythms.'],
+    controls: {
+      rhythm: ['Kiest het ritme; het display toont de naam.', 'Picks the rhythm; the display shows its name.'],
+      tempo: ['Het tempo (volgt ♩ in de werkbalk).', 'The tempo (follows ♩ in the toolbar).'],
+      run: ['Start en stopt het ritme.', 'Starts and stops the rhythm.'],
+    },
+  },
+  tp_mmb_vltone: {
+    about: ['De stem van de Casio VL-1: acht cijfers maken de klank.', 'The voice of the Casio VL-1: eight digits make the sound.'],
+    controls: {
+      sound: ['De golfvorm; het display toont de naam.', 'The waveform; the display shows its name.'],
+      attack: ['Hoe traag de noot opkomt (0 = meteen).', 'How slowly the note fades in (0 = at once).'],
+      decay: ['Hoe traag hij na de aanslag zakt.', 'How slowly it drops after the attack.'],
+      suslevel: ['Het niveau waar hij op blijft hangen.', 'The level it settles at.'],
+      sustime: ['Hoe lang hij daar blijft (9 = zolang je de toets vasthoudt).', 'How long it stays there (9 = as long as you hold the key).'],
+      release: ['Hoe lang hij naklinkt na het loslaten.', 'How long it rings on after you let go.'],
+      vibrato: ['Zweving in de toonhoogte (0 = uit, hoger = trager en dieper).', 'Wobble in pitch (0 = off, higher = slower and deeper).'],
+      tremolo: ['Zweving in het volume (0 = uit, hoger = trager).', 'Wobble in volume (0 = off, higher = slower).'],
+      octave: ['De octaafschuif: laag, midden, hoog.', 'The octave slider: low, middle, high.'],
+    },
+  },
   tp_mmb_pads: {
     about: ['Drukknoppen.', 'Push buttons.'],
     controls: {

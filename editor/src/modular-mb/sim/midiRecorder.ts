@@ -146,7 +146,7 @@ export function tempoControl(project: ModularProject, patch: Patch): { moduleId:
   }
   return null;
 }
-const TEMPO_TYPES = new Set(['tp_mmb_rhythm', 'tp_mmb_grids', 'tp_mmb_marbles', 'tp_mmb_clock']);
+const TEMPO_TYPES = new Set(['tp_mmb_rhythm', 'tp_mmb_vlrhythm', 'tp_mmb_grids', 'tp_mmb_marbles', 'tp_mmb_clock']);
 
 /** Verzamelt MIDI tijdens een opname. */
 export class MidiRecorder {

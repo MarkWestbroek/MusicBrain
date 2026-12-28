@@ -219,6 +219,8 @@ sel epiano && build epiano tp_mmb_epiano "$LIB/mmb-dsp" --
 sel rhythm && build rhythm tp_mmb_rhythm "$LIB/mmb-dsp" --
 sel synthex && build synthex tp_mmb_synthex "$LIB/mmb-dsp" --
 sel tube && build tube tp_mmb_tube "$LIB/mmb-dsp" --
+sel vltone && build vltone tp_mmb_vltone "$LIB/mmb-dsp" --
+sel vlrhythm && build vlrhythm tp_mmb_vlrhythm "$LIB/mmb-dsp" --
 
 sel envfollower && build envfollower tp_mmb_env_follower "$LIB/mmb-dsp" --
 sel envfollower && EXTRA="-DMMB_EF_CELLS=1" build envfollower tp_mmb_env_follower_mono "$LIB/mmb-dsp" --

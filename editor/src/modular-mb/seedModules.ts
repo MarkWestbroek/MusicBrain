@@ -4995,6 +4995,85 @@ function mmbMorph() {
   });
 }
 
+// MMB VL-TONE en VL-RHYTHM — de stem en de ritmebox van de Casio VL-1
+// (firmware tp_mmb_vltone en tp_mmb_vlrhythm).
+/** Volgorde gelijk aan het eerste cijfer van het ADSR-getal van de VL-1. */
+export const VL_SOUND_NAMES = ['Piano', 'Fantasy', 'Violin', 'Flute', 'Guitar 1', 'Guitar 2', 'Eng. Horn', 'Electro 1', 'Electro 2', 'Electro 3'];
+/** Volgorde gelijk aan kVlPatterns in firmware/lib/mmb-dsp/mmb_dsp/vl_rhythm.h. */
+export const VL_RHYTHM_NAMES = ['March', 'Waltz', '4-Beat', 'Swing', 'Rock 1', 'Rock 2', 'Bossa nova', 'Samba', 'Rhumba', 'Beguine'];
+function mmbVlTone() {
+  const w = W(14);
+  const col = (i: number): number => w * (0.125 + i * 0.25);          // vier kolommen
+  const digit = (id: string, label: string, x: number, y: number, def: number, color = '#1f2937') =>
+    knob(id, label, x, y, { size: 'small', min: 0, max: 9, def, step: 1, color });
+  return assemble({
+    typeId: 'tp_mmb_vltone', categoryId: 'vco',
+    variant: 'VL-Tone (Casio VL-1-stem)',
+    brand: 'MMB', model: 'VL-TONE',
+    hp: 14, texture: 'aluminum', baseColor: '#e9e6dc', internal: true,
+    texts: [
+      { x: w/2, y: 8, text: 'VL-TONE', fontSize: 2.4, color: '#111827', align: 'middle' },
+      { x: w/2, y: 13, text: 'pulsvormen · ADSR in cijfers', fontSize: 1.1, color: '#374151', align: 'middle' },
+      { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#111827', align: 'middle' },
+    ],
+    items: [
+      display('soundName', w*0.36, 24, { digits: 9, style: 'led-green', bindTo: 'sound', lookup: [VL_SOUND_NAMES], text: 'Fantasy', size: 'medium' }),
+      knob('sound', 'Sound', w*0.80, 26, { size: 'medium', min: 0, max: 9, def: 1, step: 1, color: '#f97316' }),
+      // De cijfers 2..6 van het ADSR-getal.
+      digit('attack', 'Attack', col(0), 50, 0),
+      digit('decay', 'Decay', col(1), 50, 0),
+      digit('suslevel', 'Sus lvl', col(2), 50, 9),
+      digit('sustime', 'Sus time', col(3), 50, 9),
+      digit('release', 'Release', col(0), 72, 6),
+      // De cijfers 7 en 8.
+      digit('vibrato', 'Vibrato', col(1), 72, 3, '#2563eb'),
+      digit('tremolo', 'Tremolo', col(2), 72, 0, '#2563eb'),
+      knob('level', 'Level', col(3), 72, { size: 'small', min: 0, max: 1, def: 0.8, color: '#1f2937' }),
+      sw('octave', 'Octave', col(0), 94, ['Low', 'Mid', 'High'], 1),
+      knob('tune', 'Tune', col(1), 94, { size: 'small', min: -1, max: 1, def: 0, unit: 'semi', color: '#1f2937' }),
+      inPort('voct', 'V/Oct', 'cv', col(0), 114),
+      inPort('gate', 'Gate', 'gate', col(1), 114),
+      outPort('env', 'Env', 'cv', col(2), 114),
+      outPort('out', 'Out', 'audio', col(3), 114),
+    ],
+    notes: 'De stem van de Casio VL-1 (1981), het rekenmachine-keyboardje. De hele klank komt uit één chip: een pulsvorm op een raster van zestienden van de periode, een envelope die in 15 niveaus om de 12 ms een stap zet, en een kleine RC-schakeling die de trapjes rondt. Op de VL-1 maak je een eigen klank met een getal van acht cijfers in het rekenmachinegeheugen; hier is elk cijfer een knop van 0 tot 9, in dezelfde volgorde: Sound (golfvorm), Attack, Decay, Sus lvl, Sus time (9 = blijft staan zolang de toets vastzit), Release, Vibrato, Tremolo. De fabrieksklanken als getal: Piano 00453200, Fantasy 10099630, Violin 23099130, Flute 33099130, Guitar 41071200; ze staan ook als presets. Sound: Piano (puls 11/16), Fantasy (blokgolf, een octaaf hoger), Violin (vijf pulsen van afnemende breedte), Flute (blokgolf), Guitar 1 en 2 en English Horn (smalle pulsen, een octaaf lager), Electro 1 tot 3 (Piano, Fantasy en Violin die om de 10 ms een octaaf omlaag en terug springen). Vibrato en Tremolo: 0 is uit; een hoger cijfer is trager (vibrato 15/cijfer Hz, tremolo 35/cijfer Hz) en bij vibrato ook dieper. Octave is de schuif Low/Middle/High, Tune de stemschroef (een halve toon op en neer). Env geeft de envelope in zijn 15 stappen. Mono: één noot tegelijk, zoals het origineel. De golfvormen en tijden komen uit de VL1-emulator van PolyValens (2006, CC0/MIT); dat is een emulatie op het gehoor en met metingen, nog niet tegen een echt apparaat geijkt.',
+  });
+}
+
+function mmbVlRhythm() {
+  const w = W(12);
+  const col = (i: number): number => w * (0.14 + i * 0.24);          // vier kolommen
+  return assemble({
+    typeId: 'tp_mmb_vlrhythm', categoryId: 'drum',
+    variant: 'VL-Rhythm (Casio VL-1-ritmebox)',
+    brand: 'MMB', model: 'VL-RHYTHM',
+    hp: 12, texture: 'aluminum', baseColor: '#e9e6dc', internal: true,
+    texts: [
+      { x: w/2, y: 8, text: 'VL-RHYTHM', fontSize: 2.2, color: '#111827', align: 'middle' },
+      { x: w/2, y: 13, text: 'po · pi · sha', fontSize: 1.1, color: '#374151', align: 'middle' },
+      { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#111827', align: 'middle' },
+    ],
+    items: [
+      display('rhythmName', w*0.36, 24, { digits: 10, style: 'led-green', bindTo: 'rhythm', lookup: [VL_RHYTHM_NAMES], text: 'Rock 1', size: 'medium' }),
+      knob('rhythm', 'Rhythm', w*0.80, 26, { size: 'medium', min: 0, max: VL_RHYTHM_NAMES.length - 1, def: 4, step: 1, color: '#f97316' }),
+      knob('tempo', 'Tempo', col(0) + w*0.06, 50, { size: 'large', min: 20, max: 300, def: 120, unit: 'bpm', color: '#1f2937' }),
+      toggle('run', 'Run', col(2), 48, true),
+      toggle('extclock', 'ExtClk', col(3), 48),
+      knob('level', 'Level', col(3), 72, { size: 'small', min: 0, max: 1, def: 0.8, color: '#1f2937' }),
+      inPort('po', 'Po', 'gate', col(0), 72),
+      inPort('pi', 'Pi', 'gate', col(1), 72),
+      inPort('sha', 'Sha', 'gate', col(2), 72),
+      inPort('start', 'Start', 'gate', col(0), 94),
+      inPort('clock', 'Clk', 'gate', col(1), 94),
+      inPort('reset', 'Rst', 'gate', col(2), 94),
+      outPort('step', 'Step', 'gate', col(0), 114),
+      outPort('bar', 'Bar', 'gate', col(1), 114),
+      outPort('out', 'Out', 'audio', col(3), 114),
+    ],
+    notes: 'De ritmebox van de Casio VL-1 (1981). Drie klanken uit dezelfde chip als de stem, bij Casio Po, Pi en Sha genoemd. Po: een blokgolf van ongeveer 780 Hz die in 38 ms in vijftien stappen uitsterft. Pi: dezelfde stoot op dubbele snelheid, 19 ms. Sha: ruis uit een schuifregister, 160 ms, eerst snel en dan traag omlaag. Er klinkt er altijd maar één tegelijk: een nieuwe slag kapt de vorige af, zoals op het origineel. Tien ritmes: March, Waltz, 4-Beat, Swing, Rock 1, Rock 2, Bossa nova, Samba, Rhumba en Beguine. Tempo in bpm per tel (de VL-1 zelf loopt van ongeveer 80 tot 340, stand 4 is 180). Run start en stopt; een puls op Start doet hetzelfde. Met ExtClk loopt hij op een externe klok, een puls per tel op Clk; Rst zet hem terug op het begin. De ingangen Po, Pi en Sha spelen de klanken los, bijvoorbeeld vanuit een sequencer, Euclid of RATCHET; zet Run dan uit. Step geeft een puls per kwart tel, Bar aan het begin van het patroon. De patronen en klankparameters komen uit de VL1-emulator van PolyValens (2006, CC0/MIT); nog niet tegen een echt apparaat geijkt.',
+  });
+}
+
 // MMB RHYTHM — 16 HP. Ritmebox met de CR-78-presets (firmware tp_mmb_rhythm).
 /** Volgorde gelijk aan kCr78Patterns in firmware/lib/mmb-dsp/mmb_dsp/rhythm_box.h. */
 export const RHYTHM_NAMES = ['Rock 1', 'Rock 2', 'Rock 3', 'Rock 4', 'Disco 1', 'Disco 2', 'Waltz', 'Shuffle',
@@ -5334,6 +5413,7 @@ export function seedInternals(project: ModularProject): ModularProject {
   all.push(mmbSem(), mmbComplex(), mmbWah(), mmbEnsemble(), mmbEPiano());
   all.push(mmbPads(), mmbFaders(), mmbKnobs(), mmbMorph());
   all.push(mmbRhythm(), mmbPercuter(), mmbSynthex());
+  all.push(mmbVlTone(), mmbVlRhythm());
   const newTypes = all.map((x) => x.type);
 
   // Upgrade-pad: bestaande interne types worden in-place VERVANGEN (zelfde

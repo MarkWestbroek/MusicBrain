@@ -56,9 +56,11 @@ export const CATALOG: Record<string, CatalogEntry> = {
   tp_mmb_peaks:     { short: 'Peaks',    kind: 'drum',   aliases: ['peaks', 'drum', 'drums'] },
   tp_mmb_cr78:      { short: 'CR-78',    kind: 'drum',   aliases: ['cr78', 'cr 78', 'roland drum'] },
   tp_mmb_rhythm:    { short: 'Rhythm',   kind: 'drum',   aliases: ['rhythm box', 'ritmebox', 'ritmekast', 'drumcomputer', 'drum machine', 'preset ritmes'] },
+  tp_mmb_vlrhythm:  { short: 'VL-Rhythm', kind: 'drum',  aliases: ['vl rhythm', 'vlrhythm', 'casio ritme', 'casio drums', 'po pi sha', 'vl1 ritme'] },
   tp_mmb_percuter:  { short: 'Percuter', kind: 'drum',   aliases: ['percuter', '8 bit drums', '8bit drums', 'cartridge drums', 'sample drums'] },
   // klassiekers en emulaties
   tp_mmb_acid:      { short: 'Acid',     kind: 'source', aliases: ['acid', '303', 'tb303', 'tb 303', 'bassline', 'acid bas'] },
+  tp_mmb_vltone:    { short: 'VL-Tone',  kind: 'source', aliases: ['vl tone', 'vltone', 'vl1', 'vl 1', 'casio', 'casio vl1', 'casio vl tone'] },
   tp_mmb_sid:       { short: 'SID',      kind: 'source', aliases: ['sid', 'c64', 'commodore', 'commodore 64', '6581', '8580', 'chiptune'] },
   tp_mmb_sid3:      { short: 'SID-3',    kind: 'source', aliases: ['sid3', 'sid 3', 'sid 3 osc', 'sid per stem'] },
   tp_mmb_synthex:   { short: 'Synthex',  kind: 'source', aliases: ['synthex', 'elka', 'elka synthex'] },

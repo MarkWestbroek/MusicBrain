@@ -17,6 +17,46 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-28 — fw 0.5.128: de Casio VL-1 als twee modules (VL-TONE en VL-RHYTHM)
+<!-- EN: The Casio VL-1 as two modules (VL-TONE and VL-RHYTHM) -->
+Nog niet geflasht; rekentijd op de Teensy niet gemeten. Klank nog niet
+beluisterd en niet tegen een echt apparaat geijkt.
+- **VL-TONE** (`tp_mmb_vltone`): de stem. Tien golfvormen (Piano, Fantasy,
+  Violin, Flute, Guitar 1 en 2, English Horn, Electro 1 tot 3), allemaal
+  pulsvormen op een raster van zestienden van de periode. De envelope loopt in
+  15 niveaus met stappen van 12 ms; een RC-schakeling erachter rondt de
+  trapjes. De acht cijfers van het ADSR-getal van de VL-1 zijn acht knoppen
+  van 0 tot 9 (Sound, Attack, Decay, Sus lvl, Sus time, Release, Vibrato,
+  Tremolo), plus de octaafschuif en de stemschroef. Mono, zoals het origineel.
+  De vijf fabrieksklanken en de voorbeelden uit de handleiding staan als
+  presets.
+- **VL-RHYTHM** (`tp_mmb_vlrhythm`): de ritmebox. Drie klanken: Po (blokgolf
+  ~780 Hz, 38 ms), Pi (dezelfde stoot op dubbele snelheid, 19 ms) en Sha
+  (ruis uit een schuifregister, 160 ms). Tien ritmes: March, Waltz, 4-Beat,
+  Swing, Rock 1, Rock 2, Bossa nova, Samba, Rhumba, Beguine. Tempo, Run,
+  externe klok (een puls per tel) en reset zoals de RHYTHM-module; de drie
+  klanken zijn ook los te spelen via de ingangen Po, Pi en Sha.
+- **Bron.** Golfvormen, envelope-tabellen, de RC-schakeling, de drumklanken
+  en de patronen komen uit de VL1-emulator van PolyValens (2006), vrijgegeven
+  onder CC0-1.0 of MIT (github.com/linuxmao-org/VL1-emulator). Dat is zelf een
+  emulatie. De code hier is eigen (`mmb_dsp/vl_tone.h`, `mmb_dsp/vl_rhythm.h`):
+  pulsen met polyBLEP in plaats van 16× oversampling.
+- **Vergeleken met die emulatie** (hun code native gebouwd, dezelfde noot):
+  boventonen binnen ongeveer 1 dB, het verloop van de envelope binnen 0,5 dB
+  (mediaan), begin en einde van de noot binnen enkele tientallen ms. Electro 3
+  met tremolo wijkt tot 5 dB af in de boventonen. Sterkste alias bij een
+  grondtoon van 1,35 kHz: −46 tot −57 dB.
+- **Wat afwijkt of onzeker is.** Vibrato en tremolo volgen de emulatie
+  (15/cijfer en 35/cijfer Hz: een hoger cijfer is trager), terwijl de
+  handleiding zegt dat een hoger cijfer meer effect geeft. De Electro-klanken
+  springen op een vaste 10,4 ms (tempostand 4); op de VL-1 volgt dat het tempo.
+  Tempo is hier in bpm per tel, niet de schaal −9..+9.
+- **Editor**: panelen met display voor de klank- en ritmenaam, uitleg per
+  knop, receptcatalogus (casio, vl1), speelfront, voorbeeldpatch "VL-1 (stem +
+  ritme)" onder de solo-instrumenten. VL-RHYTHM volgt het patchtempo.
+- **Tests**: `sim/wasmVl1.test.ts` (toonhoogte per golfvorm, envelope-stappen,
+  de tien patronen per kwart tel, duur van Po/Pi/Sha, start en externe klok).
+
 ### 2026-12-28 — fw 0.5.127: de Teensy voert een morph-patch zelf uit (MORPH-module)
 <!-- EN: The Teensy runs a morph patch itself (MORPH module) -->
 FW-MORPH-1 en FW-MORPH-2 uit [plans/morph-a-b.md](plans/morph-a-b.md). Compileert

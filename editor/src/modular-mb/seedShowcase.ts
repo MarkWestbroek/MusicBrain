@@ -415,6 +415,45 @@ export function seedRhythmBoxPatch(project: ModularProject): ModularProject {
   return finish(p, mods, rack, patch);
 }
 
+/** De Casio VL-1 als twee modules: de stem onder het toetsenbord, de ritmebox ernaast. */
+export function seedVl1Patch(project: ModularProject): ModularProject {
+  const { p, mods, rack } = build(project, ['tp_mmb_midiin', 'tp_mmb_vltone', 'tp_mmb_vlrhythm', 'tp_mmb_pads', 'tp_mmb_mixer', 'tp_mmb_out'],
+    'VL-1', 'MidiIn → VL-TONE en VL-RHYTHM → Mixer → OUT; PADS 1 start/stopt het ritme.');
+  const [midi, tone, box, pads, mixer, out] = mods as [ModuleInstance, ModuleInstance, ModuleInstance, ModuleInstance, ModuleInstance, ModuleInstance];
+  const patch: Patch = {
+    id: uid('patch'), name: 'VL-1 (stem + ritme)',
+    description: 'De Casio VL-1 als twee modules. Speel de stem op het toetsenbord en kies de klank met Sound; de knoppen Attack tot en met Tremolo zijn de cijfers van het ADSR-getal (Fantasy is 1 0 0 9 9 6 3 0). De ritmebox loopt mee: draai aan Rhythm, pad 1 start en stopt, pad 2 zet terug op de één. Eén noot tegelijk, zoals het origineel. De klanken en ritmes komen uit een emulatie en zijn nog niet tegen een echt apparaat geijkt.',
+    voiceCount: 1, rackIds: [rack.id],
+    connections: cables([
+      [midi, 'pitch', tone, 'voct'],
+      [midi, 'gate', tone, 'gate'],
+      [pads, 'trig_1', box, 'start'],
+      [pads, 'trig_2', box, 'reset'],
+      [tone, 'out', mixer, 'in1'],
+      [box, 'out', mixer, 'in2'],
+      [mixer, 'out_l', out, 'l'],
+      [mixer, 'out_r', out, 'r'],
+    ]),
+    controlLabels: { [pads.id]: { b1: 'Start/Stop', b2: 'Restart' } },
+    controlState: {
+      [tone.id]: { sound: 1, attack: 0, decay: 0, suslevel: 9, sustime: 9, release: 6, vibrato: 3, tremolo: 0, octave: 1, tune: 0, level: 0.8 },
+      [box.id]: { rhythm: 4, tempo: 150, run: 1, extclock: 0, level: 0.8 },
+      [mixer.id]: { vol1: 0.7, pan1: 0, vol2: 0.55, pan2: 0 },
+      [out.id]: { level: 0.85 },
+    },
+    fronts: [playFront(4, [
+      'Stem', [tone, 'soundName', undefined, 'large'], [tone, 'sound'], [tone, 'octave'],
+      [tone, 'attack'], [tone, 'decay'], [tone, 'suslevel'], [tone, 'sustime'],
+      [tone, 'release'], [tone, 'vibrato'], [tone, 'tremolo'],
+      'Ritme', [box, 'rhythmName', undefined, 'large'], [box, 'rhythm'], [box, 'tempo'],
+      [pads, 'b1'], [pads, 'b2'],
+      'Mix', [mixer, 'vol1', 'Stem'], [mixer, 'vol2', 'Ritme'],
+    ])],
+    envelopes: [], lfos: [],
+  };
+  return finish(p, mods, rack, patch);
+}
+
 /** Synthex met acht stemmen, de pitch-wheel op de joystick-X. */
 export function seedSynthexPolyPatch(project: ModularProject): ModularProject {
   const N = 8;
