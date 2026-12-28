@@ -81,6 +81,24 @@ describe('expandPolyConnections', () => {
     expect(pairs(expandPolyConnections([c('midiin', 'pitch', 'smp', 'voct_1')], o)))
       .toEqual(['midiin.pitch1->smp.voct_1', 'midiin.pitch2->smp.voct_2', 'midiin.pitch3->smp.voct_3']);
   });
+
+  it('koppelt een groep losse modules aan cellen: stem v ↔ cel v', () => {
+    // Vier DX7's naar de cellen van een Octa-VCF, en een envelope per stem
+    // naar de cutoff van elke cel. Zonder deze regel ging alleen stem 1 naar
+    // alle cellen en klonk de patch mono en paraphoon.
+    const cells = ['flt#1', 'flt#2', 'flt#3', 'flt#4'];
+    const o = opts({
+      groups: new Map([['vco1', VOICES], ['flt#1', cells]]),
+      cellMasterOf: new Map([['flt', 'flt#1']]),
+    });
+    expect(pairs(expandPolyConnections([c('vco1', 'out', 'flt', 'in_1')], o)))
+      .toEqual(['vco1.out->flt.in_1', 'vco2.out->flt.in_2', 'vco3.out->flt.in_3', 'vco4.out->flt.in_4']);
+    expect(pairs(expandPolyConnections([c('flt', 'out_1', 'vco1', 'fm')], o)))
+      .toEqual(['flt.out_1->vco1.fm', 'flt.out_2->vco2.fm', 'flt.out_3->vco3.fm', 'flt.out_4->vco4.fm']);
+    // Een losse (globale) module waaiert nog steeds uit naar alle cellen.
+    expect(pairs(expandPolyConnections([c('lfo', 'out', 'flt', 'cv_1')], o)))
+      .toEqual(['lfo.out->flt.cv_1', 'lfo.out->flt.cv_2', 'lfo.out->flt.cv_3', 'lfo.out->flt.cv_4']);
+  });
 });
 
 describe('VoiceAllocator', () => {

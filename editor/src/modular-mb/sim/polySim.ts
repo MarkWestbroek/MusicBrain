@@ -28,6 +28,7 @@ export interface PolyExpandOptions {
  *                    stemtoewijzing zit in MIDI-In zelf, zoals op de Teensy)
  *   groep  → groep : stem v → stem v
  *   groep  → global: genummerde sink (`in1` → `in1..inN`) of anders een som
+ *   modules ↔ cellen: stem v van een groep losse modules ↔ cel v
  * Werkt voor hele modules (construct A, `mod`) én voor cellen van een
  * multi-module (construct B, `mod#k` met poorten `voct_k`).
  */
@@ -66,14 +67,23 @@ export function expandPolyConnections(
           from: { moduleId: c.from.moduleId, portId: `${sp!.base}_${v + 1}` },
           to:   { moduleId: c.to.moduleId,   portId: `${dp!.base}_${v + 1}` } });
       } else if (!srcCells && dstCells) {
+        // De bron kan zelf een groep losse modules zijn (acht DX7's naar de
+        // acht cellen van een Octa-VCF): dan stem v → cel v, zoals polyExpand.
+        const sm = o.groups.get(c.from.moduleId);
+        if (sm && sm.length !== N) { out.push(c); continue; }
         for (let v = 0; v < N; v++) out.push({ ...c, id: `${c.id}#v${v}`,
-          from: srcVoice ? { moduleId: c.from.moduleId, portId: `${c.from.portId}${v + 1}` } : c.from,
+          from: sm ? { moduleId: sm[v]!, portId: c.from.portId }
+            : srcVoice ? { moduleId: c.from.moduleId, portId: `${c.from.portId}${v + 1}` } : c.from,
           to: { moduleId: c.to.moduleId, portId: `${dp!.base}_${v + 1}` } });
       } else if (srcCells && !dstCells) {
+        // En andersom: cel v → stem v van een groep losse modules.
+        const dm = o.groups.get(c.to.moduleId);
+        if (dm && dm.length !== N) { out.push(c); continue; }
         const n = numbered(c.to.portId);
         for (let v = 0; v < N; v++) out.push({ ...c, id: `${c.id}#v${v}`,
           from: { moduleId: c.from.moduleId, portId: `${sp!.base}_${v + 1}` },
-          to: { moduleId: c.to.moduleId, portId: n ? `${n.base}${n.num + v}` : c.to.portId } });
+          to: dm ? { moduleId: dm[v]!, portId: c.to.portId }
+            : { moduleId: c.to.moduleId, portId: n ? `${n.base}${n.num + v}` : c.to.portId } });
       } else {
         out.push(c);
       }
