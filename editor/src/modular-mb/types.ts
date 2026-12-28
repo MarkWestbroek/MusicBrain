@@ -680,7 +680,12 @@ export interface Patch {
    * t-wijziging herschreven; bewerken doe je in A of B. Zie
    * doc/plans/morph-a-b.md.
    */
-  morph?: { a: string; b: string; t: number };
+  morph?: {
+    a: string; b: string; t: number;
+    /** Modulatie van de morph (recipe/morphMod.ts): werkelijke stand =
+     *  t + depth · bron. Alleen in de simulator. */
+    mod?: { source: 'none' | 'modwheel' | 'aftertouch' | 'bend' | 'lfo'; depth: number; rate?: number };
+  };
   /**
    * Bewaarde versie (ED-RC-9), alleen aanwezig zolang de patch gewijzigd is
    * sinds de laatste Bewaar. Zie recipe/saved.ts.

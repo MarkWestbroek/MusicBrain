@@ -17,6 +17,29 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-28 — editor: de morph laten sturen door mod wheel, aftertouch, bend of een LFO
+
+- Het MORPH-paneel heeft een tweede regel: **Stuur met** (niets, mod wheel,
+  aftertouch, pitch bend, LFO), **diepte** (−100..100 %) en bij de LFO een
+  **snelheid** (0,05..10 Hz). Werkelijke stand = schuif + diepte × bron,
+  begrensd op A en B. Een streepje op de balk en het percentage tonen de
+  werkelijke stand; de ronde knop blijft de schuif.
+- Mod wheel en aftertouch lopen van 0 tot 1, bend en LFO van −1 tot 1. Zet
+  de schuif dus in het midden voor een LFO of bend die beide kanten op gaat.
+- De modulatie zet kabelgewichten en knoppen rechtstreeks op de simulator
+  en laat de knoppen op de panelen meedraaien. De patch zelf verandert
+  niet: geen Bewaar-melding, geen undo-punten. De keuze van bron en diepte
+  wordt wel met de morph-patch bewaard (`Patch.morph.mod`).
+- Alleen in de simulator. De Teensy volgt de modulatie niet; dat komt met
+  de MORPH-module in de firmware (FW-MORPH-2). CMI-profielen (Page 4)
+  volgen alleen de schuif, niet de modulatie. Gates en keuzeschakelaars
+  springen halverwege, ook als een LFO eroverheen loopt.
+- Code: `recipe/morphMod.ts` (`MorphModRunner`), aangeroepen vanuit
+  `SimulationPanel`; bediening in `recipe/MorphPanel.tsx`. Gemeten in
+  Chrome: mod wheel 0 → 127 brengt de cutoff van 150 naar 6000 Hz en de
+  kabelgewichten van 1/0 naar 0/1, en terug. Niet op gehoor en niet met een
+  echt keyboard geprobeerd.
+
 ### 2026-12-27 — editor: glijden en buigen werken op elke patch met een MIDI-IN
 
 - Op de Martenot, de Mixtur en andere patches zonder bend-kabel deden het

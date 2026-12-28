@@ -12,12 +12,13 @@
 // keuze in het menu Bewaar ▾ bovenaan (MorphSaveMenu): in A, in B, als nieuwe
 // patch, of als nieuwe patch die meteen op A of B komt.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { cmiTeensyFrames } from '../cmiSync';
 import { getProject, updateProject, uid } from '../store';
 import { isConnected, sendWaveform } from '../teensyLink';
 import type { ControlValue, ModularProject, Patch } from '../types';
 import { morphDescriptor, describeMorph, upsertMorph, morphPatch } from './morph';
+import { morphMod, defaultMod, MORPH_SOURCES, LFO_MIN, LFO_MAX, type MorphMod, type MorphSource } from './morphMod';
 import { savePatch } from './saved';
 
 /** Knoppen in de morph-patch die afwijken van wat de morph op stand t geeft:
@@ -108,6 +109,8 @@ export function MorphPanel(props: { project: ModularProject; patch: Patch }): JS
   const m = patch.morph;
   const [dragging, setDragging] = useState(false);
   const lastCmiPush = useRef(0);
+  // De werkelijke stand als iets de morph moduleert (anders null).
+  const live = useSyncExternalStore(morphMod.subscribe, morphMod.current, morphMod.current);
   const desc = useMemo(() => {
     if (!m) return null;
     try { return { ok: true as const, d: morphDescriptor(project, m.a, m.b) }; }
@@ -150,6 +153,15 @@ export function MorphPanel(props: { project: ModularProject; patch: Patch }): JS
     }
   }
 
+  const mod: MorphMod = m.mod ?? defaultMod('none');
+  function setMod(next: MorphMod, commit: boolean): void {
+    updateProject((p) => ({
+      ...p,
+      patches: p.patches.map((x) => (x.id === patch.id && x.morph ? { ...x, morph: { ...x.morph, mod: next } } : x)),
+    }), commit ? { forceCommit: true } : { skipHistory: true });
+  }
+  const livePct = live === null ? null : Math.round(live * 100);
+
   const pct = Math.round(t * 100);
   const btn: React.CSSProperties = { fontSize: 12, padding: '3px 10px', border: '1px solid #cbd2d9', borderRadius: 6, background: '#f8fafc', cursor: 'pointer' };
   const on = (v: number): React.CSSProperties => (t === v ? { ...btn, borderColor: 'var(--mb-accent-strong)', fontWeight: 700 } : btn);
@@ -164,6 +176,11 @@ export function MorphPanel(props: { project: ModularProject; patch: Patch }): JS
           <div style={{ position: 'absolute', left: 0, right: 0, top: 12, height: 4, background: '#cbd2d9', borderRadius: 2 }} />
           <div style={{ position: 'absolute', left: 0, top: 12, height: 4, width: `${pct}%`, background: 'var(--mb-accent)', borderRadius: 2 }} />
           <div style={{ position: 'absolute', left: '50%', top: 9, width: 1, height: 10, background: '#94a3b8' }} />
+          {/* De werkelijke stand bij modulatie; de ronde knop blijft de schuif. */}
+          {live !== null && (
+            <div aria-hidden style={{ position: 'absolute', left: `calc(${live * 100}% - 2px)`, top: 4, width: 4, height: 20, borderRadius: 2,
+                                      background: 'var(--mb-accent-strong)', pointerEvents: 'none' }} />
+          )}
           <div style={{ position: 'absolute', left: `calc(${pct}% - 7px)`, top: 7, width: 14, height: 14, borderRadius: 7,
                         background: '#fff', border: '2px solid var(--mb-accent-strong)', boxShadow: dragging ? '0 0 0 4px var(--mb-accent-ring)' : undefined,
                         pointerEvents: 'none' }} />
@@ -176,12 +193,45 @@ export function MorphPanel(props: { project: ModularProject; patch: Patch }): JS
                  title="Morph: links A, rechts B · dubbelklik = midden"
                  style={{ position: 'absolute', inset: 0, width: '100%', opacity: 0, cursor: 'ew-resize', margin: 0 }} />
         </div>
-        <span style={{ fontFamily: 'var(--mb-font-mono)', minWidth: 42, textAlign: 'right' }}>{pct}%</span>
+        <span style={{ fontFamily: 'var(--mb-font-mono)', minWidth: 42, textAlign: 'right' }}
+              title={livePct === null ? 'Stand van de schuif' : `Werkelijke stand; de schuif staat op ${pct}%`}>{livePct ?? pct}%</span>
         <button onClick={() => setT(1, true)} style={on(1)} title="Schuif helemaal naar B (rechts)">B · {B?.name ?? '?'}</button>
         <span style={{ fontSize: 11, color: desc?.ok ? '#475569' : '#b91c1c' }}>
           {desc?.ok ? describeMorph(project, desc.d) : desc?.error}
           {desc?.ok && desc.d.warnings.length > 0 ? ` · ${desc.d.warnings.join(' ')}` : ''}
         </span>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6, fontSize: 12, flexWrap: 'wrap' }}>
+        <label title="Wat de morph beweegt, bovenop de schuif. Werkt in de simulator; de Teensy volgt nog niet.">
+          Stuur met{' '}
+          <select value={mod.source} aria-label="Bron voor de morph"
+                  onChange={(e) => setMod(defaultMod(e.target.value as MorphSource), true)}>
+            {MORPH_SOURCES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+        </label>
+        {mod.source !== 'none' && (
+          <label title="Hoe ver de bron de morph beweegt. 100% = de hele weg van A naar B; negatief = de andere kant op. Dubbelklik = 0.">
+            diepte{' '}
+            <input type="range" min={-100} max={100} value={Math.round(mod.depth * 100)} aria-label="Diepte van de morph-modulatie"
+                   onChange={(e) => setMod({ ...mod, depth: Number(e.target.value) / 100 }, false)}
+                   onMouseUp={(e) => setMod({ ...mod, depth: Number((e.target as HTMLInputElement).value) / 100 }, true)}
+                   onDoubleClick={() => setMod({ ...mod, depth: 0 }, true)}
+                   style={{ width: 120, verticalAlign: 'middle' }} />{' '}
+            <span style={{ fontFamily: 'var(--mb-font-mono)' }}>{Math.round(mod.depth * 100)}%</span>
+          </label>
+        )}
+        {mod.source === 'lfo' && (
+          <label title="Snelheid van de LFO (sinus)">
+            snelheid{' '}
+            <input type="range" min={0} max={1000} aria-label="Snelheid van de morph-LFO"
+                   value={Math.round(1000 * Math.log((mod.rate ?? 0.5) / LFO_MIN) / Math.log(LFO_MAX / LFO_MIN))}
+                   onChange={(e) => setMod({ ...mod, rate: LFO_MIN * Math.pow(LFO_MAX / LFO_MIN, Number(e.target.value) / 1000) }, false)}
+                   onMouseUp={(e) => setMod({ ...mod, rate: LFO_MIN * Math.pow(LFO_MAX / LFO_MIN, Number((e.target as HTMLInputElement).value) / 1000) }, true)}
+                   style={{ width: 120, verticalAlign: 'middle' }} />{' '}
+            <span style={{ fontFamily: 'var(--mb-font-mono)' }}>{(mod.rate ?? 0.5).toFixed(2)} Hz</span>
+          </label>
+        )}
+        {mod.source !== 'none' && <span style={{ color: '#475569' }}>alleen in de simulator</span>}
       </div>
       {touched.size > 0 && (
         <div role="status" style={{ marginTop: 6, fontSize: 12, color: '#92400e' }}>

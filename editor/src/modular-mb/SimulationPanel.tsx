@@ -21,6 +21,7 @@ import {
   loadLibrarySettings, saveLibrarySettings, uploadTakeWithExtras, replaceAsset, parseTags, renameTake, splitTakeName, type LibrarySettings, type Take,
 } from './sim/mediaLibrary';
 import { cmiTables } from './cmiSync';
+import { morphMod } from './recipe/morphMod';
 import { dx7Host, WasmModule } from './runtime';
 import { simSupportOf, type SimSupport } from './sim/simSupport';
 import {
@@ -268,6 +269,10 @@ export function SimulationPanel(): JSX.Element {
     // status.running bewust uit deps gelaten — anders looped het.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine, project, patch]);
+
+  // Morph moduleren (mod wheel, aftertouch, bend, LFO): na het effect
+  // hierboven, zodat de runner verder rekent vanaf wat de store net zette.
+  useEffect(() => { morphMod.sync(engine, project, patch); }, [engine, project, patch]);
 
   // Master-volume apart — verandert niet de hele engine.
   useEffect(() => { engine.setMasterVolume(masterVol); }, [engine, masterVol]);

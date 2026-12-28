@@ -328,7 +328,7 @@ export function morphPatch(p: ModularProject, desc: MorphDescriptor, t: number, 
     rackIds: [...desc.rackIds],
     connections, controlState,
     envelopes: [], lfos: [],
-    morph: { a: desc.a, b: desc.b, t: u },
+    morph: { a: desc.a, b: desc.b, t: u, ...(base?.morph?.mod ? { mod: base.morph.mod } : {}) },
     ...(base?.programNumber !== undefined ? { programNumber: base.programNumber } : {}),
   };
 }
