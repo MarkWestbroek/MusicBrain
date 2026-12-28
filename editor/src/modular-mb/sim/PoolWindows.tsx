@@ -2,6 +2,8 @@
 //   ⤴ Voorstellen — de actieve patch (of een vraag erover, of privé voor jezelf) naar musicbrain.nl,
 //     met de take erbij: de laatste opname van deze patch, of een demo die de
 //     sim zelf opneemt.
+//     Kwam de patch uit Voorstellen (📚 Pool → ⤵ Beoordelen), dan biedt het venster
+//     aan dat voorstel bij te werken: zelfde slug, nieuwe inhoud en zo nodig een nieuwe demo.
 //   📚 Patches — bladeren in de pool, demo beluisteren, laden als nieuwe patch
 //     (met een compatibiliteitsregel: welke moduletypes deze editor mist).
 // Openen via openPropose(patchId) / openPoolBrowser(); hosts in ModularMbApp.
@@ -16,7 +18,7 @@ import { patchSnapshot, slimSnapshot } from './midiRecorder';
 import { patchRequires, missingTypes } from './patchRequires';
 import { encodePatchSysex, joinSysex, SYSEX_CMD } from './patchSysex';
 import { buildConfigPayload } from '../teensyLink';
-import { proposePatch, promotePatch, listPool, fetchPatchFile, rememberOrigin, originOf, siteBase, assetUrl, type PoolItem, type Pool, type License } from './patchPool';
+import { proposePatch, promotePatch, updatePatch, listPool, fetchPatchFile, rememberOrigin, originOf, siteBase, assetUrl, type PoolItem, type Pool, type License } from './patchPool';
 import { frontForPool, frontSvg } from '../frontSvg';
 import { recordDemo } from './demoTake';
 import { lastTakeFor, setLastTake, markUploaded, onLastTake } from './lastTakeStore';
@@ -80,7 +82,9 @@ const lbl: React.CSSProperties = { display: 'block', fontSize: 12, color: '#4755
 function ProposeDialog({ patchId, onClose }: { patchId: string; onClose: () => void }): JSX.Element {
   const project = getProject();
   const patch = project.patches.find((p) => p.id === patchId);
-  const [kind, setKind] = useState<'proposal' | 'question' | 'private'>('proposal');
+  const [kind, setKind] = useState<'proposal' | 'question' | 'private' | 'update'>('proposal');
+  /** Het voorstel waar deze patch uit geladen is; alleen dat is hier bij te werken. */
+  const [origin, setOrigin] = useState<PoolItem | null>(null);
   const [title, setTitle] = useState(patch?.name ?? '');
   const [description, setDescription] = useState(patch?.description ?? '');
   const [question, setQuestion] = useState('');
@@ -96,6 +100,22 @@ function ProposeDialog({ patchId, onClose }: { patchId: string; onClose: () => v
   const lib = loadLibrarySettings();
   const existing = lastTakeFor(patchId);
   const derivedFrom = originOf(patchId);
+
+  // Beoordelen: kwam deze patch uit Voorstellen, dan staat "bijwerken" voor,
+  // met de naam, tekst, tags en licentie van het voorstel. Een patch uit
+  // Basisset of Lab bijwerken zou hem terugzetten op voorstel (hij verdwijnt
+  // dan van de site), dus dat biedt dit venster niet aan.
+  useEffect(() => {
+    if (!derivedFrom || !lib.token.trim()) return;
+    let live = true;
+    listPool({ slug: derivedFrom }, lib).then(([it]) => {
+      if (!live || !it || it.pool !== 'voorstel') return;
+      setOrigin(it); setKind('update');
+      setTitle(it.title); setDescription(it.description ?? '');
+      setTags(it.tags ?? []); if (it.license) setLicense(it.license);
+    }).catch(() => { /* zonder pool blijft het een gewoon voorstel */ });
+    return () => { live = false; };
+  }, [derivedFrom]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!patch) return <div style={overlay} onMouseDown={onClose}><div style={panel}>Patch niet gevonden.</div></div>;
   const snap = patchSnapshot(project, patch);
@@ -141,6 +161,17 @@ function ProposeDialog({ patchId, onClose }: { patchId: string; onClose: () => v
       const syx = joinSysex([...await encodePatchSysex(SYSEX_CMD.firmwareConfig, buildConfigPayload(snap).json), ...await encodePatchSysex(SYSEX_CMD.editorPatch, JSON.stringify(slim))]);
       // De hoes: het eerste bewaarde front, anders het automatische (patch-front §7).
       const frontDoc = frontSvg(frontForPool(patch, project), patch, project);
+      if (kind === 'update' && origin) {
+        // Zonder (nieuwe) take blijft de demo van het voorstel staan.
+        const r = await updatePatch(origin.slug, { title, description, tags, license, requires: req },
+          { group: `${group}-patch`, patchJson: new Blob([JSON.stringify(snap, null, 1)], { type: 'application/json' }), syx: new Blob([syx], { type: 'application/octet-stream' }),
+            front: new Blob([frontDoc], { type: 'image/svg+xml' }) },
+          takes.length ? takes : undefined, lib);
+        setSent(true);
+        setMsg({ ok: true, text: r.changed.length ? `Voorstel "${r.slug}" bijgewerkt (${r.changed.join(', ')}); het staat bij ${r.pool === 'voorstel' ? 'Voorstellen' : r.pool}.` : `Niets gewijzigd aan "${r.slug}".` });
+        return;
+      }
+      if (kind === 'update') return;
       const item = await proposePatch(
         { kind, title, description, tags, license, requires: req, derivedFrom, question },
         { group: `${group}-patch`, patchJson: new Blob([JSON.stringify(snap, null, 1)], { type: 'application/json' }), syx: new Blob([syx], { type: 'application/octet-stream' }),
@@ -159,11 +190,12 @@ function ProposeDialog({ patchId, onClose }: { patchId: string; onClose: () => v
     <div style={overlay} onMouseDown={(e) => { if (busy === null) onClose(); e.stopPropagation(); }}>
       <div style={panel} role="dialog" aria-label="Patch voorstellen" onMouseDown={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <h3 style={{ margin: 0, flex: 1 }}>{kind === 'question' ? 'Vraag stellen over' : kind === 'private' ? 'Privé bewaren' : 'Voorstellen voor de pool'}: {patch.name}</h3>
+          <h3 style={{ margin: 0, flex: 1 }}>{kind === 'update' ? 'Voorstel bijwerken' : kind === 'question' ? 'Vraag stellen over' : kind === 'private' ? 'Privé bewaren' : 'Voorstellen voor de pool'}: {patch.name}</h3>
           <button onClick={onClose} aria-label="Sluiten" disabled={busy !== null}>✕</button>
         </div>
-        <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
-          <label><input type="radio" checked={kind === 'proposal'} onChange={() => setKind('proposal')} /> voorstel voor de pool</label>
+        <div style={{ display: 'flex', gap: 12, marginTop: 8, flexWrap: 'wrap' }}>
+          {origin && <label title="Dezelfde patch in de pool krijgt deze inhoud; het adres blijft gelijk en de vorige versie blijft in de geschiedenis. Kan alleen bij je eigen voorstel."><input type="radio" checked={kind === 'update'} onChange={() => setKind('update')} /> voorstel "{origin.title}" bijwerken</label>}
+          <label><input type="radio" checked={kind === 'proposal'} onChange={() => setKind('proposal')} /> {origin ? 'nieuw voorstel' : 'voorstel voor de pool'}</label>
           <label><input type="radio" checked={kind === 'question'} onChange={() => setKind('question')} /> vraag ("lukt niet, wie helpt?")</label>
           <label title="Alleen jij ziet hem (per account). Later alsnog voor te stellen vanuit 📚 Pool → Privé."><input type="radio" checked={kind === 'private'} onChange={() => setKind('private')} /> privé (alleen voor mij)</label>
         </div>
@@ -186,7 +218,7 @@ function ProposeDialog({ patchId, onClose }: { patchId: string; onClose: () => v
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           {existing
             ? <label><input type="checkbox" checked={withTake} onChange={(e) => setWithTake(e.target.checked)} /> take meesturen: {existing.take.group}{existing.uploadedGroup ? ' (al in de library)' : ''}</label>
-            : <span style={{ color: '#6b7280' }}>Nog geen opname van deze patch.</span>}
+            : <span style={{ color: '#6b7280' }}>{kind === 'update' ? (origin?.takes?.length ? 'Geen nieuwe opname: de demo van het voorstel blijft staan.' : 'Dit voorstel heeft nog geen demo; neem er hier een op.') : 'Nog geen opname van deze patch.'}</span>}
           <button onClick={() => void demo()} disabled={busy !== null} title="De sim speelt een vaste testsequentie (loopje, akkoord, modwheel, aftertouch) door deze patch en neemt wav + mid op; ~12 s">
             {busy === 'demo' ? `… opnemen ${Math.round((demoFrac ?? 0) * 100)}%` : existing ? '⏺ Demo opnieuw opnemen' : '⏺ Demo opnemen'}
           </button>
@@ -198,12 +230,12 @@ function ProposeDialog({ patchId, onClose }: { patchId: string; onClose: () => v
         </div>
         <div style={{ color: '#6b7280', fontSize: 12, marginTop: 10 }}>
           Mee: editor {req.editorVersion || '?'}, contract {req.firmwareContract || '?'}, {req.moduleTypes.length} moduletypes, .syx voor de Teensy
-          {derivedFrom ? `, afgeleid van "${derivedFrom}"` : ''}.
+          {derivedFrom && kind !== 'update' ? `, afgeleid van "${derivedFrom}"` : ''}.
         </div>
         {msg && <div style={{ marginTop: 10, padding: '6px 8px', borderRadius: 6, background: msg.ok ? '#ecfdf5' : '#fef2f2', color: msg.ok ? '#065f46' : '#991b1b' }}>{msg.ok ? '✓ ' : '✕ '}{msg.text}</div>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
           <button onClick={onClose} disabled={busy !== null}>{sent ? 'Sluiten' : 'Annuleren'}</button>
-          {!sent && <button className="primary" onClick={() => void send()} disabled={busy !== null}>{busy === 'send' ? '… versturen' : kind === 'question' ? '⤴ Vraag plaatsen' : kind === 'private' ? '🔒 Privé bewaren' : '⤴ Voorstellen'}</button>}
+          {!sent && <button className="primary" onClick={() => void send()} disabled={busy !== null}>{busy === 'send' ? '… versturen' : kind === 'update' ? '↻ Voorstel bijwerken' : kind === 'question' ? '⤴ Vraag plaatsen' : kind === 'private' ? '🔒 Privé bewaren' : '⤴ Voorstellen'}</button>}
         </div>
       </div>
     </div>
@@ -327,7 +359,7 @@ export function PoolList(): JSX.Element {
                 {it.slug in demos && demos[it.slug] && <audio controls preload="none" src={demos[it.slug]!} style={{ height: 28, marginTop: 4 }} />}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-end' }}>
-                <button onClick={() => void load(it)} disabled={busy !== null} title="Als nieuwe patch toevoegen; je eigen patches blijven staan">{busy === it.slug ? '…' : '⤵ Laden'}</button>
+                <button onClick={() => void load(it)} disabled={busy !== null} title={it.pool === 'voorstel' ? 'Als nieuwe patch openen om te beoordelen. Verbeter hem, en stuur hem terug met ⤴ Voorstellen: dat venster biedt dan aan dit voorstel bij te werken, met een nieuwe demo als je wilt.' : 'Als nieuwe patch toevoegen; je eigen patches blijven staan'}>{busy === it.slug ? '…' : it.pool === 'voorstel' ? '⤵ Beoordelen' : '⤵ Laden'}</button>
                 {it.pool === 'prive' && <button onClick={() => void promote(it, 'proposal')} disabled={busy !== null} title="Uit je privé-lijst naar Voorstellen; Mark beoordeelt hem. Kan één keer.">⤴ Voorstellen</button>}
                 {it.pool === 'prive' && <button onClick={() => void promote(it, 'question')} disabled={busy !== null} title="Uit je privé-lijst naar Vragen, met je vraag erbij">? Als vraag</button>}
                 {it.takes?.length ? <button onClick={() => void demoUrl(it)} disabled={it.slug in demos} title="Demo beluisteren">▶ demo</button> : null}

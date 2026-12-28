@@ -95,6 +95,35 @@ describe('privé-pool', () => {
     await expect(promotePatch('x', { kind: 'proposal' }, s, status(403))).rejects.toThrow(/patch:propose/);
     await expect(promotePatch('x', { kind: 'proposal' }, { ...s, token: '' }, ok)).rejects.toThrow(/Geen API-token/);
   });
+  it('updatePatch: nieuwe bestanden, dan PATCH met de inhoud; de demo alleen als hij meegegeven is', async () => {
+    const { updatePatch } = await import('./patchPool');
+    const calls: { url: string; method: string; body: unknown }[] = [];
+    const fake = (async (url: string, init: RequestInit) => {
+      const method = init.method ?? 'GET';
+      if (url.endsWith('/api/media')) {
+        const names = (init.body as FormData).getAll('file[]').map((f) => (f as File).name);
+        calls.push({ url, method, body: names });
+        return new Response(JSON.stringify({ assets: names.map((n) => ({ slug: n.replace(/\W/g, '-'), kind: 'data', url: '/' + n })) }), { status: 201 });
+      }
+      calls.push({ url, method, body: JSON.parse(String(init.body)) });
+      return new Response(JSON.stringify({ ok: true, slug: 'zeewind', pool: 'voorstel', changed: ['file', 'takes'], requeued: false }));
+    }) as unknown as typeof fetch;
+    const fields = { title: ' Zeewind ', description: 'd', tags: ['fx', 'fx'], license: 'CC0' as const, requires: req };
+    const r = await updatePatch('zeewind', fields, { group: 'g-patch', patchJson: new Blob(['{}']), front: new Blob(['<svg/>']) }, ['g'], s, fake);
+    expect(r).toEqual({ slug: 'zeewind', pool: 'voorstel', changed: ['file', 'takes'], requeued: false });
+    expect(calls.map((c) => c.method)).toEqual(['POST', 'POST', 'PATCH']);
+    expect(calls[2]).toEqual({ url: 'https://musicbrain.nl/api/patches/zeewind', method: 'PATCH',
+      body: { title: 'Zeewind', description: 'd', tags: ['fx'], license: 'CC0', requires: req, file: 'asset:g-patch-patch-json', front: 'asset:g-patch-front-svg', takes: ['g'] } });
+    calls.length = 0;
+    await updatePatch('zeewind', fields, { group: 'g-patch', patchJson: new Blob(['{}']) }, undefined, s, fake);
+    expect(calls[1]!.body).not.toHaveProperty('takes');
+    const status = (n: number) => (async (url: string) => url.endsWith('/api/media')
+      ? new Response(JSON.stringify({ assets: [{ slug: 'a', kind: 'data', url: '/a' }] }), { status: 201 })
+      : new Response('{}', { status: n })) as unknown as typeof fetch;
+    await expect(updatePatch('x', fields, { group: 'g', patchJson: new Blob(['{}']) }, undefined, s, status(403))).rejects.toThrow(/Alleen de inzender/);
+    await expect(updatePatch('x', fields, { group: 'g', patchJson: new Blob(['{}']) }, undefined, s, status(404))).rejects.toThrow(/niet \(meer\) in de pool/);
+    await expect(updatePatch('x', fields, { group: 'g', patchJson: new Blob(['{}']) }, undefined, s, status(409))).rejects.toThrow(/CC0/);
+  });
 });
 
 describe('afwijzing van de pool', () => {

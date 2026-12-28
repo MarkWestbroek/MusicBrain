@@ -15,13 +15,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  migrateProject, resolvePorts, canConnect,
+  emptyModularProject, migrateProject, resolvePorts, canConnect,
   type ModularProject, type ModuleInstance, type Patch, type PatchConnection,
   type PolyGroup, type Rack, type RackSlot, type ControlValue,
 } from '../../editor/src/modular-mb/types';
 import { uid } from '../../editor/src/modular-mb/store';
+import { patchSnapshot } from '../../editor/src/modular-mb/sim/midiRecorder';
+import { slugName } from '../../editor/src/modular-mb/sim/mediaLibrary';
 import {
-  seedKrellPatch, seed808JamPatch, seedGenerativeJamPatch,
+  seedInternals, seedKrellPatch, seed808JamPatch, seedGenerativeJamPatch,
   seedCloudsAmbientPatch, seedWarpsVocoderPatch, seedTapeStripPolyPatch,
 } from '../../editor/src/modular-mb/seedModules';
 import { expandPatchConnections } from '../../editor/src/modular-mb/polyExpand';
@@ -33,9 +35,13 @@ import type { PatchRecipe } from '../../editor/src/modular-mb/recipe/types';
 type Ctl = Record<string, ControlValue>;
 type CtlOf = Ctl | ((voice: number) => Ctl);
 
-const [inPath, outPath] = process.argv.slice(2);
-if (!inPath || !outPath) {
-  console.error('gebruik: build-library.ts <export.json> <uit.json>');
+// Tweede vorm: `--snapshots <map>` bouwt alleen de nieuwe patches, op een
+// leeg project met de modules van deze editor, en schrijft ze los weg
+// (één patchbestand per patch, de vorm van de pool). Zie propose.mts.
+const snapshotDir = process.argv[2] === '--snapshots' ? process.argv[3] : undefined;
+const [inPath, outPath] = snapshotDir ? ['', ''] : process.argv.slice(2);
+if (!snapshotDir && (!inPath || !outPath)) {
+  console.error('gebruik: build-library.ts <export.json> <uit.json>  |  build-library.ts --snapshots <map>');
   process.exit(1);
 }
 
@@ -333,7 +339,10 @@ const mellotron = (name: string, bank: number, tape: Ctl, description: string) =
   let b = last(seedTapeStripPolyPatch(p, 8));
   b.p = setCtl(b.p, b.pid, cabled(b.p, b.pid, 'tapestrip'), { bank, length: 8, return: 1.2, contact: 0.55, motor: 0.45, wow: 0.35, flutter: 0.3, wear: 0.4, level: 0.8, ...tape });
   b = busFx(b, 'reverb', { size: 0.55, mode: 0, damp: 0.5, predelay: 10, mod: 0.3, mix: 0.22 });
-  if (tape.level === 1) b.p = setCtl(b.p, b.pid, cabled(b.p, b.pid, 'out'), { level: 1 });   // zachte bank
+  if (tape.level === 1) {   // zachte bank: OUT open en 12 dB erbij uit een opto-compressor
+    b.p = setCtl(b.p, b.pid, cabled(b.p, b.pid, 'out'), { level: 1 });
+    b = busFx(b, 'opto_comp', { peak: 20, gain: 12, mode: 0, color: 1, mix: 1, bypass: 0 });
+  }
   b.p = meta(b.p, b.pid, { name, folder: 'Klassiekers', description });
   return b;
 });
@@ -356,7 +365,7 @@ add((p) => {
       { k: 'envAmp', t: 'ahdsr', per: true, ctl: { attack: 4, hold: 0, decay: 300, sustain: 0.85, release: 280, curve: 1 } },
       { k: 'velMath', t: 'cvmath', per: true, ctl: { mode: 1, gain_a: 1, gain_b: 1, gain_c: 1, offset: 0 } },
       { k: 'OCTA-VCA', t: 'octa_vca', cells: 'vca', ctl: { level: 1 } },
-      { k: 'mix', t: 'mixer8', ctl: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [[`vol${i + 1}`, 0.38], [`pan${i + 1}`, (i / 7) * 0.8 - 0.4]]).flat()) },
+      { k: 'mix', t: 'mixer8', ctl: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [[`vol${i + 1}`, 0.75], [`pan${i + 1}`, (i / 7) * 0.8 - 0.4]]).flat()) },
       { k: 'out', t: 'out', ctl: { level: 0.8 } },
       { k: 'lfo', t: 'lfo', ctl: { rate: 5.5, wave: 0, depth: 1, bipolar: true, run: 0 } },
       { k: 'vibDepth', t: 'cvmath', ctl: { mode: 1, gain_a: 1, gain_b: 1, gain_c: 1, offset: 0 } },
@@ -385,7 +394,8 @@ add((p) => {
   });
   b.p = setCtl(b.p, b.pid, col(b.p, b.rid, 'ahdsr', 0), { attack: 0, hold: 0, decay: 110, sustain: 0, release: 90, curve: 1, retrig: true });
   b.p = setCtl(b.p, b.pid, col(b.p, b.rid, 'ahdsr', 1), { attack: 1, hold: 0, decay: 170, sustain: 0, release: 120, curve: 1 });
-  b.p = setCtl(b.p, b.pid, col(b.p, b.rid, 'mixer'), { vol1: 0.5, vol2: 0.5, vol3: 0.5, vol4: 0.5 });
+  b.p = setCtl(b.p, b.pid, col(b.p, b.rid, 'mixer'), { vol1: 0.9, vol2: 0.9, vol3: 0.9, vol4: 0.9 });
+  b.p = setCtl(b.p, b.pid, cabled(b.p, b.pid, 'out'), { level: 1 });
   b.p = meta(b.p, b.pid, { folder: 'Klassiekers',
     description: 'De plop van Popcorn (Gershon Kingsley / Hot Butter): blokgolf door een ladderfilter dat per noot in een tiende seconde dichtklapt, zonder sustain. Vier stemmen zodat snelle loopjes elkaar niet afkappen. Meer Res = natter, langere decay op de filter-envelope = minder "pop".' });
   return b;
@@ -415,6 +425,8 @@ const dx7 = (name: string, voices: number, program: number, description: string,
     source: { type: 'dx7', controls: { bank: 0, program, coarse: 0, fine: 0, level: gain.level } },
     bus: [
       ...(chorus ? [{ type: 'bbd_chorus', controls: { rate: 0.8, depth: 0.35, delay: 10, feedback: 0, mix: 0.4, spread: 1, age: 0.2, tone: 0.75 } }] : []),
+      // De bas uit de ROM is zacht: een FET-compressor tilt hem op en maakt hem strak.
+      ...(chorus ? [] : [{ type: 'fet_comp', controls: { input: 16, output: 0, attack: 3, release: 5, ratio: 0, mix: 1, color: 1, bypass: 0 } }]),
       { type: 'reverb', controls: { size: 0.5, mode: 0, damp: 0.4, predelay: 15, mod: 0.3, mix: chorus ? 0.2 : 0.1 } },
     ],
   });
@@ -458,6 +470,7 @@ add((p) => {
   };
   b.p = setCtl(b.p, b.pid, [efId], { attack: 3, release: 180, sens: 30, thresh: 0.1, mode: 0 });
   b.p = setCtl(b.p, b.pid, [mixer], Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`vol${i + 1}`, 1])));
+  b.p = spreadVoices(b.p, b.pid, 0.5).project;
   b.p = setCtl(b.p, b.pid, cabled(b.p, b.pid, 'out'), { level: 1 });
   b.p = meta(b.p, b.pid, { folder: 'Klassiekers',
     description: 'Stevie Wonders Higher Ground: een clavinet door een envelope-filter (Mu-Tron III). Hier CLAV 1 uit de DX7-ROM, zes stemmen, met op de bus een MS-20-filter dat door een envelope follower wordt opengeduwd: hoe harder je speelt, hoe verder de wah opengaat (tot vier octaven). Sens op de follower bepaalt hoe gevoelig; Release hoe snel hij dichtvalt. Speel kort en percussief.' });
@@ -550,6 +563,7 @@ add((p) => {
     filter: { type: 'vcf', controls: { cutoff: 1400, q: 0.9, cv_amt: 0.7, type: 0 } },
     bus: [{ type: 'console_eq', controls: { hpf: 2, high_gain: 3, output: 0, mid_freq: 3, mid_gain: 3, color: 1.3, low_freq: 2, low_gain: 4, bypass: 0 } }],
   });
+  b.p = spreadVoices(b.p, b.pid, 0.5).project;
   b.p = meta(b.p, b.pid, { folder: 'Wavetable',
     description: 'Showcase Draw-VCO en Console EQ: vier stemmen van de getekende golfvorm door een VCF, met de Britse kanaal-EQ op de bus (HPF 80 Hz, +4 dB op 110 Hz, +3 dB op 3,2 kHz, kleur 1,3). Open 〜 Wave en teken een golf: die gaat live naar deze oscillator. Zonder tekening klinkt de standaardtabel.' });
   return b;
@@ -690,10 +704,10 @@ add((p) => custom(p, {
   mods: [
     { k: 'mi', t: 'midiin', ctl: { steal: 0 } },
     { k: 'DX7', t: 'dx7', per: true, ctl: { bank: 0, program: 10, coarse: 0, fine: 0, level: 0.75 } },
-    { k: 'ENV-FOLLOW', t: 'env_follower', cells: 'follow', ctl: { attack: 4, release: 200, sens: 14, thresh: 0.1, mode: 0 } },
-    { k: 'OCTA-VCF', t: 'octa_vcf', cells: 'flt', ctl: { cutoff: 380, q: 1.8, cv_amt: 4, type: 1 } },
-    { k: 'mix', t: 'mixer8', ctl: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [[`vol${i + 1}`, 0.5], [`pan${i + 1}`, (i / 7) * 1.0 - 0.5]]).flat()) },
-    { k: 'out', t: 'out', ctl: { level: 0.85 } },
+    { k: 'ENV-FOLLOW', t: 'env_follower', cells: 'follow', ctl: { attack: 4, release: 220, sens: 32, thresh: 0.1, mode: 0 } },
+    { k: 'OCTA-VCF', t: 'octa_vcf', cells: 'flt', ctl: { cutoff: 420, q: 2.2, cv_amt: 5, type: 0 } },
+    { k: 'mix', t: 'mixer8', ctl: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [[`vol${i + 1}`, 1], [`pan${i + 1}`, (i / 7) * 1.0 - 0.5]]).flat()) },
+    { k: 'out', t: 'out', ctl: { level: 1 } },
   ],
   cables: [
     ['mi.pitch', 'DX7.voct'], ['mi.gate', 'DX7.gate'], ['mi.vel', 'DX7.vel'],
@@ -750,6 +764,26 @@ seeded(seed808JamPatch, 'Drums', '808-jam (Marbles → Peaks, zelfspelend)');
 seeded(seedWarpsVocoderPatch, 'Stemmen', 'Warps vocoder (robotstem)');
 
 // ── uitvoeren ───────────────────────────────────────────────────────────
+
+if (snapshotDir) {
+  fs.mkdirSync(snapshotDir, { recursive: true });
+  const base = seedInternals(emptyModularProject());
+  const list: { file: string; name: string; folder: string; voices: number; selfPlaying: boolean; description: string }[] = [];
+  for (const fn of builders) {
+    const b = fn(base);
+    validate(b.p, b.pid);
+    const x = b.p.patches.find((q) => q.id === b.pid)!;
+    const ids = new Set(x.connections.flatMap((c) => [c.from.moduleId, c.to.moduleId]));
+    const selfPlaying = !b.p.modules.some((m) => ids.has(m.id) && m.typeId === 'tp_mmb_midiin');
+    const file = slugName(x.name) + '.patch.json';
+    fs.writeFileSync(path.join(snapshotDir, file), JSON.stringify(patchSnapshot(b.p, x), null, 1));
+    list.push({ file, name: x.name, folder: x.folder ?? '', voices: x.voiceCount, selfPlaying, description: x.description ?? '' });
+  }
+  fs.writeFileSync(path.join(snapshotDir, 'index.json'), JSON.stringify({ patches: list, warnings }, null, 1));
+  console.log(`${list.length} patches in ${snapshotDir}`);
+  for (const w of warnings) console.log('  waarschuwing: ' + w);
+  process.exit(0);
+}
 
 const raw = JSON.parse(fs.readFileSync(inPath, 'utf8'));
 const loaded = migrateProject(raw);

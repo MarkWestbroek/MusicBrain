@@ -193,6 +193,53 @@ export async function promotePatch(
   return await res.json() as { slug: string; pool: Pool };
 }
 
+/**
+ * Een eigen voorstel bijwerken op de slug die het al heeft (beoordelen in de
+ * editor: openen, verbeteren, terugsturen). Nieuwe bestanden naar de library,
+ * dan PATCH /api/patches/<slug> met de inhoud. `takes` weglaten = de demo
+ * blijft zoals hij was; meegeven = vervangen. De server laat alleen de
+ * inzender toe (403 bij een ander) en zet een patch uit Basisset of Lab terug
+ * op voorstel; de aanroeper biedt dit daarom alleen bij een voorstel aan.
+ */
+export async function updatePatch(
+  slug: string,
+  p: Pick<Proposal, 'title' | 'description' | 'tags' | 'license' | 'requires'>,
+  files: { group: string; patchJson: Blob; syx?: Blob | null; front?: Blob | null },
+  takes: string[] | undefined,
+  s: LibrarySettings,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ slug: string; pool: Pool; changed: string[]; requeued: boolean }> {
+  if (!s.token.trim()) throw new LibraryError('Geen API-token ingesteld (⚙ Library in de Simulatie-tab).');
+  const one = async (name: string, blob: Blob): Promise<UploadedAsset | undefined> =>
+    (await uploadTake({ group: files.group, files: [{ name, blob }] }, s, fetchImpl))[0];
+  const file = await one(`${files.group}.patch.json`, files.patchJson);
+  if (!file) throw new LibraryError('De library gaf geen asset terug voor het patchbestand.');
+  let syx: UploadedAsset | undefined;
+  if (files.syx) { try { syx = await one(`${files.group}.syx`, files.syx); } catch { syx = undefined; } }
+  let front: UploadedAsset | undefined;
+  if (files.front) { try { front = await one(`${files.group}.front.svg`, files.front); } catch { front = undefined; } }
+  const body: Record<string, unknown> = {
+    title: p.title.trim(), description: p.description.trim(),
+    tags: [...new Set(p.tags.map((t) => t.trim()).filter(Boolean))],
+    license: p.license, requires: p.requires, file: assetRef(file),
+  };
+  if (syx) body.syx = assetRef(syx);
+  if (front) body.front = assetRef(front);
+  if (takes) body.takes = takes;
+  let res: Response;
+  try {
+    res = await fetchImpl(`${patchesUrl(s)}/${encodeURIComponent(slug)}`, {
+      method: 'PATCH', headers: { Authorization: `Bearer ${s.token.trim()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+  } catch (err) { throw new LibraryError(`Pool niet bereikbaar (${err instanceof Error ? err.message : String(err)}).`); }
+  if (res.status === 404) throw new LibraryError('Dit voorstel staat niet (meer) in de pool, of het is van een ander account.');
+  if (res.status === 403) throw new LibraryError('Alleen de inzender kan dit voorstel bijwerken (het account achter dit token is een ander), of het token mist het recht om patches voor te stellen.');
+  if (res.status === 409) throw new LibraryError('Deze patch is CC0 vrijgegeven; dat kan niet terug naar CC BY.');
+  if (!res.ok) await fail(res, 'Bijwerken');
+  const j = await res.json() as { slug?: string; pool?: Pool; changed?: string[]; requeued?: boolean };
+  return { slug: j.slug ?? slug, pool: j.pool ?? 'voorstel', changed: j.changed ?? [], requeued: !!j.requeued };
+}
+
 /** Het patchbestand van een item ophalen (JSON-tekst). */
 export async function fetchPatchFile(item: PoolItem, s: LibrarySettings, fetchImpl: typeof fetch = fetch): Promise<string> {
   let res: Response;
