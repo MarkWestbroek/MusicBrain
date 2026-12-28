@@ -76,6 +76,13 @@ voor de Teensy 4.1; nog niet geflasht en niet op het apparaat gemeten.
   paneel zegt dat. In de eerste versie van vandaag deed de sturing in een
   geëxporteerde morph niets. Een morph van vóór vandaag krijgt zijn tabellen
   bij de eerste schuifbeweging.
+- **Je eigen voorstel openen** (Marks melding: de LFO was niet verbonden).
+  Een morph uit de pool of uit een bestand is een kopie op een eigen rack.
+  Stonden A en B nog in het project, dan vond de kopie ze terug op hun id
+  en mengde de schuif hem opnieuw uit patches op een ander rack: de kabel
+  naar de MORPH-module raakte los. Bij het inlezen krijgen A en B van de
+  kopie nu een verse id (`addPatchSnapshot`), en `upsertMorph` weigert een
+  morph op een ander rack dan A en B (`morphParents`).
 - **De bounce volgt de MORPH-module** (`tools/mmb-wasm/bounce.mts`): per
   render-quantum de kabelgewichten en de gemorphte knoppen. Getoetst: een
   LFO van 2 Hz laat de helderheid in de render op en neer gaan (aandeel

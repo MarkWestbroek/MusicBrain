@@ -13,7 +13,7 @@
 // die volgen alleen de schuif zelf.
 
 import { resolveControls, type ControlValue, type ModularProject, type Patch } from '../types';
-import { cableWeight, codeWeight, morphControlValue, morphDescriptor, tableValue, type MorphDescriptor } from './morph';
+import { cableWeight, codeWeight, morphControlValue, morphDescriptor, morphParents, tableValue, type MorphDescriptor } from './morph';
 
 /** Alles wat op stand t anders staat dan in A of B: gewichten en knoppen. */
 export interface MorphFrame {
@@ -91,7 +91,7 @@ export class MorphModRunner {
     const moduleId = patch?.morph?.module;
     // Ontbreken A en B (een geëxporteerde morph), dan is de module ook de
     // enige die de schuif nog kan uitvoeren.
-    const orphan = !!patch?.morph && !(project.patches.some((x) => x.id === patch.morph!.a) && project.patches.some((x) => x.id === patch.morph!.b));
+    const orphan = !!patch?.morph && !morphParents(project, patch);
     const active = !!patch?.morph && !!moduleId
       && (orphan || patch.connections.some((c) => c.to.moduleId === moduleId && c.to.portId === 'cv'));
     const switched = this.patch?.id !== patch?.id;

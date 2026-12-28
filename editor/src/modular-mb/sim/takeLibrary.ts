@@ -128,6 +128,14 @@ export function addPatchSnapshot(
   const inRacks = new Set(racks.flatMap((r) => r.slots.map((s) => s.moduleId)));
   for (const m of snapshot.modules) if (inRacks.has(m.id) && !internal.has(m.id)) remap(m.id, 'mod');
   for (const c of patch.connections) remap(c.id, 'conn');
+  // Een morph-patch verwijst naar zijn A en B. Die komen niet mee, en de
+  // kopie staat op een eigen rack met eigen module-id's. Staan A en B toevallig
+  // nog in dit project (je opent je eigen voorstel), dan mogen ze niet meer
+  // gevonden worden: de schuif zou de kopie opnieuw mengen uit patches op een
+  // ander rack en zijn kabels kwijtraken. Met een verse id is de morph los;
+  // hij speelt uit wat hij zelf draagt (recipe/morphMod.ts, patchFrame).
+  remap(patch.morph?.a, 'patch');
+  remap(patch.morph?.b, 'patch');
 
   // Id's staan als JSON-string (waarde of sleutel) overal waar ze verwezen
   // worden; ze zijn uniek genoeg om als geheel te vervangen.

@@ -9,7 +9,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { ModularProject, ControlValue, Patch } from './types';
-import { morphDescriptor, morphTable } from './recipe/morph';
+import { morphDescriptor, morphParents, morphTable } from './recipe/morph';
 import { defaultValueOf } from './types';
 import { cmiTeensyFrames } from './cmiSync';
 import { SAMPLE_BANKS } from './teensyStorage';
@@ -428,7 +428,10 @@ export function buildConfigPayload(project: ModularProject, opts: { activeOnly?:
   const morphBlock = (p: Patch): { module: string; controls: ReturnType<typeof morphTable> } | undefined => {
     if (!liveMorph(p)) return undefined;
     // Vers gerekend als A en B er zijn; anders de tabellen die de patch zelf draagt.
-    try { return { module: p.morph!.module!, controls: morphTable(project, morphDescriptor(project, p.morph!.a, p.morph!.b)) }; }
+    try {
+      if (!morphParents(project, p)) throw new Error('los');
+      return { module: p.morph!.module!, controls: morphTable(project, morphDescriptor(project, p.morph!.a, p.morph!.b)) };
+    }
     catch { return p.morph!.controls ? { module: p.morph!.module!, controls: p.morph!.controls } : undefined; }
   };
   // Control-surface-bindings (ED-CS-1/FW-CS-1): per poly-groep uitgevouwen

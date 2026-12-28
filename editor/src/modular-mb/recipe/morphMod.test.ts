@@ -268,6 +268,24 @@ describe('zelfstandige morph-patch (zonder A en B)', () => {
     expect(patchFrame(mp, 1)!.controls.get(`${vcf}/cutoff`)!.value).toBe(3200);
   });
 
+  it('je eigen voorstel openen: A en B staan nog in het project, maar de kopie blijft los en heel', async () => {
+    const { patchSnapshot } = await import('../sim/midiRecorder');
+    const { addPatchSnapshot } = await import('../sim/takeLibrary');
+    const { p, a, id } = steered('lfo', 0.5);
+    let k = 0;
+    const q = addPatchSnapshot(p, JSON.parse(JSON.stringify(patchSnapshot(p, patchOf(p, id)))), 'Kopie', (pre) => `${pre}_k${k++}`);
+    const np = q.patches.find((x) => x.id === q.activePatchId)!;
+    expect(q.patches.some((x) => x.id === a)).toBe(true);                     // A staat er nog
+    expect(np.morph!.a).not.toBe(a);                                          // maar de kopie wijst er niet meer naar
+    const cable = np.connections.find((c) => c.to.moduleId === np.morph!.module && c.to.portId === 'cv')!;
+    expect(typeOf(q, cable.from.moduleId)).toBe('tp_mmb_lfo');
+    expect(readSteer(q, np)).toMatchObject({ source: 'lfo', depth: 0.5 });
+    // Opnieuw mengen kan niet en mag de kopie niet aantasten.
+    expect(() => upsertMorph(q, a, np.morph!.b, 0.2, np.id)).toThrow();
+    const forced = { ...q, patches: q.patches.map((x) => (x.id === np.id ? { ...x, morph: { ...x.morph!, a, b: patchOf(p, id).morph!.b } } : x)) };
+    expect(() => upsertMorph(forced, a, patchOf(p, id).morph!.b, 0.2, np.id)).toThrow(/ander rack/);
+  });
+
   it('na export en import (nieuwe ids, geen A en B) werkt de sturing nog', async () => {
     const { patchSnapshot } = await import('../sim/midiRecorder');
     const { addPatchSnapshot } = await import('../sim/takeLibrary');

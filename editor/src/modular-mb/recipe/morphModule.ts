@@ -18,7 +18,7 @@
 import { uid } from '../store';
 import type { ModularProject, Patch, PatchConnection } from '../types';
 import { addHelperModule } from './edits';
-import { MORPH_TYPE, morphOwn } from './morph';
+import { MORPH_TYPE, morphOwn, morphParents } from './morph';
 import { RecipeError } from './types';
 
 export type MorphSource = 'none' | 'modwheel' | 'aftertouch' | 'bend' | 'lfo' | 'cable';
@@ -94,9 +94,9 @@ export function readSteer(p: ModularProject, patch: Patch): MorphSteer {
   if (feeders.length === 0) return { source: 'none', depth: raw };
   const of = (source: MorphSource, extra: Partial<MorphSteer> = {}): MorphSteer =>
     ({ source, depth: Math.max(-1, Math.min(1, raw / sourceSpan(source))), ...extra });
-  const A = p.patches.find((x) => x.id === patch.morph!.a), B = p.patches.find((x) => x.id === patch.morph!.b);
+  const parents = morphParents(p, patch);
   // Zonder A en B (een geëxporteerde morph) is niet na te gaan wat van wie is: dan telt alles als eigen.
-  const own: { has(id: string): boolean } = A && B ? morphOwn(patch, A, B).modules : { has: () => true };
+  const own: { has(id: string): boolean } = parents ? morphOwn(patch, parents.A, parents.B).modules : { has: () => true };
   if (feeders.length === 1) {
     const f = feeders[0]!.from;
     const t = typeOf(p, f.moduleId);
@@ -138,8 +138,9 @@ export function setMorphSource(project: ModularProject, patchId: string, source:
   let p = ensured.project;
   const moduleId = ensured.moduleId;
   let patch = patchOf(p, patchId);
-  const A = p.patches.find((x) => x.id === patch.morph!.a), B = p.patches.find((x) => x.id === patch.morph!.b);
-  if (!A || !B) throw new RecipeError('Patch A of B bestaat niet meer.');
+  const parents = morphParents(p, patch);
+  if (!parents) throw new RecipeError('A en B zitten niet in dit project; de sturing van deze morph is niet te wijzigen.');
+  const { A, B } = parents;
 
   // De oude sturing eruit: alles wat de MORPH-ingang voedde, tot en met de keten erachter.
   const own = morphOwn(patch, A, B);

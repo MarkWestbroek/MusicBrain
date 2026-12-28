@@ -18,7 +18,7 @@ import { getProject, updateProject, uid } from '../store';
 import { isConnected, sendControlPoke, sendWaveform } from '../teensyLink';
 import type { ControlValue, ModularProject, Patch } from '../types';
 import { setPatchControl } from '../setPatchControl';
-import { morphDescriptor, describeMorph, upsertMorph, morphPatch, morphCycle, morphOwn } from './morph';
+import { morphDescriptor, describeMorph, upsertMorph, morphPatch, morphCycle, morphOwn, morphParents } from './morph';
 import { morphMod } from './morphMod';
 import { MORPH_SOURCES, LFO_MIN, LFO_MAX, readSteer, setMorphSource, migrateMorphMod, steerDepth, type MorphSource } from './morphModule';
 import { savePatch } from './saved';
@@ -140,7 +140,10 @@ export function MorphPanel(props: { project: ModularProject; patch: Patch }): JS
   const live = useSyncExternalStore(morphMod.subscribe, morphMod.current, morphMod.current);
   const desc = useMemo(() => {
     if (!m) return null;
-    try { return { ok: true as const, d: morphDescriptor(project, m.a, m.b) }; }
+    try {
+      if (!morphParents(project, patch)) throw new Error('A en B zitten niet in dit project.');
+      return { ok: true as const, d: morphDescriptor(project, m.a, m.b) };
+    }
     catch (e) { return { ok: false as const, error: e instanceof Error ? e.message : String(e) }; }
   }, [project, m]);
 

@@ -492,10 +492,24 @@ export function morphModuleData(A: Patch, B: Patch, t: number): Patch['moduleDat
   return out;
 }
 
+/**
+ * A en B van een morph-patch, als ze er zijn en op hetzelfde rack liggen als
+ * de morph zelf. Anders `null`: de morph is dan los (geëxporteerd, uit de
+ * pool) en speelt uit wat hij zelf draagt.
+ */
+export function morphParents(p: ModularProject, patch: Patch): { A: Patch; B: Patch } | null {
+  const A = p.patches.find((x) => x.id === patch.morph?.a), B = p.patches.find((x) => x.id === patch.morph?.b);
+  if (!A || !B || !sameSet(A.rackIds, patch.rackIds) || !sameSet(B.rackIds, patch.rackIds)) return null;
+  return { A, B };
+}
+
 /** Maak of ververs de morph-patch in het project op stand t. */
 export function upsertMorph(p: ModularProject, aId: string, bId: string, t: number, patchId?: string): ModularProject {
   const desc = morphDescriptor(p, aId, bId);
   const existing = patchId ? p.patches.find((x) => x.id === patchId) : p.patches.find((x) => x.morph?.a === aId && x.morph?.b === bId);
+  // Een bestaande morph op een ander rack dan A en B is niet opnieuw te
+  // mengen: de fusie zou zijn kabels vervangen door die van een ander rack.
+  if (existing && !sameSet(existing.rackIds, desc.rackIds)) throw new RecipeError('Deze morph staat op een ander rack dan A en B.');
   const next = morphPatch(p, desc, t, existing);
   return {
     ...p,
