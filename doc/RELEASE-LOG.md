@@ -17,28 +17,72 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
-### 2026-12-28 — editor: de morph laten sturen door mod wheel, aftertouch, bend of een LFO
+### 2026-12-28 — fw 0.5.127: de Teensy voert een morph-patch zelf uit (MORPH-module)
+<!-- EN: The Teensy runs a morph patch itself (MORPH module) -->
+FW-MORPH-1 en FW-MORPH-2 uit [plans/morph-a-b.md](plans/morph-a-b.md). Compileert
+voor de Teensy 4.1; nog niet geflasht en niet op het apparaat gemeten.
+- **MORPH** (`tp_mmb_morph`, kern `mb::runtime::Morph`): de stand van een
+  morph-patch als module. Stand = `t0` + `depth` × de cv-ingang, begrensd op
+  0 (patch A) en 1 (patch B). Uitgang `t` geeft de werkelijke stand; `slew`
+  (standaard 5 ms) strijkt de stapjes van een mod wheel glad.
+- **Gewogen kabels** (FW-MORPH-1). Een kabel met `"morph"` in de config
+  (`a`, `b`, `as`, `bs`, `ax`, `bx`) krijgt een gewicht dat de stand volgt.
+  Audio: de kabel loopt via een verborgen mixer-ingang en `AudioGraph::setMorph`
+  zet de gain. CV: een ingang met zo'n kabel wordt een gewogen som van al zijn
+  voeders (`CvGraph::Sum`); zonder morph-kabel blijft "de laatste verandering
+  wint" gelden. Patches zonder morph merken hier niets van.
+- **MorphRuntime** (FW-MORPH-2) leest `patch.morph` uit de config: de
+  MORPH-module en per gemorphte knop een tabel met waarden over de stand. Per
+  CV-tik de kabelgewichten, om de vier tikken de knoppen, en alleen knoppen
+  waarvan de waarde verandert. De taper zit in de tabel; de firmware
+  interpoleert of kiest de dichtstbijzijnde stap (schakelaars, toggles).
+- De rekenregels (`mb::runtime::morph`: gewichten, tabellen) staan in de kern
+  en zijn daar getoetst (`test_morph.cpp`, 6 tests; 148 kerntests groen).
+- **Te meten als de Teensy weer aan de pc hangt**: of een LFO op de morph
+  zonder tikken klinkt (gains gaan per CV-tik, niet per sample), de rekentijd
+  van de knoppen bij een 8-stemmige morph, en of de CV-som zich hetzelfde
+  gedraagt als in de simulator.
 
-- Het MORPH-paneel heeft een tweede regel: **Stuur met** (niets, mod wheel,
-  aftertouch, pitch bend, LFO), **diepte** (−100..100 %) en bij de LFO een
-  **snelheid** (0,05..10 Hz). Werkelijke stand = schuif + diepte × bron,
-  begrensd op A en B. Een streepje op de balk en het percentage tonen de
-  werkelijke stand; de ronde knop blijft de schuif.
-- Mod wheel en aftertouch lopen van 0 tot 1, bend en LFO van −1 tot 1. Zet
-  de schuif dus in het midden voor een LFO of bend die beide kanten op gaat.
-- De modulatie zet kabelgewichten en knoppen rechtstreeks op de simulator
-  en laat de knoppen op de panelen meedraaien. De patch zelf verandert
-  niet: geen Bewaar-melding, geen undo-punten. De keuze van bron en diepte
-  wordt wel met de morph-patch bewaard (`Patch.morph.mod`).
-- Alleen in de simulator. De Teensy volgt de modulatie niet; dat komt met
-  de MORPH-module in de firmware (FW-MORPH-2). CMI-profielen (Page 4)
-  volgen alleen de schuif, niet de modulatie. Gates en keuzeschakelaars
-  springen halverwege, ook als een LFO eroverheen loopt.
-- Code: `recipe/morphMod.ts` (`MorphModRunner`), aangeroepen vanuit
-  `SimulationPanel`; bediening in `recipe/MorphPanel.tsx`. Gemeten in
-  Chrome: mod wheel 0 → 127 brengt de cutoff van 150 naar 6000 Hz en de
-  kabelgewichten van 1/0 naar 0/1, en terug. Niet op gehoor en niet met een
-  echt keyboard geprobeerd.
+### 2026-12-28 — editor: de morph sturen met een kabel (MORPH-module)
+
+- **De stand van een morph is nu een module in het rack**: MORPH, met de
+  knoppen Stand, Diepte en Slew, een CV-ingang en een uitgang. De schuif op
+  het MORPH-paneel is de knop Stand. Wat je in de CV-ingang steekt beweegt de
+  morph: mod wheel, aftertouch, een LFO, een envelope, een CvMath.
+- **Stuur met** op het MORPH-paneel legt die kabel voor je: mod wheel
+  (MIDI-IN Mod), aftertouch (MIDI-IN Press), pitch bend (via een CvMath die
+  het bereik opschaalt) of een LFO (er komt een LFO in het rack). Een kabel
+  die je zelf trekt toont het paneel als "kabel: …".
+- **Diepte**: 100 % is de hele weg van A naar B. Bij LFO en bend is dat
+  vanuit het midden, dus een halve slag per kant; 50 % is een kwart per kant.
+  De eerste versie van vandaag liep op 50 % al tegen de randen (Marks proef).
+  De LFO begint op 50 %, bend op 100 %.
+- **De sturing hoort bij de patch**: de MORPH-module, zijn kabels en de
+  hulpmodules blijven bij een schuifbeweging bewaard, gaan mee in export en
+  pool, en naar de Teensy (firmware 0.5.127 en later; oudere firmware krijgt
+  de vorm van vroeger, alleen kabels met gewicht ≥ 0,5). De schuif zelf gaat
+  als een knopbeweging naar de Teensy, zonder nieuwe config.
+- **Morph onder een andere naam…** in Bewaar ▾: een tweede morph tussen
+  dezelfde A en B, met een eigen stand en een eigen sturing. Twee morphs op
+  één rack delen de MORPH-module; knoppen en kabels zijn per patch.
+- **Rondlopen**: stuurt een module de morph die zelf mee morpht (een
+  gemorphte knop of een gewogen ingang), dan meldt het paneel dat in rood.
+  De kabel wordt niet geweigerd.
+- In de simulator draait dezelfde kern als wasm en meldt de module zijn
+  stand; de editor zet daarmee kabelgewichten en knoppen (`morphMod.ts`). Een
+  CV-ingang met een morph-kabel telt zijn voeders nu op, zoals de firmware.
+- De losse instelling van eerder vandaag (`Patch.morph.mod`) wordt bij het
+  openen omgezet naar kabels.
+- Niet: de bounce (`tools/mmb-wasm/bounce.mts`) rendert een morph op de
+  stand van de schuif, zonder de modulatie. CMI-profielen (Page 4) volgen
+  alleen de schuif. Gates en keuzeschakelaars springen halverwege.
+- Code: `recipe/morphModule.ts` (`setMorphSource`, `readSteer`),
+  `recipe/morph.ts` (`morphOwn`, `morphCycle`, `morphTable`), `teensyLink.ts`
+  (`morphFw`), `sim/AudioEngine.ts` (`morphStand`). Gemeten in Chrome met de
+  echte engine: mod wheel 0 → 127 brengt de stand van 0 naar 1, de cutoff van
+  150 naar 6000 Hz en de kabelgewichten van 1/0 naar 0/1, en terug; een LFO
+  op 50 % zwaait bij de schuif in het midden tussen 0,25 en 0,75. Niet op
+  gehoor en niet met een echt keyboard geprobeerd.
 
 ### 2026-12-27 — editor: glijden en buigen werken op elke patch met een MIDI-IN
 

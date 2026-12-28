@@ -20,6 +20,7 @@ static const char* kindName(PortKind k) {
 
 void CvGraph::tearDown() {
     routes_.clear();
+    sums_.clear();
     skipped_ = 0;
     mb::runtime::CvBus::global().clear();
 }
@@ -94,20 +95,48 @@ void CvGraph::build(
         const auto key = mb::runtime::CvBus::makeKey(fromModId, fromPortId);
         mb::runtime::CvBus::global().slot(key);
 
-        routes_.push_back(Route{
+        Route route{
             src, std::string{fromPortId},
             dst, std::string{toPortId},
             0.0f, false
-        });
+        };
+        route.kind = mb::runtime::morph::parseKind(c["morph"] | "");
+        if (route.kind != mb::runtime::morph::Kind::None)
+            route.weight = mb::runtime::morph::clamp01(c["attenuation"] | 1.0f);
+        routes_.push_back(std::move(route));
 
         TeensyLink::logf("  cv-route: %s.%s[%s] -> %s.%s[%s]",
                          fromModId, fromPortId, kindName(srcKind),
                          toModId,   toPortId,   kindName(dstKind));
     }
 
+    // Ingangen met een morph-kabel worden een gewogen som van al hun voeders.
+    for (const auto& r : routes_) {
+        if (r.kind == mb::runtime::morph::Kind::None) continue;
+        bool known = false;
+        for (const auto& s : sums_)
+            if (s.dst == r.dst && s.dstPort == r.dstPort) { known = true; break; }
+        if (!known) sums_.push_back(Sum{ r.dst, r.dstPort, 0.0f, false });
+    }
+    for (auto& r : routes_) {
+        for (std::size_t i = 0; i < sums_.size(); ++i)
+            if (sums_[i].dst == r.dst && sums_[i].dstPort == r.dstPort) { r.sum = static_cast<int>(i); break; }
+    }
+
     const int released = releaseVanished(had);
-    TeensyLink::logf("CvGraph: routes=%d skipped=%d released=%d",
-                     routedCount(), skipped_, released);
+    TeensyLink::logf("CvGraph: routes=%d skipped=%d released=%d weighted=%d sums=%d",
+                     routedCount(), skipped_, released, weightedCount(), static_cast<int>(sums_.size()));
+}
+
+void CvGraph::setMorph(float t) {
+    for (auto& r : routes_)
+        if (r.kind != mb::runtime::morph::Kind::None) r.weight = mb::runtime::morph::weight(r.kind, t);
+}
+
+int CvGraph::weightedCount() const {
+    int n = 0;
+    for (const auto& r : routes_) if (r.kind != mb::runtime::morph::Kind::None) ++n;
+    return n;
 }
 
 int CvGraph::releaseVanished(
@@ -136,7 +165,27 @@ int CvGraph::releaseVanished(
 }
 
 void CvGraph::tickBridge() {
+    // Gewogen sommen eerst uitrekenen; de lus hieronder slaat hun routes over.
+    if (!sums_.empty()) {
+        // Klein en vast: een patch heeft hooguit een handvol gewogen ingangen.
+        constexpr std::size_t kMaxSums = 64;
+        float total[kMaxSums] = {};
+        const std::size_t n = sums_.size() < kMaxSums ? sums_.size() : kMaxSums;
+        for (const auto& r : routes_) {
+            if (r.sum < 0 || static_cast<std::size_t>(r.sum) >= n) continue;
+            total[r.sum] += r.weight * r.src->readCvPort(r.srcPort);
+        }
+        for (std::size_t i = 0; i < n; ++i) {
+            auto& s = sums_[i];
+            if (!s.primed || total[i] != s.lastValue) {
+                s.dst->writeCvPort(s.dstPort, total[i]);
+                s.lastValue = total[i];
+                s.primed = true;
+            }
+        }
+    }
     for (auto& r : routes_) {
+        if (r.sum >= 0) continue;
         const float v = r.src->readCvPort(r.srcPort);
         if (!r.primed || v != r.lastValue) {
             r.dst->writeCvPort(r.dstPort, v);

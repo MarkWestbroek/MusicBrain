@@ -4,8 +4,10 @@ import { seedInternals } from '../seedModules';
 import { buildRecipe } from './compile';
 import { mergeRacks } from './optimize';
 import { addBusFx } from './edits';
-import { morphDescriptor, upsertMorph } from './morph';
-import { MorphModRunner, applyMidi, defaultMod, effectiveT, idleMidi, morphFrame, sourceValue, type MorphEngine, type MorphMod } from './morphMod';
+import { MORPH_TYPE, morphCycle, morphDescriptor, morphTable, upsertMorph } from './morph';
+import { MorphModRunner, morphFrame, type MorphEngine } from './morphMod';
+import { migrateMorphMod, readSteer, setMorphSource } from './morphModule';
+import { buildConfigPayload, fwAtLeast } from '../teensyLink';
 
 /** A en B op één rack; B heeft een effect op de bus en een andere cutoff. */
 function ab(): { p: ModularProject; a: string; b: string; vcf: string } {
@@ -24,124 +26,217 @@ function ab(): { p: ModularProject; a: string; b: string; vcf: string } {
   return { p, a, b, vcf };
 }
 
-function fake(): MorphEngine & { weights: Map<string, number>; controls: Map<string, ControlValue>; live: Map<string, ControlValue>; send: (s: number, d1: number, d2: number) => void } {
-  const taps = new Set<(s: number, d1: number, d2: number) => void>();
+function fake(): MorphEngine & { weights: Map<string, number>; controls: Map<string, ControlValue>; live: Map<string, ControlValue>; stand: number | undefined } {
   const weights = new Map<string, number>(), controls = new Map<string, ControlValue>(), live = new Map<string, ControlValue>();
-  return {
+  const e = {
     weights, controls, live,
-    setCableWeight: (id, w) => { weights.set(id, w); return true; },
-    updateControl: (m, c, v) => { controls.set(`${m}/${c}`, v); return true; },
-    showLive: (m, c, v) => { if (v === undefined) live.delete(`${m}/${c}`); else live.set(`${m}/${c}`, v); },
-    onMidi: (fn) => { taps.add(fn); return () => { taps.delete(fn); }; },
-    send: (s, d1, d2) => { for (const t of taps) t(s, d1, d2); },
+    stand: undefined as number | undefined,
+    setCableWeight: (id: string, w: number) => { weights.set(id, w); return true; },
+    updateControl: (m: string, c: string, v: ControlValue) => { controls.set(`${m}/${c}`, v); return true; },
+    showLive: (m: string, c: string, v: ControlValue | undefined) => { if (v === undefined) live.delete(`${m}/${c}`); else live.set(`${m}/${c}`, v); },
+    morphStand: (): number | undefined => e.stand,
   };
+  return e;
 }
 
-const withMod = (p: ModularProject, id: string, mod: MorphMod | undefined): ModularProject =>
-  ({ ...p, patches: p.patches.map((x) => (x.id === id && x.morph ? { ...x, morph: { a: x.morph.a, b: x.morph.b, t: x.morph.t, ...(mod ? { mod } : {}) } } : x)) });
+/** Een morph op stand t met een bron op de MORPH-module. */
+function steered(source: 'modwheel' | 'aftertouch' | 'bend' | 'lfo', t = 0): { p: ModularProject; a: string; b: string; vcf: string; id: string; moduleId: string } {
+  const { p: p0, a, b, vcf } = ab();
+  let p = upsertMorph(p0, a, b, t);
+  const id = p.patches.find((x) => x.morph)!.id;
+  p = setMorphSource(p, id, source);
+  return { p, a, b, vcf, id, moduleId: p.patches.find((x) => x.id === id)!.morph!.module! };
+}
+const patchOf = (p: ModularProject, id: string) => p.patches.find((x) => x.id === id)!;
+const typeOf = (p: ModularProject, id: string) => p.modules.find((m) => m.id === id)?.typeId;
 
-describe('morph moduleren', () => {
-  it('rekent de werkelijke stand en de bronnen', () => {
-    expect(effectiveT(0, 1, 0.25)).toBe(0.25);
-    expect(effectiveT(0.5, 0.5, -1)).toBe(0);
-    expect(effectiveT(0.8, 1, 1)).toBe(1);
-    expect(effectiveT(0.5, -1, 0.25)).toBe(0.25);
-    let s = idleMidi();
-    s = applyMidi(s, 0xB0, 1, 127); expect(s.mod).toBe(1);
-    s = applyMidi(s, 0xB3, 7, 100); expect(s.mod).toBe(1);          // andere CC telt niet
-    s = applyMidi(s, 0xD0, 64, 0); expect(s.at).toBeCloseTo(64 / 127);
-    s = applyMidi(s, 0xA0, 60, 127); expect(s.at).toBe(1);
-    s = applyMidi(s, 0xE0, 0, 64); expect(s.bend).toBe(0);
-    s = applyMidi(s, 0xE0, 127, 127); expect(s.bend).toBe(1);
-    s = applyMidi(s, 0xE0, 0, 0); expect(s.bend).toBe(-1);
-    expect(sourceValue(defaultMod('modwheel'), s, 0)).toBe(1);
-    expect(sourceValue(defaultMod('bend'), s, 0)).toBe(-1);
-    expect(sourceValue({ source: 'lfo', depth: 1, rate: 1 }, s, 0.25)).toBeCloseTo(1);
-    expect(sourceValue(defaultMod('none'), s, 0)).toBe(0);
+describe('MORPH-module in een morph-patch', () => {
+  it('mod wheel: module in het rack, kabel uit MIDI-IN, en dat overleeft de schuif', () => {
+    const { p, a, b, id, moduleId } = steered('modwheel');
+    const mp = patchOf(p, id);
+    expect(typeOf(p, moduleId)).toBe(MORPH_TYPE);
+    expect(p.racks.some((r) => mp.rackIds.includes(r.id) && r.slots.some((s) => s.moduleId === moduleId))).toBe(true);
+    const cable = mp.connections.find((c) => c.to.moduleId === moduleId && c.to.portId === 'cv')!;
+    expect(typeOf(p, cable.from.moduleId)).toBe('tp_mmb_midiin');
+    expect(cable.from.portId).toBe('cv_mod');
+    expect(readSteer(p, mp)).toMatchObject({ source: 'modwheel', depth: 1 });
+    expect(mp.controlState[moduleId]).toMatchObject({ t0: 0, depth: 1 });
+    // A en B weten van niets.
+    for (const side of [a, b]) expect(patchOf(p, side).connections.some((c) => c.to.moduleId === moduleId)).toBe(false);
+    // De schuif rekent de fusie opnieuw uit; de sturing blijft.
+    const q = upsertMorph(p, a, b, 0.7, id);
+    const mq = patchOf(q, id);
+    expect(mq.connections.some((c) => c.id === cable.id)).toBe(true);
+    expect(mq.morph).toMatchObject({ t: 0.7, module: moduleId });
+    expect(mq.controlState[moduleId]).toMatchObject({ t0: 0.7, depth: 1 });
+    expect(readSteer(q, mq).source).toBe('modwheel');
+    // De knop van de MORPH-module morpht zelf niet mee.
+    expect(morphDescriptor(q, a, b).controls.some((c) => c.moduleId === moduleId)).toBe(false);
   });
 
-  it('het mod wheel beweegt gewichten en knoppen op de engine, niet in de patch', () => {
-    const { p: p0, a, b, vcf } = ab();
-    let p = upsertMorph(p0, a, b, 0);
-    const mp = () => p.patches.find((x) => x.morph)!;
-    p = withMod(p, mp().id, defaultMod('modwheel'));
-    const e = fake(), r = new MorphModRunner(() => 0);
-    r.sync(e, p, mp());
-    expect(r.current()).toBe(0);
-    expect(e.weights.size).toBe(0);                       // wiel op 0: niets gezet
-    const before = JSON.stringify(mp());
-    e.send(0xB0, 1, 127); r.tick();
-    expect(r.current()).toBe(1);
-    const f1 = morphFrame(p, morphDescriptor(p, a, b), 1);
-    expect(f1.weights.size).toBeGreaterThan(0);
-    for (const [id, w] of f1.weights) expect(e.weights.get(id)).toBe(w);
-    expect(e.controls.get(`${vcf}/cutoff`)).toBe(3200);
-    expect(e.live.get(`${vcf}/cutoff`)).toBe(3200);      // de knop draait mee
-    expect(JSON.stringify(mp())).toBe(before);            // de patch is niet aangeraakt
-    // Half: tussen A en B, in het taperdomein (dus niet het gemiddelde 1700).
-    e.send(0xB0, 1, 64); r.tick();
-    const c = Number(e.controls.get(`${vcf}/cutoff`));
-    expect(c).toBeGreaterThan(200); expect(c).toBeLessThan(3200);
-    // Wiel terug: alles weer op de schuif, en de panelen tonen de patch.
-    e.send(0xB0, 1, 0); r.tick();
-    expect(e.controls.get(`${vcf}/cutoff`)).toBe(200);
-    expect(e.live.size).toBe(0);
+  it('LFO: een hulp-LFO erbij, 50 % = een kwart per kant, en geen tweede bij opnieuw kiezen', () => {
+    const { p, a, b, id, moduleId } = steered('lfo', 0.5);
+    const mp = patchOf(p, id);
+    const steer = readSteer(p, mp);
+    expect(steer).toMatchObject({ source: 'lfo', depth: 0.5, rate: 0.5 });
+    expect(mp.controlState[moduleId]!.depth).toBe(0.25);
+    expect(typeOf(p, steer.lfoId!)).toBe('tp_mmb_lfo');
+    expect(mp.controlState[steer.lfoId!]).toMatchObject({ bipolar: true, depth: 1 });
+    const lfos = (q: ModularProject): number => q.racks.filter((r) => mp.rackIds.includes(r.id)).flatMap((r) => r.slots).filter((s) => typeOf(q, s.moduleId) === 'tp_mmb_lfo').length;
+    const n = lfos(p);
+    // Snelheid aangepast, dan naar het mod wheel en terug: dezelfde LFO, dezelfde snelheid.
+    let q: ModularProject = { ...p, patches: p.patches.map((x) => (x.id === id ? { ...x, controlState: { ...x.controlState, [steer.lfoId!]: { ...x.controlState[steer.lfoId!], rate: 3 } } } : x)) };
+    q = upsertMorph(q, a, b, 0.2, id);
+    expect(patchOf(q, id).controlState[steer.lfoId!]!.rate).toBe(3);
+    q = setMorphSource(q, id, 'modwheel');
+    expect(patchOf(q, id).connections.some((c) => c.from.moduleId === steer.lfoId)).toBe(false);
+    q = setMorphSource(q, id, 'lfo');
+    expect(lfos(q)).toBe(n);
+    expect(readSteer(q, patchOf(q, id))).toMatchObject({ source: 'lfo', lfoId: steer.lfoId });
+    // Niets: de kabel weg, de schuif blijft.
+    q = setMorphSource(q, id, 'none');
+    expect(readSteer(q, patchOf(q, id)).source).toBe('none');
+    expect(patchOf(q, id).morph!.t).toBe(0.2);
   });
 
-  it('na een schuifbeweging rekent de runner verder vanaf de nieuwe stand', () => {
-    const { p: p0, a, b, vcf } = ab();
-    let p = withMod(upsertMorph(p0, a, b, 0), '', undefined);
-    const id = p.patches.find((x) => x.morph)!.id;
-    p = withMod(p, id, { source: 'modwheel', depth: 0.5 });
-    const e = fake(), r = new MorphModRunner(() => 0);
-    r.sync(e, p, p.patches.find((x) => x.id === id));
-    e.send(0xB0, 1, 127); r.tick();
-    expect(r.current()).toBe(0.5);
-    const half = e.controls.get(`${vcf}/cutoff`);
-    // De schuif naar B (de store zet dan zelf de waarden van t = 1).
-    p = upsertMorph(p, a, b, 1, id);
-    expect(p.patches.find((x) => x.id === id)!.morph!.mod).toEqual({ source: 'modwheel', depth: 0.5 });   // de bron blijft bewaard
-    e.controls.clear();
-    r.sync(e, p, p.patches.find((x) => x.id === id));
-    expect(r.current()).toBe(1);                          // 1 + 0,5 → begrensd op 1
-    expect(e.controls.size).toBe(0);                      // gelijk aan de schuif: niets te zetten
-    expect(half).not.toBe(3200);
+  it('de eigen knoppen van de morph tellen niet als gedraaid, en gaan niet mee naar A', async () => {
+    const { morphEdits, saveMorphInto } = await import('./MorphPanel');
+    const { p, a, id, moduleId } = steered('lfo', 0.3);
+    const lfo = readSteer(p, patchOf(p, id)).lfoId!;
+    expect(morphEdits(p, patchOf(p, id))).toEqual([]);
+    const q = saveMorphInto(p, id, 'a')!.write;
+    expect(patchOf(q, a).controlState[moduleId]).toBeUndefined();
+    expect(patchOf(q, a).controlState[lfo]).toBeUndefined();
   });
 
-  it('bron uit of een andere patch: de engine gaat terug naar de patch', () => {
-    const { p: p0, a, b, vcf } = ab();
-    let p = upsertMorph(p0, a, b, 0);
-    const id = p.patches.find((x) => x.morph)!.id;
-    p = withMod(p, id, defaultMod('modwheel'));
-    const e = fake(), r = new MorphModRunner(() => 0);
-    let n = 0; r.subscribe(() => { n++; });
-    r.sync(e, p, p.patches.find((x) => x.id === id));
-    e.send(0xB0, 1, 127); r.tick();
-    expect(e.controls.get(`${vcf}/cutoff`)).toBe(3200);
-    p = withMod(p, id, defaultMod('none'));
-    r.sync(e, p, p.patches.find((x) => x.id === id));
-    expect(r.current()).toBeNull();
-    expect(e.controls.get(`${vcf}/cutoff`)).toBe(200);
-    expect(e.live.size).toBe(0);
-    for (const c of p.patches.find((x) => x.id === id)!.connections) if (c.attenuation !== undefined) expect(e.weights.get(c.id)).toBe(c.attenuation);
-    expect(n).toBeGreaterThan(0);
-    // Een gewone patch: de runner doet niets.
-    r.sync(e, p, p.patches.find((x) => x.id === a));
-    r.tick();
-    expect(r.current()).toBeNull();
+  it('pitch bend: opgeschaald via een CvMath, 100 % = vanuit het midden van A naar B', () => {
+    const { p, id, moduleId } = steered('bend', 0.5);
+    const mp = patchOf(p, id);
+    expect(readSteer(p, mp)).toMatchObject({ source: 'bend', depth: 1 });
+    expect(mp.controlState[moduleId]!.depth).toBe(0.5);
+    const cm = mp.connections.find((c) => c.to.moduleId === moduleId && c.to.portId === 'cv')!.from.moduleId;
+    expect(typeOf(p, cm)).toBe('tp_mmb_cvmath');
+    expect(mp.controlState[cm]!.gain_a).toBe(6);       // bereik 2 halve tonen: ±1/6 V → ±1
   });
 
-  it('de LFO loopt met de klok', () => {
+  it('een zelf getrokken kabel is ook een bron; een bron die mee morpht loopt rond', () => {
+    const { p, a, b, vcf, id, moduleId } = steered('modwheel');
+    const d = morphDescriptor(p, a, b);
+    expect(morphCycle(p, d, patchOf(p, id))).toEqual([]);      // MIDI-IN mag
+    const q: ModularProject = { ...p, patches: p.patches.map((x) => (x.id === id ? { ...x, connections: [...x.connections.filter((c) => c.to.moduleId !== moduleId), { id: 'zelf', from: { moduleId: vcf, portId: 'out' }, to: { moduleId, portId: 'cv' } }] } : x)) };
+    expect(readSteer(q, patchOf(q, id)).source).toBe('cable');
+    expect(morphCycle(q, d, patchOf(q, id))).toEqual([vcf]);   // het filter morpht zelf (cutoff)
+    // De eigen kabel overleeft de schuif.
+    expect(patchOf(upsertMorph(q, a, b, 0.4, id), id).connections.some((c) => c.id === 'zelf')).toBe(true);
+  });
+
+  it('stap 1 (morph.mod) wordt omgezet naar kabels', () => {
     const { p: p0, a, b } = ab();
     let p = upsertMorph(p0, a, b, 0.5);
     const id = p.patches.find((x) => x.morph)!.id;
-    p = withMod(p, id, { source: 'lfo', depth: 0.5, rate: 1 });
-    let now = 0;
-    const e = fake(), r = new MorphModRunner(() => now);
-    r.sync(e, p, p.patches.find((x) => x.id === id));
-    expect(r.current()).toBeCloseTo(0.5);
-    now = 250; r.tick(); expect(r.current()).toBeCloseTo(1);
-    now = 750; r.tick(); expect(r.current()).toBeCloseTo(0);
-    r.sync(e, withMod(p, id, undefined), withMod(p, id, undefined).patches.find((x) => x.id === id));   // ruimt de timer op
+    p = { ...p, patches: p.patches.map((x) => (x.id === id ? { ...x, morph: { ...x.morph!, mod: { source: 'lfo' as const, depth: 0.8, rate: 2 } } } : x)) };
+    const q = migrateMorphMod(p, id);
+    const mq = patchOf(q, id);
+    expect(mq.morph!.mod).toBeUndefined();
+    expect(readSteer(q, mq)).toMatchObject({ source: 'lfo', depth: 0.8, rate: 2 });
+    expect(migrateMorphMod(q, id)).toBe(q);                    // al omgezet: niets te doen
+  });
+});
+
+describe('morph-runner (simulator)', () => {
+  it('de stand van de MORPH-module beweegt gewichten en knoppen op de engine, niet in de patch', () => {
+    const { p, a, b, vcf, id } = steered('modwheel');
+    const mp = patchOf(p, id);
+    const e = fake(), r = new MorphModRunner();
+    r.sync(e, p, mp);
+    expect(r.current()).toBeNull();                       // de module draait nog niet
+    e.stand = 0; r.tick();
+    expect(r.current()).toBe(0);
+    expect(e.weights.size).toBe(0);                       // gelijk aan de schuif: niets gezet
+    const before = JSON.stringify(mp);
+    e.stand = 1; r.tick();
+    expect(r.current()).toBe(1);
+    const f1 = morphFrame(p, morphDescriptor(p, a, b), 1);
+    for (const [cid, w] of f1.weights) expect(e.weights.get(cid)).toBe(w);
+    expect(e.controls.get(`${vcf}/cutoff`)).toBe(3200);
+    expect(e.live.get(`${vcf}/cutoff`)).toBe(3200);       // het paneel draait mee
+    expect(JSON.stringify(patchOf(p, id))).toBe(before);  // de patch zelf niet
+    e.stand = 0.5; r.tick();
+    expect(Number(e.controls.get(`${vcf}/cutoff`))).toBeCloseTo(800, 0);   // log: halverwege 200 en 3200
+    // Terug op de schuif: het paneel toont weer de patch.
+    e.stand = 0; r.tick();
+    expect(e.controls.get(`${vcf}/cutoff`)).toBe(200);
+    expect(e.live.size).toBe(0);
+    r.sync(e, p, undefined);                              // ruimt de timer op
+  });
+
+  it('zonder kabel in de MORPH-module, of op een andere patch: de engine gaat terug naar de patch', () => {
+    const { p, a, vcf, id } = steered('modwheel');
+    const e = fake(), r = new MorphModRunner();
+    let n = 0; r.subscribe(() => { n++; });
+    r.sync(e, p, patchOf(p, id));
+    e.stand = 1; r.tick();
+    expect(e.controls.get(`${vcf}/cutoff`)).toBe(3200);
+    const q = setMorphSource(p, id, 'none');
+    r.sync(e, q, patchOf(q, id));
+    expect(r.current()).toBeNull();
+    expect(e.controls.get(`${vcf}/cutoff`)).toBe(200);
+    expect(e.live.size).toBe(0);
+    for (const c of patchOf(q, id).connections) if (c.attenuation !== undefined) expect(e.weights.get(c.id)).toBe(c.attenuation);
+    expect(n).toBeGreaterThan(0);
+    // Een gewone patch: de runner doet niets.
+    r.sync(e, q, patchOf(q, a));
+    r.tick();
+    expect(r.current()).toBeNull();
+  });
+});
+
+describe('morph naar de Teensy (FW-MORPH-1/2)', () => {
+  type Cfg = { project: { modules: { id: string; typeId: string }[]; patches: { id: string; connections: { morph?: string; attenuation?: number }[]; morph?: { module: string; controls: { m: string[]; c: string; v: (number | boolean)[]; s?: 1 }[] } }[] } };
+  const cfg = (p: ModularProject, id: string, morphFw: boolean): Cfg =>
+    JSON.parse(buildConfigPayload({ ...p, activePatchId: id, compareSet: [] }, { morphFw }).json) as Cfg;
+
+  it('nieuwe firmware: alle gewogen kabels met hun soort, plus de knoptabellen', () => {
+    const { p, a, b, vcf, id, moduleId } = steered('modwheel', 0.25);
+    const d = morphDescriptor(p, a, b);
+    const out = cfg(p, id, true).project;
+    const patch = out.patches.find((x) => x.id === id)!;
+    expect(out.modules.some((m) => m.id === moduleId && m.typeId === MORPH_TYPE)).toBe(true);
+    const weighted = patch.connections.filter((c) => c.morph);
+    expect(weighted.length).toBe(d.weighted.length);
+    expect(weighted.length).toBeGreaterThan(0);
+    for (const c of weighted) expect(['a', 'b', 'as', 'bs', 'ax', 'bx']).toContain(c.morph);
+    expect(weighted.some((c) => c.morph === 'a' && c.attenuation === 0.75)).toBe(true);
+    expect(patch.morph!.module).toBe(moduleId);
+    const row = patch.morph!.controls.find((c) => c.c === 'cutoff' && c.m.includes(vcf))!;
+    expect(row.s).toBeUndefined();
+    expect(row.v.length).toBe(17);
+    expect(row.v[0]).toBe(200); expect(row.v[16]).toBe(3200);
+    expect(Number(row.v[8])).toBeCloseTo(800, 0);
+  });
+
+  it('oude firmware: de veilige vorm van vroeger (alleen gewicht ≥ 0,5, geen morph-blok)', () => {
+    const { p, id } = steered('modwheel', 0.25);
+    const patch = cfg(p, id, false).project.patches.find((x) => x.id === id)!;
+    expect(patch.morph).toBeUndefined();
+    expect(patch.connections.every((c) => c.morph === undefined && (c.attenuation === undefined || c.attenuation >= 0.5))).toBe(true);
+  });
+
+  it('schakelaars en toggles gaan als stappentabel; firmwareversies vergelijken', () => {
+    const { p: p0, a, b } = ab();
+    const d = morphDescriptor(p0, a, b);
+    const m = d.controls[0]!;
+    const rows = morphTable(p0, { ...d, controls: [
+      { ...m, controlId: m.controlId, a: 200, b: 3200, rule: 'taper' },
+      { moduleId: m.moduleId, controlId: m.controlId, a: 0, b: 3, rule: 'ordinal' },
+      { moduleId: m.moduleId, controlId: m.controlId, a: false, b: true, rule: 'snap' },
+    ] });
+    expect(rows.map((r) => [r.s, r.v.length])).toEqual([[undefined, 17], [1, 4], [1, 2]]);
+    expect(rows[1]!.v).toEqual([0, 1, 2, 3]);
+    expect(rows[2]!.v).toEqual([false, true]);
+    expect(fwAtLeast('0.5.127', '0.5.127')).toBe(true);
+    expect(fwAtLeast('0.5.126', '0.5.127')).toBe(false);
+    expect(fwAtLeast('0.6.0', '0.5.127')).toBe(true);
+    expect(fwAtLeast(undefined, '0.5.127')).toBe(false);
   });
 });

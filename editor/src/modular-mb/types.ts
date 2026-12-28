@@ -591,6 +591,13 @@ export interface PatchConnection {
   from: { moduleId: string; portId: string };
   to:   { moduleId: string; portId: string };
   attenuation?: number;
+  /**
+   * Morph-kabel (recipe/morph.ts): hoe het gewicht de stand volgt. `a`/`b` =
+   * crossfade (1 − t / t), `as`/`bs` = wisselen op de helft (gate, trigger),
+   * `ax`/`bx` = exclusief (1 − 2t / 2t − 1, afgekapt op 0). `attenuation`
+   * is het gewicht op de stand van de schuif; de MORPH-module beweegt het.
+   */
+  morph?: 'a' | 'b' | 'as' | 'bs' | 'ax' | 'bx';
   invert?: boolean;
   /** @deprecated — single bend (iter-5.5). Wordt op load gemigreerd naar `bends[0]`. */
   bend?: { dx: number; dy: number };
@@ -682,8 +689,15 @@ export interface Patch {
    */
   morph?: {
     a: string; b: string; t: number;
-    /** Modulatie van de morph (recipe/morphMod.ts): werkelijke stand =
-     *  t + depth · bron. Alleen in de simulator. */
+    /**
+     * De MORPH-module (`tp_mmb_morph`) van deze morph: zijn knop `t0` is de
+     * schuif, zijn ingang `cv` beweegt de stand (mod wheel, LFO, …). Kabels
+     * en knoppen van die module en van wat hem voedt horen bij de
+     * morph-patch zelf en blijven bij een schuifbeweging bewaard.
+     */
+    module?: string;
+    /** Verouderd (stap 1, 2026-12-28): bron en diepte zonder module. Wordt
+     *  bij het openen omgezet naar kabels (recipe/morphModule.ts). */
     mod?: { source: 'none' | 'modwheel' | 'aftertouch' | 'bend' | 'lfo'; depth: number; rate?: number };
   };
   /**

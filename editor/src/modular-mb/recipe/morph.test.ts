@@ -256,4 +256,19 @@ describe('MORPH: bewust bewaren (Bewaar ▾)', () => {
     expect(m).toMatchObject({ a: r.id, b, t: 0 });
     expect(r.project.patches.find((x) => x.id === a)).toBeTruthy();   // oude A blijft bestaan
   });
+
+  it('Morph onder een andere naam: tweede morph met eigen stand en eigen bron', async () => {
+    const { saveMorphCopy } = await import('./MorphPanel');
+    const { p: p0, a, b, mid } = morphAt(0.3);
+    const p = { ...p0, patches: p0.patches.map((x) => (x.id === mid ? { ...x, morph: { ...x.morph!, mod: { source: 'lfo' as const, depth: 0.5, rate: 2 } } } : x)) };
+    const r = saveMorphCopy(p, mid, 'Met LFO')!;
+    const neu = r.project.patches.find((x) => x.id === r.id)!;
+    expect(neu.name).toBe('Met LFO');
+    expect(neu.morph).toEqual({ a, b, t: 0.3, mod: { source: 'lfo', depth: 0.5, rate: 2 } });
+    // De schuif van de kopie raakt de eerste morph niet, en omgekeerd.
+    const q = upsertMorph(r.project, a, b, 0.9, r.id);
+    expect(q.patches.find((x) => x.id === r.id)!.morph!.t).toBe(0.9);
+    expect(q.patches.find((x) => x.id === mid)!.morph!.t).toBe(0.3);
+    expect(q.patches.filter((x) => x.morph).length).toBe(2);
+  });
 });

@@ -54,6 +54,7 @@ export interface EngineStatus {
 const MIDIIN = MIDIIN_TYPE;
 const ARP = 'tp_mmb_arp';
 const SEQ = 'tp_mmb_seq8';
+const MORPH = 'tp_mmb_morph';
 
 interface BaseNode {
   moduleId: string;
@@ -295,7 +296,21 @@ export class AudioEngine {
     // 3. Kabels, uitgevouwen zoals polyExpand het voor de firmware doet.
     this.connections = patch.connections;
     const simConns = plan.conns;
+    // Ingangen met een morph-kabel tellen hun voeders op (zie wire()).
+    this.weightedSinks = new Set(simConns.filter((c) => c.attenuation !== undefined).map((c) => `${c.to.moduleId}:${c.to.portId}`));
+    this.morphStands.clear();
     for (const conn of simConns) this.wire(conn);
+    // De MORPH-module heeft meestal niets op zijn uitgang, en Web Audio
+    // rekent alleen wat naar de luidsprekers leidt. Een stille aftakking
+    // houdt hem in leven, zodat hij zijn stand blijft melden.
+    for (const node of this.nodes.values()) {
+      if (node.kind !== 'wasm' || node.type.id !== MORPH) continue;
+      const out = outputOf(node, 't');
+      if (!out) continue;
+      const mute = new Tone.Gain(0);
+      out.connect(mute); mute.connect(this.ensureSpeakers());
+      node.runtime.extra.push(mute);
+    }
     // OUT: `l` doorverbonden naar `r` als alleen `l` een kabel heeft.
     for (const node of this.nodes.values()) {
       if (node.kind !== 'out') continue;
@@ -678,6 +693,10 @@ export class AudioEngine {
         };
         this.seqDisplays(node);
       }
+      if (t.id === MORPH) {
+        // De stand van een morph-patch: de runner zet er gewichten en knoppen mee.
+        rt.onTelemetry = (v) => { this.morphStands.set(m.id, v); };
+      }
       if (t.id === AUDIOIN_ZANG) {
         // Het display van ZANG: welke lettergreep is aan de beurt.
         rt.onTelemetry = (v) => {
@@ -847,6 +866,16 @@ export class AudioEngine {
    *  een vorige build zijn gedisposed (ze zitten in runtime.extra) en worden
    *  bij gebruik overgeslagen. */
   private readonly cableGains = new Map<string, Tone.Gain>();
+  /** Ingangen (`module:poort`) met minstens één gewogen kabel in deze build. */
+  private weightedSinks = new Set<string>();
+  /** De stand die elke MORPH-module het laatst meldde (zie morphStand). */
+  private readonly morphStands = new Map<string, number>();
+
+  /** De werkelijke stand van een MORPH-module (0..1), of undefined als hij
+   *  in deze build niet draait. Voor de morph-runner (recipe/morphMod.ts). */
+  morphStand(moduleId: string): number | undefined {
+    return this.morphStands.get(moduleId);
+  }
 
   /** Zet het gewicht van een gewogen kabel live (0..1). `false` = die kabel
    *  heeft geen Gain in de huidige build → rebuild nodig. */
@@ -867,7 +896,11 @@ export class AudioEngine {
     // Een tweede kabel op een cv/gate-ingang: eigen worklet-ingang, zodat de
     // laatste verandering wint zoals in de CvGraph (zie WasmModule.addFeeder).
     const dstSig = this.portIndex.get(`${conn.to.moduleId}:${conn.to.portId}`)?.signalType;
-    const inp = dst.kind === 'wasm' && dstSig !== 'audio' && dst.runtime.cabled.has(conn.to.portId)
+    // Uitzondering: een ingang met een morph-kabel. Daar tellen de voeders
+    // gewogen op (A met 1 − t, B met t), zoals CvGraph::Sum in de firmware;
+    // "de laatste verandering wint" geeft daar geen crossfade.
+    const summed = this.weightedSinks.has(`${conn.to.moduleId}:${conn.to.portId}`);
+    const inp = dst.kind === 'wasm' && dstSig !== 'audio' && !summed && dst.runtime.cabled.has(conn.to.portId)
       ? dst.runtime.addFeeder(conn.to.portId)
       : inputOf(dst, conn.to.portId);
     if (!out || !inp) return;

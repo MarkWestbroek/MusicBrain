@@ -21,13 +21,25 @@ Status 2026-09-25:
   Nog niet: bevroren weergave in de graph (je kúnt nu in een morph-patch
   kabels trekken; de volgende t-wijziging overschrijft dat), de MORPH-
   module met cv-ingang, verticale balk als display-type.
-- **ED-MORPH-3 stap 1 gebouwd (2026-12-28)**: bron en diepte op de schuif
-  (mod wheel, aftertouch, pitch bend, ingebouwde LFO), alleen in de
-  simulator: `recipe/morphMod.ts`, `Patch.morph.mod`. Dezelfde formule als
-  de MORPH-module hieronder (t = clamp(t0 + depth · cv)). Stap 2 is die
-  module met een kabelingang, samen met FW-MORPH-2.
-- **FW-MORPH-1/2**: open. De Teensy krijgt de fusie als gewone patch mét
-  `attenuation`, maar de firmware past die nog niet toe.
+- **ED-MORPH-3 gebouwd (2026-12-28)**: de MORPH-module (`tp_mmb_morph`) in
+  het rack van de morph-patch; de schuif is zijn knop `t0`, een kabel in
+  `cv` beweegt de stand. "Stuur met" legt die kabel (mod wheel, aftertouch,
+  bend, LFO). De module, zijn kabels en zijn hulpmodules horen bij de
+  morph-patch en overleven een schuifbeweging (`morphOwn`). Code:
+  `recipe/morphModule.ts`, `recipe/morphMod.ts` (runner in de simulator).
+  Stap 1 van dezelfde dag (`Patch.morph.mod`, zonder module) wordt bij het
+  openen omgezet naar kabels.
+- **FW-MORPH-1/2 gebouwd (fw 0.5.127, 2026-12-28)**, nog niet geflasht:
+  gewogen kabels in AudioGraph (mixer-gain) en CvGraph (gewogen som),
+  `MorphRuntime` met knoptabellen uit de config. Rekenregels in de kern
+  (`mb/runtime/Morph.h`, `test_morph.cpp`). De editor stuurt de volledige
+  morph alleen naar firmware ≥ 0.5.127 (`buildConfigPayload` met `morphFw`).
+- **Afwijkingen van het ontwerp hieronder**: de knoptabellen zitten in
+  `patch.morph.controls` (de editor rekent de taper uit, 17 punten per knop;
+  de firmware kent geen tapers); een rondlopende sturing wordt gemeld, niet
+  geweigerd; de simulator zet gewichten en knoppen vanuit de host (elke
+  25 ms), niet sample-nauwkeurig; knoppen in de morph blijven draaibaar.
+  Open: meten op de Teensy, de bounce met modulatie, per-stem morph.
 
 ## Doel
 

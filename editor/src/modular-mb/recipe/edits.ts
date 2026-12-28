@@ -176,6 +176,17 @@ function placeAtRowEnd(p: ModularProject, rackId: string, row: number, mod: Modu
   }));
 }
 
+/**
+ * Een losse hulpmodule in een rack zetten (achteraan op de eerste rij):
+ * voor modules die bij een morph-patch horen (MORPH, een LFO, een CvMath).
+ */
+export function addHelperModule(project: ModularProject, rackId: string, typeId: string): { project: ModularProject; id: string } {
+  const p = ensureType(project, typeId);
+  if (!p.racks.some((r) => r.id === rackId)) throw new RecipeError('Dat rack bestaat niet.');
+  const mod = freshInstance(p, typeId);
+  return { project: placeAtRowEnd(p, rackId, 0, mod), id: mod.id };
+}
+
 /** Schuif alles rechts van `slot` in dezelfde rij `delta` HP op. */
 /** Plaats een module direct rechts naast @p slot; de rest van de rij schuift
  *  op met de breedte van de nieuwe module (het rack groeit mee). Zo blijven

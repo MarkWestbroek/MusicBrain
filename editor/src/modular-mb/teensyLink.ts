@@ -8,7 +8,8 @@
 // Match `firmware/app-modular-brain/src/TeensyLink.h`.
 
 import { useSyncExternalStore } from 'react';
-import type { ModularProject, ControlValue } from './types';
+import type { ModularProject, ControlValue, Patch } from './types';
+import { morphDescriptor, morphTable } from './recipe/morph';
 import { defaultValueOf } from './types';
 import { cmiTeensyFrames } from './cmiSync';
 import { SAMPLE_BANKS } from './teensyStorage';
@@ -360,7 +361,27 @@ async function safeClose(): Promise<void> {
 }
 
 /** De config-payload precies zoals sendConfig hem stuurt (los, voor tools en tests). */
-export function buildConfigPayload(project: ModularProject, opts: { activeOnly?: boolean } = {}): { json: string; modules: number; patches: number } {
+/** Vanaf deze firmware voert de Teensy een morph-patch zelf uit (FW-MORPH-1/2). */
+export const MORPH_FW = '0.5.127';
+/** `a` ≥ `b` voor versies als "0.5.127". Onbekend telt als ouder. */
+export function fwAtLeast(a: string | undefined, b: string): boolean {
+  if (!a) return false;
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (Number.isNaN(d)) return false;
+    if (d !== 0) return d > 0;
+  }
+  return true;
+}
+
+/**
+ * @param opts.morphFw  de firmware kent morph-patches (≥ `MORPH_FW`): gewogen
+ *   kabels gaan allemaal mee met hun soort (`morph`) en begingewicht, en de
+ *   patch krijgt een `morph`-blok (MORPH-module + knoptabellen). Zonder deze
+ *   vlag de oude, veilige vorm: alleen kabels met gewicht ≥ 0,5.
+ */
+export function buildConfigPayload(project: ModularProject, opts: { activeOnly?: boolean; morphFw?: boolean } = {}): { json: string; modules: number; patches: number } {
   // Expand poly-groups (×N voices) into the flat per-voice connection list the
   // firmware runs — the brain only ever sees a flat module + connection graph
   // (ADR 0010 §3). Done here, just before serialising, so the editor model
@@ -400,6 +421,15 @@ export function buildConfigPayload(project: ModularProject, opts: { activeOnly?:
   for (const p of siblings) {
     for (const cc of p.connections) { usedIds.add(cc.from.moduleId); usedIds.add(cc.to.moduleId); }
   }
+  // De MORPH-module van een morph-patch gaat mee, ook zonder kabel: zijn
+  // knop `t0` is de schuif (een controlPoke), en zijn stand stuurt de patch.
+  const liveMorph = (p: Patch): boolean => Boolean(opts.morphFw && p.morph?.module && flat.modules.some((m) => m.id === p.morph!.module));
+  for (const p of pushPatches) if (liveMorph(p)) usedIds.add(p.morph!.module!);
+  const morphBlock = (p: Patch): { module: string; controls: ReturnType<typeof morphTable> } | undefined => {
+    if (!liveMorph(p)) return undefined;
+    try { return { module: p.morph!.module!, controls: morphTable(project, morphDescriptor(project, p.morph!.a, p.morph!.b)) }; }
+    catch { return undefined; }
+  };
   // Control-surface-bindings (ED-CS-1/FW-CS-1): per poly-groep uitgevouwen
   // naar álle stemmen — de firmware kent geen poly-groepen, dus een binding
   // op de master wordt N bindings op dezelfde (ch, cc). De editor-`groups`
@@ -456,13 +486,18 @@ export function buildConfigPayload(project: ModularProject, opts: { activeOnly?:
       // (FW-MORPH-1). Tot dan de gesnapte versie: alleen kabels met gewicht
       // ≥ 0,5. Exclusieve morph-kabels (lussen) zijn nooit tegelijk ≥ 0,5,
       // dus zo komt er op de Teensy geen lus op volle sterkte.
-      connections: p.connections.filter((c) => c.attenuation === undefined || c.attenuation >= 0.5).map((c) => ({
+      //
+      // Met `morphFw` en een MORPH-module doet de brain het mengen zelf: dan
+      // gaan alle gewogen kabels mee, met hun soort en begingewicht.
+      connections: p.connections.filter((c) => liveMorph(p) || c.attenuation === undefined || c.attenuation >= 0.5).map((c) => ({
         from: c.from,
         to:   c.to,
         ...(c.attenuation !== undefined ? { attenuation: c.attenuation } : {}),
+        ...(liveMorph(p) && c.morph ? { morph: c.morph } : {}),
         ...(c.invert      ? { invert: c.invert }       : {}),
       })),
       controlState: withDefaults(p.controlState),
+      ...(morphBlock(p) ? { morph: morphBlock(p) } : {}),
     })),
   };
   const json = JSON.stringify({ type: 'config', project: runtime });
@@ -473,13 +508,14 @@ export function buildConfigPayload(project: ModularProject, opts: { activeOnly?:
 export const TEENSY_LINE_MAX = 96 * 1024 - 1;
 
 export async function sendConfig(project: ModularProject): Promise<void> {
-  let { json, modules, patches } = buildConfigPayload(project);
+  const morphFw = state.status.kind === 'connected' && fwAtLeast(state.status.version, MORPH_FW);
+  let { json, modules, patches } = buildConfigPayload(project, { morphFw });
   // Past de A/B-set niet, dan alleen de actieve patch (wisselen wordt dan
   // weer een volledige push).
   if (json.length > TEENSY_LINE_MAX && patches > 1) {
     pushLog({ ts: Date.now(), dir: 'sys', text:
       `config payload ${(json.length / 1024).toFixed(1)} KB past niet (max 96 KB): alleen de actieve patch, zonder de vergelijkset` });
-    ({ json, modules, patches } = buildConfigPayload(project, { activeOnly: true }));
+    ({ json, modules, patches } = buildConfigPayload(project, { activeOnly: true, morphFw }));
   }
   // Payload-grootte in het log: de firmware-lijnbuffer is 96 KB — bij
   // overschrijding stuurt de firmware een expliciete "line too long"-ack.

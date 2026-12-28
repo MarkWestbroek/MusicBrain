@@ -112,6 +112,7 @@ export const CATALOG: Record<string, CatalogEntry> = {
   tp_mmb_pads:      { short: 'Pads',     kind: 'util',   aliases: ['pads', 'drukknoppen', 'triggerknoppen'] },
   tp_mmb_faders:    { short: 'Faders',   kind: 'util',   aliases: ['faders', 'schuiven', 'schuifregelaars'] },
   tp_mmb_knobs:     { short: 'Knobs',    kind: 'util',   aliases: ['knobs', 'draaiknoppen', 'macro', 'macro knoppen'] },
+  tp_mmb_morph:     { short: 'Morph AB', kind: 'util',   aliases: ['morph ab', 'morph a b', 'morph stand', 'morphstand'] },
 
   // ── sequencers en events ───────────────────────────────────────────────
   tp_mmb_midiin:    { short: 'MIDI-In',  kind: 'midi',   aliases: ['midi', 'midiin', 'midi in', 'keyboard', 'klavier'] },

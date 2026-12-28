@@ -12,6 +12,7 @@ void AudioGraph::tearDown() {
     AudioInterrupts();
     // De mixers blijven staan (AudioStream); zonder verbindingen zijn ze stil.
     mixersUsed_ = 0;
+    weighted_.clear();
     wired_   = 0;
     skipped_ = 0;
 }
@@ -26,6 +27,17 @@ AudioMixer4& AudioGraph::takeMixer() {
 
 void AudioGraph::connect(const AudioPort& src, AudioStream& dst, unsigned char dstCh) {
     conns_.push_back(std::make_unique<AudioConnection>(*src.stream, src.channel, dst, dstCh));
+}
+
+void AudioGraph::connectToMixer(const Src& src, AudioMixer4& mixer, unsigned char ch) {
+    connect(src.port, mixer, ch);
+    if (src.kind == mb::runtime::morph::Kind::None) return;
+    mixer.gain(ch, mb::runtime::morph::clamp01(src.weight));
+    weighted_.push_back(Weighted{ &mixer, ch, src.kind });
+}
+
+void AudioGraph::setMorph(float t) {
+    for (const auto& w : weighted_) w.mixer->gain(w.channel, mb::runtime::morph::weight(w.kind, t));
 }
 
 void AudioGraph::build(
@@ -47,9 +59,9 @@ void AudioGraph::build(
 
     // Doorverbonden ingangen (AudioModule::inputNormal, OUT: l → r): per
     // module de bronnen op `van` en of `naar` zelf een kabel heeft.
-    struct Normal { AudioModule* mod; std::vector<AudioPort> fromSrcs; bool toCabled; };
+    struct Normal { AudioModule* mod; std::vector<Src> fromSrcs; bool toCabled; };
     std::vector<Normal> normals;
-    auto addSource = [&groups](const AudioPort& dp, const AudioPort& sp) {
+    auto addSource = [&groups](const AudioPort& dp, const Src& sp) {
         FanIn* g = nullptr;
         for (auto& fi : groups)
             if (fi.dst.stream == dp.stream && fi.dst.channel == dp.channel) { g = &fi; break; }
@@ -109,13 +121,17 @@ void AudioGraph::build(
                          std::string{toIt->second->typeId()}.c_str(),
                          toPortId, dp.channel);
 
-        addSource(dp, sp);
+        // Morph-kabel: soort en begingewicht (zie setMorph).
+        Src source{ sp };
+        source.kind = mb::runtime::morph::parseKind(c["morph"] | "");
+        if (source.kind != mb::runtime::morph::Kind::None) source.weight = c["attenuation"] | 1.0f;
+        addSource(dp, source);
 
         if (const auto nm = dst->inputNormal(); nm.from && nm.to) {
             Normal* n = nullptr;
             for (auto& x : normals) if (x.mod == dst) { n = &x; break; }
             if (!n) { normals.push_back(Normal{ dst, {}, false }); n = &normals.back(); }
-            if      (std::string_view{toPortId} == nm.from) n->fromSrcs.push_back(sp);
+            if      (std::string_view{toPortId} == nm.from) n->fromSrcs.push_back(source);
             else if (std::string_view{toPortId} == nm.to)   n->toCabled = true;
         }
     }
@@ -132,12 +148,13 @@ void AudioGraph::build(
     AudioNoInterrupts();
 
     for (const auto& g : groups) {
-        if (g.srcs.size() == 1) {
-            connect(g.srcs[0], *g.dst.stream, g.dst.channel);
+        if (g.srcs.size() == 1 && g.srcs[0].kind == mb::runtime::morph::Kind::None) {
+            connect(g.srcs[0].port, *g.dst.stream, g.dst.channel);
             ++wired_;
             continue;
         }
-        // Meer bronnen op één ingang: een verborgen mixer ervoor. Vier
+        // Meer bronnen op één ingang, of een gewogen kabel (morph): een
+        // verborgen mixer ervoor; een gewogen kabel krijgt daar zijn gain. Vier
         // ingangen per mixer; bij meer bronnen hangt de volgende mixer aan
         // ingang 3 van de vorige (cascade).
         const int n = static_cast<int>(g.srcs.size());
@@ -148,7 +165,7 @@ void AudioGraph::build(
         while (idx < n) {
             const int remaining = n - idx;
             const int take = remaining > 4 ? 3 : remaining;
-            for (int ch = 0; ch < take; ++ch) connect(g.srcs[idx++], *cur, static_cast<unsigned char>(ch));
+            for (int ch = 0; ch < take; ++ch) connectToMixer(g.srcs[idx++], *cur, static_cast<unsigned char>(ch));
             if (idx < n) {
                 AudioMixer4* next = &takeMixer();
                 ++mixers;
@@ -162,8 +179,8 @@ void AudioGraph::build(
 
     AudioInterrupts();
 
-    TeensyLink::logf("AudioGraph: wired=%d skipped=%d mixers=%d/%d",
-                     wired_, skipped_, mixersUsed_, static_cast<int>(mixers_.size()));
+    TeensyLink::logf("AudioGraph: wired=%d skipped=%d mixers=%d/%d weighted=%d",
+                     wired_, skipped_, mixersUsed_, static_cast<int>(mixers_.size()), weightedCount());
 }
 
 }  // namespace mmb_link

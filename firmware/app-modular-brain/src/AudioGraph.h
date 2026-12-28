@@ -44,6 +44,7 @@
 #include <vector>
 
 #include "mb/runtime/Module.h"
+#include "mb/runtime/Morph.h"
 
 namespace mmb_link {
 
@@ -77,21 +78,48 @@ public:
     /** @brief Verborgen fan-in-mixers in gebruik door de huidige patch. */
     int mixersInUse() const { return mixersUsed_; }
 
+    /**
+     * @brief Zet de gewogen kabels van een morph-patch op stand @p t (FW-MORPH-1).
+     *
+     * Een kabel met `"morph": "a"|"b"|"as"|"bs"|"ax"|"bx"` in de config loopt
+     * altijd via een mixer-ingang, ook als hij de enige bron op zijn ingang
+     * is; hier krijgt die ingang zijn gewicht. Alleen een gain schrijven:
+     * geen verbindingen maken of breken, dus veilig vanuit de CV-tik.
+     */
+    void setMorph(float t);
+
+    /** @brief Aantal gewogen audiokabels in de huidige patch. */
+    int weightedCount() const { return static_cast<int>(weighted_.size()); }
+
 private:
     /** Eén bestemmingsingang met alle bronnen die erop zitten. */
+    struct Src {
+        AudioPort port;
+        mb::runtime::morph::Kind kind = mb::runtime::morph::Kind::None;
+        float weight = 1.0f;     ///< begingewicht (`attenuation` uit de config)
+    };
     struct FanIn {
         AudioPort dst;
-        std::vector<AudioPort> srcs;
+        std::vector<Src> srcs;
+    };
+    /** Eén gewogen kabel: de mixer-ingang waar zijn gewicht op staat. */
+    struct Weighted {
+        AudioMixer4* mixer;
+        unsigned char channel;
+        mb::runtime::morph::Kind kind;
     };
 
     /** Een mixer uit de pool (of een nieuwe), alle vier de gains op 1. */
     AudioMixer4& takeMixer();
     /** Eén `AudioConnection` maken en bewaren. */
     void connect(const AudioPort& src, AudioStream& dst, unsigned char dstCh);
+    /** Een bron op een mixer-ingang, met zijn gewicht als hij gewogen is. */
+    void connectToMixer(const Src& src, AudioMixer4& mixer, unsigned char ch);
 
     std::vector<std::unique_ptr<AudioConnection>> conns_;
     /** Nooit vernietigd (AudioStream-lifetime); hergebruikt per rebuild. */
     std::vector<std::unique_ptr<AudioMixer4>> mixers_;
+    std::vector<Weighted> weighted_;
     int mixersUsed_ = 0;
     int wired_   = 0;
     int skipped_ = 0;

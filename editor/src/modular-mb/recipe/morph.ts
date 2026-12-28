@@ -25,6 +25,10 @@ import { RecipeError } from './types';
 
 export type ControlRule = 'taper' | 'ordinal' | 'snap' | 'step';
 
+/** De MORPH-module (firmware `mb::runtime::Morph`). */
+export const MORPH_TYPE = 'tp_mmb_morph';
+export type MorphCode = NonNullable<PatchConnection['morph']>;
+
 export interface MorphControl {
   moduleId: string;
   controlId: string;
@@ -232,6 +236,7 @@ export function morphDescriptor(p: ModularProject, aId: string, bId: string): Mo
   const controls: MorphControl[] = [];
   for (const id of rackModuleIds) {
     const m = mods.get(id); if (!m) continue;
+    if (m.typeId === MORPH_TYPE) continue;   // de schuif zelf morpht niet mee
     const ca = A.controlState[id] ?? {}, cb = B.controlState[id] ?? {};
     for (const c of resolveControls(m, types)) {
       // Niet opgeslagen = de standaardwaarde. Anders slaat de morph een knop
@@ -255,6 +260,111 @@ export function cableWeight(c: MorphCable, t: number): number {
   if (c.snap) return (u < 0.5) === (c.side === 'a') ? 1 : 0;
   if (c.exclusive) return c.side === 'a' ? Math.max(0, 1 - 2 * u) : Math.max(0, 2 * u - 1);
   return c.side === 'a' ? 1 - u : u;
+}
+
+/** De code waarmee een gewogen kabel de firmware in gaat (zelfde regels als
+ *  `cableWeight`; in de kern: `mb::runtime::morph::weight`). */
+export function morphCode(c: MorphCable): MorphCode {
+  return `${c.side}${c.snap ? 's' : c.exclusive ? 'x' : ''}` as MorphCode;
+}
+
+/**
+ * Wat bij de morph-patch zelf hoort en dus een schuifbeweging overleeft: de
+ * MORPH-module, de kabels van en naar die module, en de keten die zijn
+ * cv-ingang voedt (een LFO, een CvMath) voor zover A en B die modules niet
+ * gebruiken. Een kabel die ook in A of B ligt hoort bij de fusie, niet hier.
+ */
+export function morphOwn(base: Partial<Patch> | undefined, A: Patch, B: Patch): { cables: PatchConnection[]; modules: Set<string> } {
+  const moduleId = base?.morph?.module;
+  const own: PatchConnection[] = [];
+  const modules = new Set<string>();
+  if (!moduleId || !base?.connections) return { cables: own, modules };
+  const fused = new Set([...A.connections, ...B.connections].map(keyOf));
+  const used = new Set([...A.connections, ...B.connections].flatMap((c) => [c.from.moduleId, c.to.moduleId]));
+  modules.add(moduleId);
+  const rest = base.connections.filter((c) => !fused.has(keyOf(c)));
+  let grew = true;
+  const taken = new Set<string>();
+  while (grew) {
+    grew = false;
+    for (const c of rest) {
+      if (taken.has(c.id)) continue;
+      // Naar een eigen module (stroomopwaarts van de MORPH), of uit de MORPH zelf.
+      if (!modules.has(c.to.moduleId) && c.from.moduleId !== moduleId) continue;
+      taken.add(c.id); own.push(c); grew = true;
+      if (modules.has(c.to.moduleId) && !used.has(c.from.moduleId)) modules.add(c.from.moduleId);
+    }
+  }
+  return { cables: own.map((c) => { const { attenuation: _a, morph: _m, ...r } = c; void _a; void _m; return r as PatchConnection; }), modules };
+}
+
+/**
+ * Loopt de sturing van de morph rond? De cv van de MORPH-module mag niet
+ * afhangen van iets dat zelf mee morpht (een gewogen ingang of een gemorphte
+ * knop): dan stuurt de morph zijn eigen bron. MIDI-IN telt niet mee; zijn
+ * poorten (mod wheel, druk, bend) hangen niet van de patch af. Geeft de
+ * modules terug die het probleem zijn (leeg = in orde).
+ */
+export function morphCycle(p: ModularProject, desc: MorphDescriptor, patch: Patch): string[] {
+  const moduleId = patch.morph?.module;
+  if (!moduleId) return [];
+  const typeOf = new Map(p.modules.map((m) => [m.id, m.typeId]));
+  const morphs = new Set<string>([...desc.controls.map((c) => c.moduleId), ...desc.weighted.map((w) => w.connection.to.moduleId)]);
+  const bad: string[] = [];
+  const seen = new Set<string>([moduleId]);
+  const queue = [moduleId];
+  while (queue.length) {
+    const id = queue.shift()!;
+    for (const c of patch.connections) {
+      if (c.to.moduleId !== id || seen.has(c.from.moduleId)) continue;
+      const from = c.from.moduleId;
+      seen.add(from);
+      if (typeOf.get(from) === 'tp_mmb_midiin') continue;
+      if (morphs.has(from)) { bad.push(from); continue; }
+      queue.push(from);
+    }
+  }
+  return bad;
+}
+
+/**
+ * De knoppen van de morph als tabellen voor de firmware (FW-MORPH-2): per
+ * knop zijn waarden gelijk verdeeld over t = 0..1. Schakelaars, toggles en
+ * knoppen met vaste stappen krijgen `step` (de dichtstbijzijnde waarde);
+ * de rest interpoleert de firmware lineair tussen de punten. De taper zit
+ * dus in de tabel en niet in de firmware. Knoppen met dezelfde tabel (de
+ * stemmen van een poly-module) delen één regel.
+ */
+export interface MorphTableEntry { m: string[]; c: string; v: ControlValue[]; s?: 1 }
+export const MORPH_TABLE_POINTS = 17;
+export function morphTable(p: ModularProject, desc: MorphDescriptor): MorphTableEntry[] {
+  const mods = new Map(p.modules.map((m) => [m.id, m]));
+  const byKey = new Map<string, MorphTableEntry>();
+  for (const e of desc.controls) {
+    const m = mods.get(e.moduleId); if (!m) continue;
+    const c = resolveControls(m, p.moduleTypes).find((x) => x.id === e.controlId); if (!c) continue;
+    let v: ControlValue[];
+    const step = e.rule !== 'taper';
+    if (e.rule === 'snap') v = [e.a, e.b];
+    else if (e.rule === 'taper') {
+      v = Array.from({ length: MORPH_TABLE_POINTS }, (_, i) => {
+        const x = morphControlValue(c, e, i / (MORPH_TABLE_POINTS - 1));
+        return typeof x === 'number' ? Number(x.toPrecision(6)) : x;
+      });
+    } else {
+      // Gehele stappen van A naar B: op elke stap precies één tabelwaarde,
+      // dan is "de dichtstbijzijnde" hetzelfde als afronden in de editor.
+      const na = Math.round(Number(e.a)), nb = Math.round(Number(e.b));
+      const n = Math.min(Math.abs(nb - na), 128);
+      v = Array.from({ length: n + 1 }, (_, i) => (n === 0 ? na : Math.round(na + (nb - na) * (i / n))));
+    }
+    if (!v.every((x) => typeof x === 'number' || typeof x === 'boolean')) continue;
+    const key = JSON.stringify([e.controlId, step, v]);
+    const hit = byKey.get(key);
+    if (hit) hit.m.push(e.moduleId);
+    else byKey.set(key, { m: [e.moduleId], c: e.controlId, v, ...(step ? { s: 1 as const } : {}) });
+  }
+  return [...byKey.values()];
 }
 
 // ── graafhulpjes ────────────────────────────────────────────────────────
@@ -303,11 +413,16 @@ export function morphPatch(p: ModularProject, desc: MorphDescriptor, t: number, 
   const B = p.patches.find((x) => x.id === desc.b)!;
   const mods = new Map(p.modules.map((m) => [m.id, m]));
   const u = Math.max(0, Math.min(1, t));
+  const plain = (c: PatchConnection): PatchConnection => { const { attenuation: _a, morph: _m, ...rest } = c; void _a; void _m; return rest as PatchConnection; };
+  // Wat van de morph-patch zelf is (de MORPH-module en wat hem voedt) blijft.
+  const own = morphOwn(base, A, B);
+  const moduleId = base?.morph?.module;
   const connections: PatchConnection[] = [
-    ...desc.common.map((c) => ({ ...c, attenuation: undefined })),
-    ...desc.full.map((c) => ({ ...c, attenuation: undefined })),
-    ...desc.weighted.map((w) => ({ ...w.connection, attenuation: cableWeight(w, u) })),
-  ].map((c) => { if (c.attenuation === undefined) { const { attenuation: _a, ...rest } = c; void _a; return rest as PatchConnection; } return c; });
+    ...desc.common.map(plain),
+    ...desc.full.map(plain),
+    ...desc.weighted.map((w) => ({ ...plain(w.connection), attenuation: cableWeight(w, u), morph: morphCode(w) })),
+    ...own.cables,
+  ];
   const controlState: Patch['controlState'] = {};
   for (const [id, v] of Object.entries(A.controlState)) controlState[id] = { ...v };
   for (const [id, v] of Object.entries(B.controlState)) if (!controlState[id]) controlState[id] = { ...v };
@@ -316,6 +431,9 @@ export function morphPatch(p: ModularProject, desc: MorphDescriptor, t: number, 
     const c = resolveControls(m, p.moduleTypes).find((x) => x.id === e.controlId); if (!c) continue;
     controlState[e.moduleId] = { ...(controlState[e.moduleId] ?? {}), [e.controlId]: morphControlValue(c, e, u) };
   }
+  // Eigen modules houden hun knoppen; de knop van de MORPH-module is de schuif.
+  for (const id of own.modules) if (base?.controlState?.[id]) controlState[id] = { ...base.controlState[id] };
+  if (moduleId) controlState[moduleId] = { ...(controlState[moduleId] ?? {}), t0: u };
   // Data van modules (het Page 4-profiel van een CMI-stem) morpht mee;
   // zonder dit speelde de morph de ingebouwde klank (Marks melding).
   const moduleData = morphModuleData(A, B, u);
@@ -328,7 +446,7 @@ export function morphPatch(p: ModularProject, desc: MorphDescriptor, t: number, 
     rackIds: [...desc.rackIds],
     connections, controlState,
     envelopes: [], lfos: [],
-    morph: { a: desc.a, b: desc.b, t: u, ...(base?.morph?.mod ? { mod: base.morph.mod } : {}) },
+    morph: { a: desc.a, b: desc.b, t: u, ...(moduleId ? { module: moduleId } : {}), ...(base?.morph?.mod ? { mod: base.morph.mod } : {}) },
     ...(base?.programNumber !== undefined ? { programNumber: base.programNumber } : {}),
   };
 }

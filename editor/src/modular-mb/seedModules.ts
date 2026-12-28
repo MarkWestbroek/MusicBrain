@@ -4969,6 +4969,32 @@ function mmbKnobs() {
   });
 }
 
+// MMB MORPH — 6 HP. De stand van een morph-patch, te sturen met een kabel
+// (firmware tp_mmb_morph, mb::runtime::Morph). Zie doc/plans/morph-a-b.md.
+const MORPH_TYPE = 'tp_mmb_morph';
+function mmbMorph() {
+  const w = W(6);
+  return assemble({
+    typeId: MORPH_TYPE, categoryId: 'utility',
+    variant: 'Morph (stand tussen patch A en B)',
+    brand: 'MMB', model: 'MORPH',
+    hp: 6, texture: 'pcb-black', baseColor: '#1f2937', internal: true,
+    texts: [
+      { x: w/2, y: 8, text: 'MORPH', fontSize: 2.4, color: '#f9fafb', align: 'middle' },
+      { x: w/2, y: 13, text: 'A ↔ B', fontSize: 1.1, color: '#9ca3af', align: 'middle' },
+      { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#f9fafb', align: 'middle' },
+    ],
+    items: [
+      knob('t0', 'Stand', w/2, 34, { size: 'large', min: 0, max: 1, def: 0, color: '#f9fafb', ticks: { labels: { 0: 'A', 1: 'B' } } }),
+      knob('depth', 'Diepte', w*0.28, 70, { size: 'small', min: -1, max: 1, def: 1, color: '#f9fafb', ticks: { labels: { [-1]: '−', 0: '0', 1: '+' } } }),
+      knob('slew', 'Slew', w*0.72, 70, { size: 'small', min: 0, max: 200, def: 5, unit: 'ms', color: '#f9fafb' }),
+      inPort('cv', 'CV', 'cv', w*0.28, 106),
+      outPort('t', 'Stand', 'cv', w*0.72, 106),
+    ],
+    notes: 'De stand van een morph-patch: 0 is patch A, 1 is patch B. Stand = de knop plus Diepte maal de CV-ingang, begrensd op A en B. Steek er een mod wheel, aftertouch, een LFO of een envelope in en de morph beweegt mee, ook op de Teensy. Een bron van 0 tot 1 (mod wheel, druk) legt met Diepte 1 de hele weg af; een bron van −1 tot 1 (LFO) zwaait met Diepte 0,5 vanuit het midden precies van A naar B. Slew strijkt de stapjes van een mod wheel glad. De uitgang geeft de werkelijke stand. De module doet alleen iets in een morph-patch; het MORPH-paneel boven de patcher bedient dezelfde knoppen.',
+  });
+}
+
 // MMB RHYTHM — 16 HP. Ritmebox met de CR-78-presets (firmware tp_mmb_rhythm).
 /** Volgorde gelijk aan kCr78Patterns in firmware/lib/mmb-dsp/mmb_dsp/rhythm_box.h. */
 export const RHYTHM_NAMES = ['Rock 1', 'Rock 2', 'Rock 3', 'Rock 4', 'Disco 1', 'Disco 2', 'Waltz', 'Shuffle',
@@ -5306,7 +5332,7 @@ export function seedInternals(project: ModularProject): ModularProject {
   all.push(mmbFolder(), mmbLpg(), mmbDrive(), mmbTube(), mmbFreqShift(), mmbAcid(), mmbMixtur(), mmbRungler(), mmbOrgan());
   all.push(mmbMartenot(), mmbDiffuseur(), mmbArp(), mmbCmi());
   all.push(mmbSem(), mmbComplex(), mmbWah(), mmbEnsemble(), mmbEPiano());
-  all.push(mmbPads(), mmbFaders(), mmbKnobs());
+  all.push(mmbPads(), mmbFaders(), mmbKnobs(), mmbMorph());
   all.push(mmbRhythm(), mmbPercuter(), mmbSynthex());
   const newTypes = all.map((x) => x.type);
 

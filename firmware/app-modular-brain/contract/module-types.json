@@ -1,6 +1,6 @@
 {
   "$comment": "GEGENEREERD door tools/contract_dump.py — niet met de hand bewerken. Poort-ids zijn letterlijk wat de firmware accepteert (aliassen als out/out_l en naam/naam_cv staan er dus allebei in).",
-  "firmwareVersion": "0.5.126",
+  "firmwareVersion": "0.5.127",
   "modules": {
     "...": {
       "typeId": "...",
@@ -1531,6 +1531,19 @@
         "sub3",
         "sub4",
         "unrest"
+      ]
+    },
+    "tp_mmb_morph": {
+      "typeId": "tp_mmb_morph",
+      "source": "firmware/core/include/mb/runtime/Morph.h",
+      "ports": [
+        "cv",
+        "t"
+      ],
+      "controls": [
+        "depth",
+        "slew",
+        "t0"
       ]
     },
     "tp_mmb_morph_wt": {

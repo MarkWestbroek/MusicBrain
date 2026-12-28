@@ -150,6 +150,7 @@
 #include "Mixer16Module.h"
 #include "OutModule.h"
 #include "mb/runtime/CvMath.h"
+#include "mb/runtime/Morph.h"
 #include "StkSoundModule.h"    // FW-AU-10: multi-sound STK physical modelling
 #include "FofModule.h"
 
@@ -163,6 +164,7 @@ inline void registerAllRuntimeModules() {
     mb::runtime::Seq16::registerFactory();   // FW-SQ-1: 16-step CV/Gate sequencer
     mb::runtime::Ahdsr::registerFactory();   // pure CV-domain envelope
     mb::runtime::CvMath::registerFactory();
+    mb::runtime::Morph::registerFactory();     // FW-MORPH-2: stand van een morph-patch
 
     // Audio-domain module wrappers.
     VcoModule::registerFactory();

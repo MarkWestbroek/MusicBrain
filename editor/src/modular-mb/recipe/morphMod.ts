@@ -1,81 +1,19 @@
-// Morph moduleren (ED-MORPH-3, stap 1): de morphschuif krijgt een bron en een
-// diepte. Werkelijke stand = clamp(t0 + diepte · bron, 0, 1), zoals de
-// MORPH-module uit doc/plans/morph-a-b.md straks rekent (t0 = de schuif).
+// Morph moduleren in de simulator (ED-MORPH-3) — zie doc/plans/morph-a-b.md.
 //
-// Bronnen: mod wheel (0..1), aftertouch (0..1), pitch bend (−1..1) en een
-// ingebouwde LFO (sinus, −1..1). De bron komt van buiten de patch (MIDI of
-// een eigen LFO), dus er kan geen lus ontstaan.
+// De stand van een morph komt van de MORPH-module (`tp_mmb_morph`): zijn knop
+// `t0` is de schuif, een kabel in zijn ingang `cv` beweegt de stand. In de
+// simulator draait die module als wasm (dezelfde kern als op de Teensy) en
+// meldt hij de werkelijke stand. Deze runner zet daar de kabelgewichten en de
+// gemorphte knoppen mee op de engine, een paar tientallen keren per seconde,
+// en toont ze op de panelen (showLive). Op de Teensy doet `MorphRuntime` in
+// de firmware hetzelfde.
 //
-// Alleen in de simulator: de runner zet kabelgewichten en gemorphte knoppen
-// rechtstreeks op de engine, een paar tientallen keren per seconde, en toont
-// ze op de panelen (showLive). De patch in de store verandert niet: geen
-// Bewaar-melding, geen undo-punten. De Teensy volgt pas met de MORPH-module
-// in de firmware (FW-MORPH-2). CMI-profielen (Page 4) bewegen niet mee met
-// de modulatie; die volgen alleen de schuif zelf.
+// De patch in de store verandert niet door de modulatie: geen Bewaar-melding,
+// geen undo-punten. CMI-profielen (Page 4) bewegen niet mee met de modulatie;
+// die volgen alleen de schuif zelf.
 
 import { resolveControls, type ControlValue, type ModularProject, type Patch } from '../types';
 import { cableWeight, morphControlValue, morphDescriptor, type MorphDescriptor } from './morph';
-
-export type MorphSource = 'none' | 'modwheel' | 'aftertouch' | 'bend' | 'lfo';
-export interface MorphMod {
-  source: MorphSource;
-  /** −1..1: hoe ver de bron de morph beweegt (1 = de hele weg). */
-  depth: number;
-  /** LFO-snelheid in Hz. */
-  rate?: number;
-}
-
-export const MORPH_SOURCES: { id: MorphSource; label: string }[] = [
-  { id: 'none', label: 'niets' },
-  { id: 'modwheel', label: 'mod wheel' },
-  { id: 'aftertouch', label: 'aftertouch' },
-  { id: 'bend', label: 'pitch bend' },
-  { id: 'lfo', label: 'LFO' },
-];
-export const LFO_MIN = 0.05, LFO_MAX = 10;
-
-/** Een zinnige beginstand per bron. */
-export function defaultMod(source: MorphSource): MorphMod {
-  switch (source) {
-    case 'bend': return { source, depth: 0.5 };
-    case 'lfo': return { source, depth: 0.5, rate: 0.5 };
-    case 'none': return { source, depth: 0 };
-    default: return { source, depth: 1 };
-  }
-}
-
-const clamp01 = (x: number): number => Math.max(0, Math.min(1, x));
-
-/** De werkelijke morphstand. */
-export function effectiveT(t0: number, depth: number, x: number): number {
-  return clamp01(t0 + Math.max(-1, Math.min(1, depth)) * x);
-}
-
-/** Wat de MIDI-bronnen nu doen. */
-export interface MidiState { mod: number; at: number; bend: number }
-export const idleMidi = (): MidiState => ({ mod: 0, at: 0, bend: 0 });
-
-/** Eén MIDI-bericht verwerken (status met of zonder kanaal). */
-export function applyMidi(s: MidiState, status: number, d1: number, d2: number): MidiState {
-  switch (status & 0xF0) {
-    case 0xB0: return d1 === 1 ? { ...s, mod: d2 / 127 } : s;
-    case 0xD0: return { ...s, at: d1 / 127 };
-    case 0xA0: return { ...s, at: d2 / 127 };
-    case 0xE0: return { ...s, bend: Math.max(-1, Math.min(1, (((d2 << 7) | d1) - 8192) / 8191)) };
-    default: return s;
-  }
-}
-
-/** De bronwaarde: 0..1 voor wiel en druk, −1..1 voor bend en LFO. */
-export function sourceValue(mod: MorphMod, midi: MidiState, seconds: number): number {
-  switch (mod.source) {
-    case 'modwheel': return midi.mod;
-    case 'aftertouch': return midi.at;
-    case 'bend': return midi.bend;
-    case 'lfo': return Math.sin(2 * Math.PI * Math.max(LFO_MIN, Math.min(LFO_MAX, mod.rate ?? 0.5)) * seconds);
-    default: return 0;
-  }
-}
 
 /** Alles wat op stand t anders staat dan in A of B: gewichten en knoppen. */
 export interface MorphFrame {
@@ -100,7 +38,8 @@ export interface MorphEngine {
   setCableWeight(connId: string, weight: number): boolean;
   updateControl(moduleId: string, controlId: string, value: ControlValue): boolean;
   showLive(moduleId: string, controlId: string, value: ControlValue | undefined): void;
-  onMidi(fn: (status: number, d1: number, d2: number) => void): () => void;
+  /** De stand die de MORPH-module nu meldt, of undefined als hij niet draait. */
+  morphStand(moduleId: string): number | undefined;
 }
 
 const TICK_MS = 25;
@@ -108,8 +47,6 @@ const same = (a: ControlValue | undefined, b: ControlValue | undefined): boolean
 
 export class MorphModRunner {
   private engine: MorphEngine | null = null;
-  private offMidi: (() => void) | null = null;
-  private midi = idleMidi();
   private timer: ReturnType<typeof setInterval> | null = null;
   private project: ModularProject | null = null;
   private patch: Patch | null = null;
@@ -122,9 +59,6 @@ export class MorphModRunner {
   /** Na een sync staat de engine weer op de schuif: de tik moet opnieuw zetten. */
   private force = false;
   private listeners = new Set<() => void>();
-  private clock: () => number;
-
-  constructor(clock: () => number = () => performance.now()) { this.clock = clock; }
 
   /** De werkelijke stand, of null als er niets gemoduleerd wordt. */
   current = (): number | null => this.t;
@@ -132,13 +66,12 @@ export class MorphModRunner {
 
   /** Bij elke wijziging van project of actieve patch. */
   sync(engine: MorphEngine, project: ModularProject, patch: Patch | undefined): void {
-    if (engine !== this.engine) {
-      this.offMidi?.();
-      this.engine = engine;
-      this.offMidi = engine.onMidi((s, d1, d2) => { this.midi = applyMidi(this.midi, s, d1, d2); });
-    }
-    const mod = patch?.morph?.mod;
-    const active = !!patch?.morph && !!mod && mod.source !== 'none' && mod.depth !== 0;
+    this.engine = engine;
+    // Alleen als er iets in de cv-ingang van de MORPH-module zit: zonder
+    // kabel is de stand gewoon de schuif, en die zet de store zelf.
+    const moduleId = patch?.morph?.module;
+    const active = !!patch?.morph && !!moduleId
+      && patch.connections.some((c) => c.to.moduleId === moduleId && c.to.portId === 'cv');
     const switched = this.patch?.id !== patch?.id;
     if (!active || switched) this.release(patch);
     this.project = project;
@@ -162,9 +95,11 @@ export class MorphModRunner {
   /** Eén stap; los aan te roepen in een test. */
   tick(): void {
     const { engine, project, patch, desc } = this;
-    const mod = patch?.morph?.mod;
-    if (!engine || !project || !patch?.morph || !desc || !mod || !this.applied) return;
-    const t = effectiveT(patch.morph.t, mod.depth, sourceValue(mod, this.midi, this.clock() / 1000));
+    const moduleId = patch?.morph?.module;
+    if (!engine || !project || !patch?.morph || !moduleId || !desc || !this.applied) return;
+    const stand = engine.morphStand(moduleId);
+    if (stand === undefined) return;          // de module draait (nog) niet
+    const t = Math.max(0, Math.min(1, stand));
     if (!this.force && this.t !== null && Math.abs(t - this.t) < 0.0005) return;
     this.force = false;
     const base = morphFrame(project, desc, patch.morph.t);

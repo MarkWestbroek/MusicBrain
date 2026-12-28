@@ -165,6 +165,7 @@ sel vca     && build vca     tp_mmb_vca     --
 CORE="$ROOT/firmware/core/src"
 sel ahdsr   && build ahdsr   tp_mmb_ahdsr   "${CVINC[@]}" -- "$CORE/runtime/Ahdsr.cpp"
 sel cvmath  && build cvmath  tp_mmb_cvmath  "${CVINC[@]}" --
+sel morph   && build morph   tp_mmb_morph   "${CVINC[@]}" --
 sel seq8    && build seq8    tp_mmb_seq8    "${CVINC[@]}" -- "$CORE/runtime/Seq16.cpp"
 sel midiin  && build midiin  tp_mmb_midiin  "${CVINC[@]}" -- "$CORE/runtime/MidiIn.cpp" "$CORE/VoiceAllocator.cpp"
 sel vcf && build vcf tp_mmb_vcf "$LIB/mmb-dsp" --

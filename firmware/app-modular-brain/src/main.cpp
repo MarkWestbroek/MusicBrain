@@ -27,6 +27,7 @@
 #include "RegisterAllModules.h"
 #include "AudioGraph.h"
 #include "CvGraph.h"
+#include "MorphRuntime.h"
 #include "VcoModule.h"
 #include "OutModule.h"
 #include "Dx7Module.h"
@@ -122,6 +123,7 @@ mmb_link::TeensyLink    link;
 mmb_link::ProjectRuntime runtime;
 mmb_link::AudioGraph    audioGraph;
 mmb_link::CvGraph       cvGraph;
+mmb_link::MorphRuntime  morphRuntime;   // FW-MORPH-2: morph-patch op cv-tempo
 // FW-CS-1: CC→control-bindings voor een control surface (Roto-Control),
 // meegeleverd in de projectconfig. Zie doc/plans/control-surface.md.
 mmb_link::MidiMap       midiMap;
@@ -238,6 +240,8 @@ void applyPatchVoiceCount(JsonObjectConst patch) {
 // Activeer @p patchId en (her)bouw de audio- + CV-graphs. Gedeeld door de
 // selectPatch-handler en de config-handler (zie onConfigReceived).
 void activatePatchAndBuild(const char* patchId) {
+    // De morph van de vorige patch wijst naar modules die zo kunnen verdwijnen.
+    morphRuntime.tearDown();
     if (runtime.activatePatch(patchId)) {
         // Teensy AudioConnection::connect() is first-source-wins: if the
         // static mix is still attached to usbOut.ch0/1, the dynamic patch's
@@ -259,6 +263,8 @@ void activatePatchAndBuild(const char* patchId) {
             // Een ingang die zijn kabel kwijt is staat nu op 0; waar de CV de
             // knop verving (rate_cv, mix_cv, …) moet de knopstand terugkomen.
             for (const auto* m : cvGraph.released()) runtime.applyControlState(patch, m);
+            // Morph-patch: de MORPH-module stuurt vanaf nu kabelgewichten en knoppen.
+            morphRuntime.build(patch, runtime.instances());
             // Peak audio-block usage after (re)building. If this approaches the
             // AudioMemory() budget the pool is too small for the patch.
             mmb_link::TeensyLink::logf("audio blocks: peak=%u / budget=%u",
@@ -997,6 +1003,7 @@ void loop() {
         lastCvTickMs = now;
         tickCvModules();
         cvGraph.tickBridge();
+        morphRuntime.tick(audioGraph, cvGraph);
     }
 
     // Loop-rate meter (zie declaratie boven): eens per seconde snapshotten.
