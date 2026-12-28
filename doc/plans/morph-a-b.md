@@ -39,7 +39,13 @@ Status 2026-09-25:
   de firmware kent geen tapers); een rondlopende sturing wordt gemeld, niet
   geweigerd; de simulator zet gewichten en knoppen vanuit de host (elke
   25 ms), niet sample-nauwkeurig; knoppen in de morph blijven draaibaar.
-  Open: meten op de Teensy, de bounce met modulatie, per-stem morph.
+  Open: meten op de Teensy, per-stem morph.
+- **Zelfstandige morph-patch (2026-12-28)**: `Patch.morph.controls` (de
+  knoptabellen) en `morph` op de kabels maken dat de patch zonder A en B
+  uit te voeren is (`patchFrame` in `recipe/morphMod.ts`): export, pool en
+  de bounce (`tools/mmb-wasm/bounce.mts`) volgen de MORPH-module. De open
+  vraag onderaan ("een morph-patch verwijst naar A en B op id") is daarmee
+  beantwoord voor het afspelen; opnieuw mengen vraagt nog steeds A en B.
 
 ## Doel
 

@@ -47,7 +47,7 @@ describe('divergentieregel', () => {
     expect([cableWeight(wa, 0), cableWeight(wa, 0.25), cableWeight(wa, 1)]).toEqual([1, 0.75, 0]);
     expect([cableWeight(wb, 0), cableWeight(wb, 0.25), cableWeight(wb, 1)]).toEqual([0, 0.25, 1]);
     const m = morphPatch(p, d, 0.25);
-    expect(m.morph).toEqual({ a, b, t: 0.25 });
+    expect(m.morph).toMatchObject({ a, b, t: 0.25 });
     expect(m.connections.filter((c) => c.attenuation !== undefined).length).toBe(4);
     expect(m.connections.filter((c) => c.attenuation === undefined).length).toBe(d.common.length + d.full.length);
     // De fusie is een geldige patch (poorten, flatten).
@@ -264,7 +264,7 @@ describe('MORPH: bewust bewaren (Bewaar ▾)', () => {
     const r = saveMorphCopy(p, mid, 'Met LFO')!;
     const neu = r.project.patches.find((x) => x.id === r.id)!;
     expect(neu.name).toBe('Met LFO');
-    expect(neu.morph).toEqual({ a, b, t: 0.3, mod: { source: 'lfo', depth: 0.5, rate: 2 } });
+    expect(neu.morph).toMatchObject({ a, b, t: 0.3, mod: { source: 'lfo', depth: 0.5, rate: 2 } });
     // De schuif van de kopie raakt de eerste morph niet, en omgekeerd.
     const q = upsertMorph(r.project, a, b, 0.9, r.id);
     expect(q.patches.find((x) => x.id === r.id)!.morph!.t).toBe(0.9);

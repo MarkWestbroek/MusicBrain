@@ -5,8 +5,8 @@ import { buildRecipe } from './compile';
 import { mergeRacks } from './optimize';
 import { addBusFx } from './edits';
 import { MORPH_TYPE, morphCycle, morphDescriptor, morphTable, upsertMorph } from './morph';
-import { MorphModRunner, morphFrame, type MorphEngine } from './morphMod';
-import { migrateMorphMod, readSteer, setMorphSource } from './morphModule';
+import { MorphModRunner, morphFrame, patchFrame, type MorphEngine } from './morphMod';
+import { migrateMorphMod, readSteer, setMorphSource, steerDepth } from './morphModule';
 import { buildConfigPayload, fwAtLeast } from '../teensyLink';
 
 /** A en B op één rack; B heeft een effect op de bus en een andere cutoff. */
@@ -79,9 +79,17 @@ describe('MORPH-module in een morph-patch', () => {
     const mp = patchOf(p, id);
     const steer = readSteer(p, mp);
     expect(steer).toMatchObject({ source: 'lfo', depth: 0.5, rate: 0.5 });
-    expect(mp.controlState[moduleId]!.depth).toBe(0.25);
+    // Eén diepte: de knop Depth van de LFO is wat het paneel toont; de MORPH
+    // staat op een halve slag, zodat Depth 1 precies van A naar B gaat.
+    expect(mp.controlState[moduleId]!.depth).toBe(0.5);
     expect(typeOf(p, steer.lfoId!)).toBe('tp_mmb_lfo');
-    expect(mp.controlState[steer.lfoId!]).toMatchObject({ bipolar: true, depth: 1 });
+    expect(mp.controlState[steer.lfoId!]).toMatchObject({ bipolar: true, depth: 0.5 });
+    // Het paneel op 78 %: de LFO-knop staat op 0,78. Negatief: het teken op de MORPH.
+    const at = (ui: number): ModularProject => ({ ...p, patches: p.patches.map((x) => (x.id === id ? { ...x, controlState: { ...x.controlState, ...steerDepth(x, readSteer(p, x), ui) } } : x)) });
+    expect(patchOf(at(0.78), id).controlState[steer.lfoId!]!.depth).toBe(0.78);
+    expect(readSteer(at(0.78), patchOf(at(0.78), id)).depth).toBeCloseTo(0.78);
+    expect(patchOf(at(-0.4), id).controlState).toMatchObject({ [steer.lfoId!]: { depth: 0.4 }, [moduleId]: { depth: -0.5 } });
+    expect(readSteer(at(-0.4), patchOf(at(-0.4), id)).depth).toBeCloseTo(-0.4);
     const lfos = (q: ModularProject): number => q.racks.filter((r) => mp.rackIds.includes(r.id)).flatMap((r) => r.slots).filter((s) => typeOf(q, s.moduleId) === 'tp_mmb_lfo').length;
     const n = lfos(p);
     // Snelheid aangepast, dan naar het mod wheel en terug: dezelfde LFO, dezelfde snelheid.
@@ -163,8 +171,11 @@ describe('morph-runner (simulator)', () => {
     expect(JSON.stringify(patchOf(p, id))).toBe(before);  // de patch zelf niet
     e.stand = 0.5; r.tick();
     expect(Number(e.controls.get(`${vcf}/cutoff`))).toBeCloseTo(800, 0);   // log: halverwege 200 en 3200
-    // Terug op de schuif: het paneel toont weer de patch.
+    // Terug op de schuif: het paneel toont weer de patch. Ook het laatste
+    // stukje telt: de rand is exact A, hoe klein de stap ernaartoe ook is.
+    e.stand = 0.0003; r.tick();
     e.stand = 0; r.tick();
+    expect(r.current()).toBe(0);
     expect(e.controls.get(`${vcf}/cutoff`)).toBe(200);
     expect(e.live.size).toBe(0);
     r.sync(e, p, undefined);                              // ruimt de timer op
@@ -238,5 +249,52 @@ describe('morph naar de Teensy (FW-MORPH-1/2)', () => {
     expect(fwAtLeast('0.5.126', '0.5.127')).toBe(false);
     expect(fwAtLeast('0.6.0', '0.5.127')).toBe(true);
     expect(fwAtLeast(undefined, '0.5.127')).toBe(false);
+  });
+});
+
+describe('zelfstandige morph-patch (zonder A en B)', () => {
+  it('de patch draagt zijn eigen tabellen; de stand uit de patch is die van A en B', () => {
+    const { p, a, b, vcf, id } = steered('lfo', 0.5);
+    const mp = patchOf(p, id);
+    expect(mp.morph!.controls!.some((e) => e.c === 'cutoff' && e.m.includes(vcf))).toBe(true);
+    const d = morphDescriptor(p, a, b);
+    for (const t of [0, 0.25, 0.5, 1]) {
+      const own = patchFrame(mp, t)!, ref = morphFrame(p, d, t);
+      expect([...own.weights]).toEqual([...ref.weights].map(([k, w]) => [k, w]).sort((x, y) => mp.connections.findIndex((c) => c.id === x[0]) - mp.connections.findIndex((c) => c.id === y[0])));
+      const x = Number(own.controls.get(`${vcf}/cutoff`)!.value), y = Number(ref.controls.get(`${vcf}/cutoff`)!.value);
+      expect(Math.abs(x - y) / y).toBeLessThan(0.01);      // 17 punten: binnen 1 %
+    }
+    expect(patchFrame(mp, 0)!.controls.get(`${vcf}/cutoff`)!.value).toBe(200);
+    expect(patchFrame(mp, 1)!.controls.get(`${vcf}/cutoff`)!.value).toBe(3200);
+  });
+
+  it('na export en import (nieuwe ids, geen A en B) werkt de sturing nog', async () => {
+    const { patchSnapshot } = await import('../sim/midiRecorder');
+    const { addPatchSnapshot } = await import('../sim/takeLibrary');
+    const { p, id } = steered('lfo', 0.5);
+    let k = 0;
+    const q = addPatchSnapshot(seedInternals(emptyModularProject()), JSON.parse(JSON.stringify(patchSnapshot(p, patchOf(p, id)))), 'Los', (pre) => `${pre}_n${k++}`);
+    const np = q.patches.find((x) => x.id === q.activePatchId)!;
+    expect(q.patches.some((x) => x.id === np.morph!.a)).toBe(false);          // A is niet meegekomen
+    const moduleId = np.morph!.module!;
+    expect(typeOf(q, moduleId)).toBe(MORPH_TYPE);                             // de id is mee hernoemd
+    expect(np.morph!.controls!.every((e) => e.m.every((m) => q.modules.some((x) => x.id === m)))).toBe(true);
+    expect(readSteer(q, np)).toMatchObject({ source: 'lfo', depth: 0.5 });
+    const vcf = np.morph!.controls!.find((e) => e.c === 'cutoff')!.m[0]!;
+    const e = fake(), r = new MorphModRunner();
+    r.sync(e, q, np);
+    e.stand = 1; r.tick();
+    expect(e.controls.get(`${vcf}/cutoff`)).toBe(3200);
+    expect([...e.weights.values()].sort()).toEqual([0, 0, 1, 1]);
+    // Ook zonder kabel blijft de module de schuif uitvoeren.
+    const bare = { ...np, connections: np.connections.filter((c) => c.to.moduleId !== moduleId) };
+    r.sync(e, q, bare);
+    e.stand = 0; r.tick();
+    expect(e.controls.get(`${vcf}/cutoff`)).toBe(200);
+    r.sync(e, q, undefined);
+    // En de Teensy krijgt dezelfde tabellen.
+    const cfg = JSON.parse(buildConfigPayload({ ...q, compareSet: [] }, { morphFw: true }).json) as { project: { patches: { morph?: { module: string; controls: unknown[] } }[] } };
+    expect(cfg.project.patches[0]!.morph).toMatchObject({ module: moduleId });
+    expect(cfg.project.patches[0]!.morph!.controls.length).toBe(np.morph!.controls!.length);
   });
 });

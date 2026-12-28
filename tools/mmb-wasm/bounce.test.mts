@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { applyOverrides, automationMoves, bouncePatch, loadPatch, midiEvents, renderPatch, type MidiEvent } from './bounce.mts';
 import { buildAutomationFile, type AutomationEvent } from '../../editor/src/modular-mb/automation';
+import type { ModularProject, Patch } from '../../editor/src/modular-mb/types';
 
 const chord = (notes: number[], on = 0.2, off = 0.9): MidiEvent[] => notes.flatMap((n) => [
   { t: on, status: 0x90, d1: n, d2: 100 }, { t: off, status: 0x80, d1: n, d2: 0 }]);
@@ -129,4 +130,79 @@ test('de .auto.json naast de .mid doet vanzelf mee, met auto: none niet; een dub
     assert.deepEqual(midiEvents(smf, file.cc).events.map((e) => e.status), [0x90, 0x80]);
     assert.equal(midiEvents(smf).events.length, 3);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ── morph-patch: de MORPH-module beweegt de klank ook in de bounce ───────
+
+/** Een morph van een dof naar een helder filter, met een bus-effect in B, na
+ *  export en import: dus zonder A en B, zoals de bounce een patch krijgt. */
+async function exportedMorph(source: 'lfo' | 'none', voices = 1): Promise<{ project: ModularProject; patch: Patch }> {
+  const { emptyModularProject } = await import('../../editor/src/modular-mb/types');
+  const { seedInternals } = await import('../../editor/src/modular-mb/seedModules');
+  const { buildRecipe } = await import('../../editor/src/modular-mb/recipe/compile');
+  const { mergeRacks } = await import('../../editor/src/modular-mb/recipe/optimize');
+  const { addBusFx } = await import('../../editor/src/modular-mb/recipe/edits');
+  const { upsertMorph } = await import('../../editor/src/modular-mb/recipe/morph');
+  const { setMorphSource } = await import('../../editor/src/modular-mb/recipe/morphModule');
+  const { patchSnapshot } = await import('../../editor/src/modular-mb/sim/midiRecorder');
+  const { addPatchSnapshot } = await import('../../editor/src/modular-mb/sim/takeLibrary');
+  let p = buildRecipe(seedInternals(emptyModularProject()), { voices, source: 'vco' });
+  const a = p.activePatchId!;
+  p = buildRecipe(p, { voices, source: 'vco' });
+  const b = p.activePatchId!;
+  const racks = p.racks.filter((r) => r.kind !== 'internal' && r.slots.length > 0);
+  p = mergeRacks(p, racks[0]!.id, racks[1]!.id).project;
+  p = addBusFx(p, b, 'diode').project;
+  // Alle filters (één per stem): A dof, B helder.
+  const vcfs = p.modules.filter((m) => m.typeId === 'tp_mmb_vcf' && p.racks.some((r) => p.patches.find((x) => x.id === a)!.rackIds.includes(r.id) && r.slots.some((s) => s.moduleId === m.id)));
+  const set = (id: string, v: number): void => {
+    p = { ...p, patches: p.patches.map((x) => (x.id === id ? { ...x, controlState: { ...x.controlState, ...Object.fromEntries(vcfs.map((m) => [m.id, { ...(x.controlState[m.id] ?? {}), cutoff: v, resonance: 0 }])) } } : x)) };
+  };
+  set(a, 150); set(b, 6000);
+  p = upsertMorph(p, a, b, 0.5);
+  const id = p.patches.find((x) => x.morph)!.id;
+  p = setMorphSource(p, id, source);
+  if (source === 'lfo') {
+    // Volle slag, 2 Hz: in een seconde twee keer van A naar B en terug.
+    const mp = p.patches.find((x) => x.id === id)!, lfo = mp.connections.find((c) => c.to.moduleId === mp.morph!.module && c.to.portId === 'cv')!.from.moduleId;
+    p = { ...p, patches: p.patches.map((x) => (x.id === id ? { ...x, controlState: { ...x.controlState, [lfo]: { ...x.controlState[lfo], rate: 2, depth: 1 }, [mp.morph!.module!]: { ...x.controlState[mp.morph!.module!], depth: 0.5 } } } : x)) };
+  }
+  let k = 0;
+  const q = addPatchSnapshot(seedInternals(emptyModularProject()), JSON.parse(JSON.stringify(patchSnapshot(p, p.patches.find((x) => x.id === id)!))), 'Morph', (pre) => `${pre}_b${k++}`);
+  return { project: q, patch: q.patches.find((x) => x.id === q.activePatchId)! };
+}
+
+/** Aandeel van de energie boven ~1 kHz, per venster van 1/8 s. */
+function brightness(a: Float32Array, sr: number, from: number, to: number): number[] {
+  const out: number[] = [], win = Math.round(sr / 8), k = Math.exp(-2 * Math.PI * 1000 / sr);
+  for (let s = Math.round(from * sr); s + win <= Math.round(to * sr); s += win) {
+    let y = 0, lo = 0, hi = 0;
+    for (let i = s; i < s + win; i++) { y = (1 - k) * a[i]! + k * y; lo += y * y; hi += (a[i]! - y) ** 2; }
+    out.push(hi / (lo + hi + 1e-12));
+  }
+  return out;
+}
+
+test('een morph-patch met een LFO op de MORPH-module beweegt in de bounce, zonder A en B', async () => {
+  const opts = { sampleRate: 44100, seconds: 2.2, events: [{ t: 0.1, status: 0x90, d1: 48, d2: 100 }, { t: 2.1, status: 0x80, d1: 48, d2: 0 }] };
+  const still = await exportedMorph('none'), moving = await exportedMorph('lfo');
+  assert.ok(!still.project.patches.some((x) => x.id === still.patch.morph!.a), 'A hoort niet mee te komen');
+  const s = bouncePatch(still.project, still.patch, opts), m = bouncePatch(moving.project, moving.patch, opts);
+  assert.deepEqual(m.warnings, []);
+  const bs = brightness(s.left, 44100, 0.5, 2.0), bm = brightness(m.left, 44100, 0.5, 2.0);
+  const span = (x: number[]): number => Math.max(...x) - Math.min(...x);
+  assert.ok(peak(s.left) > 0.01 && peak(m.left) > 0.01, 'geen geluid');
+  assert.ok(span(bs) < 0.02, `zonder sturing hoort de klank stil te staan: ${bs.map((x) => x.toFixed(3)).join(' ')}`);
+  assert.ok(span(bm) > 3 * span(bs) && span(bm) > 0.04, `met de LFO hoort de helderheid te bewegen: ${bm.map((x) => x.toFixed(3)).join(' ')}`);
+  // Herhaalbaar.
+  const m2 = bouncePatch(moving.project, moving.patch, opts);
+  assert.ok(m.left.every((v, i) => v === m2.left[i]), 'niet herhaalbaar');
+});
+
+test('poly: de gewogen kabels van elke stem volgen de MORPH-module', async () => {
+  const opts = { sampleRate: 44100, seconds: 1.6, events: [48, 55, 60].flatMap((n) => [{ t: 0.1, status: 0x90, d1: n, d2: 100 }, { t: 1.5, status: 0x80, d1: n, d2: 0 }]) };
+  const moving = await exportedMorph('lfo', 4);
+  const m = bouncePatch(moving.project, moving.patch, opts);
+  const bm = brightness(m.left, 44100, 0.4, 1.4);
+  assert.ok(Math.max(...bm) - Math.min(...bm) > 0.03, `helderheid: ${bm.map((x) => x.toFixed(3)).join(' ')}`);
 });

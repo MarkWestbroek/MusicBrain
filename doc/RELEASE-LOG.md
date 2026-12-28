@@ -57,11 +57,32 @@ voor de Teensy 4.1; nog niet geflasht en niet op het apparaat gemeten.
   vanuit het midden, dus een halve slag per kant; 50 % is een kwart per kant.
   De eerste versie van vandaag liep op 50 % al tegen de randen (Marks proef).
   De LFO begint op 50 %, bend op 100 %.
+- **Eén diepte bij de LFO** (na Marks melding dat paneel en LFO twee
+  verschillende dieptes toonden): de diepte op het paneel is de knop Depth
+  van de LFO zelf. De Diepte van de MORPH staat daarbij op een halve slag
+  (plus of min), zodat Depth 1 precies van A naar B gaat. Draai je toch aan
+  beide, dan toont het paneel wat er samen uitkomt.
 - **De sturing hoort bij de patch**: de MORPH-module, zijn kabels en de
-  hulpmodules blijven bij een schuifbeweging bewaard, gaan mee in export en
-  pool, en naar de Teensy (firmware 0.5.127 en later; oudere firmware krijgt
-  de vorm van vroeger, alleen kabels met gewicht ≥ 0,5). De schuif zelf gaat
-  als een knopbeweging naar de Teensy, zonder nieuwe config.
+  hulpmodules blijven bij een schuifbeweging bewaard en gaan naar de Teensy
+  (firmware 0.5.127 en later; oudere firmware krijgt de vorm van vroeger,
+  alleen kabels met gewicht ≥ 0,5). De schuif zelf gaat als een knopbeweging
+  naar de Teensy, zonder nieuwe config.
+- **Een morph-patch is zelfstandig** (aanvulling, zelfde dag). De patch
+  draagt zelf wat er beweegt: de soort van elke gewogen kabel (`morph`) en
+  de knoptabellen (`Patch.morph.controls`, dezelfde die de Teensy krijgt).
+  Daardoor werken schuif en sturing ook waar A en B ontbreken: in een
+  geëxporteerde patch, een patch uit de pool en in de bounce. Zonder A en B
+  kan de editor de fusie niet opnieuw mengen en niet bewaren in A of B; het
+  paneel zegt dat. In de eerste versie van vandaag deed de sturing in een
+  geëxporteerde morph niets. Een morph van vóór vandaag krijgt zijn tabellen
+  bij de eerste schuifbeweging.
+- **De bounce volgt de MORPH-module** (`tools/mmb-wasm/bounce.mts`): per
+  render-quantum de kabelgewichten en de gemorphte knoppen. Getoetst: een
+  LFO van 2 Hz laat de helderheid in de render op en neer gaan (aandeel
+  boven 1 kHz tussen 0,02 en 0,09), zonder sturing staat ze stil; ook met
+  vier stemmen.
+- Hersteld: in een poly-patch vonden de sturing en de schuif de gewogen
+  kabels per stem niet (`setCableWeight` kende alleen de naam zonder stem).
 - **Morph onder een andere naam…** in Bewaar ▾: een tweede morph tussen
   dezelfde A en B, met een eigen stand en een eigen sturing. Twee morphs op
   één rack delen de MORPH-module; knoppen en kabels zijn per patch.
@@ -73,9 +94,10 @@ voor de Teensy 4.1; nog niet geflasht en niet op het apparaat gemeten.
   CV-ingang met een morph-kabel telt zijn voeders nu op, zoals de firmware.
 - De losse instelling van eerder vandaag (`Patch.morph.mod`) wordt bij het
   openen omgezet naar kabels.
-- Niet: de bounce (`tools/mmb-wasm/bounce.mts`) rendert een morph op de
-  stand van de schuif, zonder de modulatie. CMI-profielen (Page 4) volgen
-  alleen de schuif. Gates en keuzeschakelaars springen halverwege.
+- Niet: CMI-profielen (Page 4) volgen alleen de schuif. Gates en
+  keuzeschakelaars springen halverwege. De simulator en de bounce
+  interpoleren knoppen tussen 17 tabelpunten (binnen 1 % van de exacte
+  taper), zoals de Teensy.
 - Code: `recipe/morphModule.ts` (`setMorphSource`, `readSteer`),
   `recipe/morph.ts` (`morphOwn`, `morphCycle`, `morphTable`), `teensyLink.ts`
   (`morphFw`), `sim/AudioEngine.ts` (`morphStand`). Gemeten in Chrome met de

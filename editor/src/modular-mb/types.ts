@@ -696,6 +696,15 @@ export interface Patch {
      * morph-patch zelf en blijven bij een schuifbeweging bewaard.
      */
     module?: string;
+    /**
+     * De gemorphte knoppen als tabellen over de stand (`morphTable` in
+     * recipe/morph.ts): per knop zijn waarden gelijk verdeeld over t = 0..1,
+     * `s` = stappen in plaats van interpoleren. Samen met `morph` op de
+     * kabels maakt dit de morph-patch zelfstandig: de sturing werkt ook
+     * waar A en B ontbreken (een geëxporteerde patch, de pool, de bounce),
+     * en het is precies wat de Teensy krijgt.
+     */
+    controls?: { m: string[]; c: string; v: ControlValue[]; s?: 1 }[];
     /** Verouderd (stap 1, 2026-12-28): bron en diepte zonder module. Wordt
      *  bij het openen omgezet naar kabels (recipe/morphModule.ts). */
     mod?: { source: 'none' | 'modwheel' | 'aftertouch' | 'bend' | 'lfo'; depth: number; rate?: number };

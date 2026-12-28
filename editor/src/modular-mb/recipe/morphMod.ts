@@ -13,7 +13,7 @@
 // die volgen alleen de schuif zelf.
 
 import { resolveControls, type ControlValue, type ModularProject, type Patch } from '../types';
-import { cableWeight, morphControlValue, morphDescriptor, type MorphDescriptor } from './morph';
+import { cableWeight, codeWeight, morphControlValue, morphDescriptor, tableValue, type MorphDescriptor } from './morph';
 
 /** Alles wat op stand t anders staat dan in A of B: gewichten en knoppen. */
 export interface MorphFrame {
@@ -29,6 +29,25 @@ export function morphFrame(p: ModularProject, desc: MorphDescriptor, t: number):
     const m = mods.get(e.moduleId); if (!m) continue;
     const c = resolveControls(m, p.moduleTypes).find((x) => x.id === e.controlId); if (!c) continue;
     controls.set(`${e.moduleId}/${e.controlId}`, { moduleId: e.moduleId, controlId: e.controlId, value: morphControlValue(c, e, t) });
+  }
+  return { weights, controls };
+}
+
+/**
+ * Hetzelfde, uit de morph-patch alleen: de kabelsoorten staan op de kabels
+ * (`morph`), de knoppen in `patch.morph.controls`. Werkt dus ook waar A en B
+ * ontbreken, en rekent precies zoals de Teensy. `null` als de patch die
+ * gegevens niet heeft (een morph van vóór 2026-12-28).
+ */
+export function patchFrame(patch: Patch, t: number): MorphFrame | null {
+  const table = patch.morph?.controls;
+  if (!table) return null;
+  const weights = new Map<string, number>();
+  for (const c of patch.connections) if (c.morph) weights.set(c.id, codeWeight(c.morph, t));
+  const controls: MorphFrame['controls'] = new Map();
+  for (const e of table) {
+    const value = tableValue(e, t);
+    for (const moduleId of e.m) controls.set(`${moduleId}/${e.c}`, { moduleId, controlId: e.c, value });
   }
   return { weights, controls };
 }
@@ -70,23 +89,31 @@ export class MorphModRunner {
     // Alleen als er iets in de cv-ingang van de MORPH-module zit: zonder
     // kabel is de stand gewoon de schuif, en die zet de store zelf.
     const moduleId = patch?.morph?.module;
+    // Ontbreken A en B (een geëxporteerde morph), dan is de module ook de
+    // enige die de schuif nog kan uitvoeren.
+    const orphan = !!patch?.morph && !(project.patches.some((x) => x.id === patch.morph!.a) && project.patches.some((x) => x.id === patch.morph!.b));
     const active = !!patch?.morph && !!moduleId
-      && patch.connections.some((c) => c.to.moduleId === moduleId && c.to.portId === 'cv');
+      && (orphan || patch.connections.some((c) => c.to.moduleId === moduleId && c.to.portId === 'cv'));
     const switched = this.patch?.id !== patch?.id;
     if (!active || switched) this.release(patch);
     this.project = project;
     this.patch = patch ?? null;
     if (!active || !patch?.morph) { this.stopTimer(); return; }
-    // De descriptor alleen opnieuw rekenen als A, B of de modules veranderen.
-    const A = project.patches.find((x) => x.id === patch.morph!.a), B = project.patches.find((x) => x.id === patch.morph!.b);
-    const key = JSON.stringify([patch.morph.a, patch.morph.b, A?.connections, A?.controlState, B?.connections, B?.controlState, project.modules.length]);
-    if (key !== this.descKey || !this.desc) {
-      try { this.desc = morphDescriptor(project, patch.morph.a, patch.morph.b); this.descKey = key; }
-      catch { this.desc = null; this.descKey = ''; this.stopTimer(); return; }
+    // De patch draagt zelf wat er morpht (kabelsoorten + knoptabellen). Een
+    // oudere morph zonder tabellen valt terug op de descriptor van A en B,
+    // die alleen opnieuw gerekend wordt als A, B of de modules veranderen.
+    if (!patch.morph.controls) {
+      const A = project.patches.find((x) => x.id === patch.morph!.a), B = project.patches.find((x) => x.id === patch.morph!.b);
+      const key = JSON.stringify([patch.morph.a, patch.morph.b, A?.connections, A?.controlState, B?.connections, B?.controlState, project.modules.length]);
+      if (key !== this.descKey || !this.desc) {
+        try { this.desc = morphDescriptor(project, patch.morph.a, patch.morph.b); this.descKey = key; }
+        catch { this.desc = null; this.descKey = ''; this.stopTimer(); return; }
+      }
     }
     // De store (of een herbouw) heeft zojuist de stand van de schuif gezet:
     // vanaf daar rekent de volgende tik opnieuw.
-    this.applied = morphFrame(project, this.desc, patch.morph.t);
+    this.applied = this.frame(patch.morph.t);
+    if (!this.applied) { this.stopTimer(); return; }
     this.force = true;
     if (!this.timer) this.timer = setInterval(() => this.tick(), TICK_MS);
     this.tick();
@@ -96,14 +123,17 @@ export class MorphModRunner {
   tick(): void {
     const { engine, project, patch, desc } = this;
     const moduleId = patch?.morph?.module;
-    if (!engine || !project || !patch?.morph || !moduleId || !desc || !this.applied) return;
+    void desc;
+    if (!engine || !project || !patch?.morph || !moduleId || !this.applied) return;
     const stand = engine.morphStand(moduleId);
     if (stand === undefined) return;          // de module draait (nog) niet
     const t = Math.max(0, Math.min(1, stand));
-    if (!this.force && this.t !== null && Math.abs(t - this.t) < 0.0005) return;
+    // Kleine rimpels overslaan, maar de randen altijd halen: exact A of B.
+    const edge = t !== this.t && (t <= 0 || t >= 1);
+    if (!this.force && !edge && this.t !== null && Math.abs(t - this.t) < 0.0005) return;
     this.force = false;
-    const base = morphFrame(project, desc, patch.morph.t);
-    const next = morphFrame(project, desc, t);
+    const base = this.frame(patch.morph.t), next = this.frame(t);
+    if (!base || !next) return;
     for (const [id, w] of next.weights) {
       if (this.applied.weights.get(id) === w) continue;
       engine.setCableWeight(id, w);
@@ -117,6 +147,14 @@ export class MorphModRunner {
     }
     this.applied = next;
     this.setT(t);
+  }
+
+  /** De stand van zaken op t: uit de patch zelf, anders uit de descriptor. */
+  private frame(t: number): MorphFrame | null {
+    if (!this.patch) return null;
+    const own = patchFrame(this.patch, t);
+    if (own) return own;
+    return this.project && this.desc ? morphFrame(this.project, this.desc, t) : null;
   }
 
   /** Modulatie stopt of de patch wisselt: de engine terug op de patch. */

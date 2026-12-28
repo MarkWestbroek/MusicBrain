@@ -69,6 +69,21 @@ venster van 85 ms:
 
 Helderheid is het zwaartepunt van het spectrum.
 
+## Morph-patches
+
+Een morph-patch met een bron op de MORPH-module (mod wheel, aftertouch, een
+LFO, elke andere CV) beweegt in de bounce mee: per render-quantum volgen de
+kabelgewichten en de gemorphte knoppen de stand die de module uitrekent. Het
+mod wheel en de druk komen uit de .mid. De patch hoeft A en B niet bij zich
+te hebben; hij draagt zelf wat er beweegt (`morph` op de kabels en
+`morph.controls`). Een morph die vóór 2026-12-28 is bewaard heeft die
+tabellen niet: de bounce rendert hem dan op de stand van de schuif en meldt
+dat.
+
+Verschil met de editor: daar gaan de gewichten om de 25 ms en glijdt de gain
+in 20 ms; hier per quantum (2,9 ms) zonder glijden. Een morph met sturing is
+dus niet bit-gelijk aan een opname uit de browser.
+
 ## Als MCP-tool
 
 De MusicBrain-MCP (`tools/mmb-mcp`) heeft de tool `render_patch` met dezelfde

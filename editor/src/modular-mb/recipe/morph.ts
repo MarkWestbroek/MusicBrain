@@ -262,6 +262,28 @@ export function cableWeight(c: MorphCable, t: number): number {
   return c.side === 'a' ? 1 - u : u;
 }
 
+/** Gewicht van een kabel uit zijn code alleen (zonder descriptor). */
+export function codeWeight(code: MorphCode, t: number): number {
+  const u = Math.max(0, Math.min(1, t));
+  const a = code[0] === 'a';
+  if (code[1] === 's') return (u < 0.5) === a ? 1 : 0;
+  if (code[1] === 'x') return a ? Math.max(0, 1 - 2 * u) : Math.max(0, 2 * u - 1);
+  return a ? 1 - u : u;
+}
+
+/** Waarde van een knop uit zijn tabel op stand t; gelijk aan `tableLerp` en
+ *  `tableStep` in de firmware (mb/runtime/Morph.h). */
+export function tableValue(e: MorphTableEntry, t: number): ControlValue {
+  const n = e.v.length, u = Math.max(0, Math.min(1, t));
+  if (n === 0) return 0;
+  if (n === 1) return e.v[0]!;
+  if (e.s) return e.v[Math.max(0, Math.min(n - 1, Math.floor(u * (n - 1) + 0.5)))]!;
+  const x = u * (n - 1), i = Math.floor(x);
+  if (i >= n - 1) return e.v[n - 1]!;
+  const a = Number(e.v[i]), b = Number(e.v[i + 1]);
+  return a + (b - a) * (x - i);
+}
+
 /** De code waarmee een gewogen kabel de firmware in gaat (zelfde regels als
  *  `cableWeight`; in de kern: `mb::runtime::morph::weight`). */
 export function morphCode(c: MorphCable): MorphCode {
@@ -335,7 +357,7 @@ export function morphCycle(p: ModularProject, desc: MorphDescriptor, patch: Patc
  * dus in de tabel en niet in de firmware. Knoppen met dezelfde tabel (de
  * stemmen van een poly-module) delen één regel.
  */
-export interface MorphTableEntry { m: string[]; c: string; v: ControlValue[]; s?: 1 }
+export type MorphTableEntry = NonNullable<NonNullable<Patch['morph']>['controls']>[number];
 export const MORPH_TABLE_POINTS = 17;
 export function morphTable(p: ModularProject, desc: MorphDescriptor): MorphTableEntry[] {
   const mods = new Map(p.modules.map((m) => [m.id, m]));
@@ -446,7 +468,7 @@ export function morphPatch(p: ModularProject, desc: MorphDescriptor, t: number, 
     rackIds: [...desc.rackIds],
     connections, controlState,
     envelopes: [], lfos: [],
-    morph: { a: desc.a, b: desc.b, t: u, ...(moduleId ? { module: moduleId } : {}), ...(base?.morph?.mod ? { mod: base.morph.mod } : {}) },
+    morph: { a: desc.a, b: desc.b, t: u, ...(moduleId ? { module: moduleId } : {}), controls: morphTable(p, desc), ...(base?.morph?.mod ? { mod: base.morph.mod } : {}) },
     ...(base?.programNumber !== undefined ? { programNumber: base.programNumber } : {}),
   };
 }

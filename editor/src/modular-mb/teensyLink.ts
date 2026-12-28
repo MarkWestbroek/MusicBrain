@@ -427,8 +427,9 @@ export function buildConfigPayload(project: ModularProject, opts: { activeOnly?:
   for (const p of pushPatches) if (liveMorph(p)) usedIds.add(p.morph!.module!);
   const morphBlock = (p: Patch): { module: string; controls: ReturnType<typeof morphTable> } | undefined => {
     if (!liveMorph(p)) return undefined;
+    // Vers gerekend als A en B er zijn; anders de tabellen die de patch zelf draagt.
     try { return { module: p.morph!.module!, controls: morphTable(project, morphDescriptor(project, p.morph!.a, p.morph!.b)) }; }
-    catch { return undefined; }
+    catch { return p.morph!.controls ? { module: p.morph!.module!, controls: p.morph!.controls } : undefined; }
   };
   // Control-surface-bindings (ED-CS-1/FW-CS-1): per poly-groep uitgevouwen
   // naar álle stemmen — de firmware kent geen poly-groepen, dus een binding

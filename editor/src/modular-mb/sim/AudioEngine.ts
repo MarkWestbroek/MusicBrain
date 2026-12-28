@@ -881,9 +881,19 @@ export class AudioEngine {
    *  heeft geen Gain in de huidige build → rebuild nodig. */
   setCableWeight(connId: string, weight: number): boolean {
     const g = this.cableGains.get(connId);
-    if (!g || g.disposed) { if (g) this.cableGains.delete(connId); return false; }
-    g.gain.rampTo(clamp(weight, 0, 1), 0.02);
-    return true;
+    if (g && !g.disposed) { g.gain.rampTo(clamp(weight, 0, 1), 0.02); return true; }
+    if (g) this.cableGains.delete(connId);
+    // Een poly-patch vouwt de kabel uit per stem (`id#v0`, `id#v1`, …; zie
+    // expandPolyConnections): die krijgen allemaal hetzelfde gewicht.
+    let hit = false;
+    const prefix = `${connId}#v`;
+    for (const [id, vg] of this.cableGains) {
+      if (!id.startsWith(prefix)) continue;
+      if (vg.disposed) { this.cableGains.delete(id); continue; }
+      vg.gain.rampTo(clamp(weight, 0, 1), 0.02);
+      hit = true;
+    }
+    return hit;
   }
 
   private wire(conn: PatchConnection): void {

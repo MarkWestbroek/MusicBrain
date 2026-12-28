@@ -41,6 +41,7 @@ import { parseSmf } from '../../editor/src/take-player/smf';
 import { PATCH_CATALOG } from '../../editor/src/modular-mb/patchCatalog';
 import { contractControl, keyOf, parseAutomation, resolveTarget, type AutomationFile } from '../../editor/src/modular-mb/automation';
 import { writePatchControl } from '../../editor/src/modular-mb/setPatchControl';
+import { patchFrame } from '../../editor/src/modular-mb/recipe/morphMod';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const PUBLIC = join(ROOT, 'editor/public');
@@ -264,6 +265,10 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
     if (n.kind === 'mixer') return port === 'out_r' ? 1 : 0;
     return -1;
   };
+  // Morph-patch: een ingang met een gewogen kabel telt zijn voeders op
+  // (AudioEngine.wire, CvGraph::Sum), en de gewichten volgen de MORPH-module.
+  const weightedSinks = new Set(plan.conns.filter((c) => c.attenuation !== undefined).map((c) => `${c.to.moduleId}:${c.to.portId}`));
+  const morphFeeds = new Map<string, Feed[]>();   // kabel-id in de patch → zijn voeding(en), per stem
   for (const c of plan.conns) {
     const src = nodes.get(c.from.moduleId), dst = nodes.get(c.to.moduleId);
     if (!src || !dst) continue;
@@ -273,7 +278,7 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
     let inp = -1;
     if (dst.kind === 'wasm') {
       const port = c.to.portId;
-      if (sigOf.get(`${c.to.moduleId}:${port}`) !== 'audio' && dst.cabled.has(port)) {
+      if (sigOf.get(`${c.to.moduleId}:${port}`) !== 'audio' && dst.cabled.has(port) && !weightedSinks.has(`${c.to.moduleId}:${port}`)) {
         // Tweede kabel op een cv/gate-ingang: eigen worklet-ingang (addFeeder).
         let k = 2; while (dst.inputIds.includes(`${port}@${k}`)) k++;
         dst.inputIds.push(`${port}@${k}`); dst.feeds.push([]); dst.consts.push(0);
@@ -293,7 +298,9 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
       if (!dst.feeds[inp]) inp = 0;
     }
     const gain = c.attenuation !== undefined ? clamp(c.attenuation, 0, 1) : 1;
-    dst.feeds[inp]!.push({ src, out, gain, delayed: src.kind === 'wasm' && dst.kind === 'wasm' });
+    const feed: Feed = { src, out, gain, delayed: src.kind === 'wasm' && dst.kind === 'wasm' };
+    dst.feeds[inp]!.push(feed);
+    if (c.morph) { const base = c.id.replace(/#v\d+$/, ''); morphFeeds.set(base, [...(morphFeeds.get(base) ?? []), feed]); }
   }
   for (const n of nodes.values()) if (n.kind === 'out') n.normal = n.feeds[0]!.length > 0 && n.feeds[1]!.length === 0;
 
@@ -311,6 +318,39 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
     const zones = assets.zones.get(n.typeId);
     if (zones) post({ t: 'zones', zones });
   }
+
+  // 3b. Morph: de MORPH-module meldt zijn stand (mmb_telemetry), en daarmee
+  // gaan per quantum de kabelgewichten en de gemorphte knoppen mee, uit wat
+  // de patch zelf draagt (patchFrame). Zo doet de editor het ook, alleen
+  // daar om de 25 ms en met een gain die in 20 ms glijdt.
+  const morphNode = patch.morph?.module ? nodes.get(patch.morph.module) : undefined;
+  let morphStand: number | null = null, morphApplied: number | null = null;
+  const morphLive = Boolean(morphNode && morphNode.kind === 'wasm' && patchFrame(patch, 0));
+  if (morphNode?.kind === 'wasm' && morphLive) {
+    const port = morphNode.proc.port, pass = port.postMessage.bind(port);
+    port.postMessage = (m: unknown): void => {
+      const x = m as { t?: string; v?: number };
+      if (x?.t === 'tele') morphStand = Number(x.v); else pass(m);
+    };
+  } else if (patch.morph && plan.conns.some((c) => c.to.moduleId === patch.morph!.module && c.to.portId === 'cv')) {
+    warnings.push('morph: de patch draagt geen knoptabellen (bewaard vóór 2026-12-28); gerenderd op de stand van de schuif, zonder de sturing');
+  }
+  const applyMorph = (): void => {
+    if (morphStand === null || morphStand === morphApplied) return;
+    const t = clamp(morphStand, 0, 1), first = morphApplied === null;
+    const prev = first ? patchFrame(patch, patch.morph!.t)! : patchFrame(patch, morphApplied!)!;
+    const next = patchFrame(patch, t)!;
+    morphApplied = morphStand;
+    for (const [id, w] of next.weights) {
+      if (prev.weights.get(id) === w) continue;
+      for (const f of morphFeeds.get(id) ?? []) f.gain = w;
+    }
+    for (const [k, c] of next.controls) {
+      if (JSON.stringify(prev.controls.get(k)?.value) === JSON.stringify(c.value)) continue;
+      const n = nodes.get(c.moduleId);
+      if (n?.kind === 'wasm') n.proc.port.onmessage?.({ data: { t: 'ctl', id: c.controlId, v: Number(c.value) } });
+    }
+  };
 
   // 4. Rekenvolgorde: kabels zonder vertraging bepalen wie eerst moet.
   const order: SimNode[] = [];
@@ -499,6 +539,7 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
     // De MIDI-speler verstuurt op hetzelfde moment eerst de noten, dan de knoppen.
     while (mv < moves.length && moves[mv]!.t <= now) applyMove(moves[mv++]!);
     for (let i = 0; i < timers.length;) { if (timers[i]!.t <= now) timers.splice(i, 1)[0]!.fn(); else i++; }
+    if (morphLive) applyMorph();
     // Eerst alle uitgangen van het vorige quantum opzij: een kabel tussen
     // twee modules is precies één quantum vertraagd, wie van de twee er ook
     // het eerst gerekend wordt.

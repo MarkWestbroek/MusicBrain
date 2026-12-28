@@ -95,14 +95,21 @@ export function readSteer(p: ModularProject, patch: Patch): MorphSteer {
   const of = (source: MorphSource, extra: Partial<MorphSteer> = {}): MorphSteer =>
     ({ source, depth: Math.max(-1, Math.min(1, raw / sourceSpan(source))), ...extra });
   const A = p.patches.find((x) => x.id === patch.morph!.a), B = p.patches.find((x) => x.id === patch.morph!.b);
-  const own = A && B ? morphOwn(patch, A, B).modules : new Set<string>();
+  // Zonder A en B (een geëxporteerde morph) is niet na te gaan wat van wie is: dan telt alles als eigen.
+  const own: { has(id: string): boolean } = A && B ? morphOwn(patch, A, B).modules : { has: () => true };
   if (feeders.length === 1) {
     const f = feeders[0]!.from;
     const t = typeOf(p, f.moduleId);
     if (t === MIDIIN && f.portId === 'cv_mod') return of('modwheel');
     if (t === MIDIIN && f.portId === 'press') return of('aftertouch');
-    if (t === LFO && f.portId === 'out' && own.has(f.moduleId))
-      return of('lfo', { lfoId: f.moduleId, rate: Number(patch.controlState[f.moduleId]?.rate ?? 1) });
+    if (t === LFO && f.portId === 'out' && own.has(f.moduleId)) {
+      // De LFO heeft zelf ook een Depth-knop. Het paneel toont wat er samen
+      // uitkomt; met Diepte van de MORPH op een halve slag (de beginstand)
+      // is dat precies de Depth van de LFO.
+      const lfoDepth = Number(patch.controlState[f.moduleId]?.depth ?? 1);
+      return { ...of('lfo', { lfoId: f.moduleId, rate: Number(patch.controlState[f.moduleId]?.rate ?? 1) }),
+        depth: Math.max(-1, Math.min(1, lfoDepth * raw / sourceSpan('lfo'))) };
+    }
     if (t === CVMATH && own.has(f.moduleId)) {
       const up = patch.connections.filter((c) => c.to.moduleId === f.moduleId);
       if (up.length === 1 && typeOf(p, up[0]!.from.moduleId) === MIDIIN && up[0]!.from.portId === 'cv_bend') return of('bend');
@@ -162,14 +169,36 @@ export function setMorphSource(project: ModularProject, patchId: string, source:
   if (source === 'lfo') {
     const h = helper(p, patch, LFO); p = h.project;
     connections = [...connections, conn({ moduleId: h.id, portId: 'out' }, cv)];
-    controlState[h.id] = { rate: 0.5, wave: 0, depth: 1, bipolar: true, run: 0, rate_cv_amt: 1, ...(patch.controlState[h.id] ?? {}) };
-    depth = 0.5 * sourceSpan('lfo');         // 50 % op het paneel: een kwart per kant
+    // De diepte zit op de LFO zelf (zijn knop Depth = wat het paneel toont);
+    // de MORPH staat op een halve slag, zodat Depth 1 precies van A naar B gaat.
+    controlState[h.id] = { rate: 0.5, wave: 0, bipolar: true, run: 0, rate_cv_amt: 1, ...(patch.controlState[h.id] ?? {}), depth: 0.5 };
+    depth = sourceSpan('lfo');               // 50 % op het paneel: een kwart per kant
   }
   controlState[moduleId] = { slew: 5, ...(controlState[moduleId] ?? {}), t0: patch.morph!.t, depth };
 
   patch = patchOf(p, patchId);
   const { mod: _old, ...morph } = patch.morph!; void _old;
   return { ...p, patches: p.patches.map((x) => (x.id === patchId ? { ...x, connections, controlState, morph: { ...morph, module: moduleId } } : x)) };
+}
+
+/**
+ * De knoppen die bij een diepte op het paneel horen (−1..1). Bij de LFO is
+ * dat zijn eigen Depth, met het teken op de MORPH (een halve slag, plus of
+ * min); bij de andere bronnen de Diepte van de MORPH.
+ */
+export function steerDepth(patch: Patch, steer: MorphSteer, ui: number): Patch['controlState'] {
+  const moduleId = patch.morph?.module;
+  if (!moduleId) return {};
+  const u = Math.max(-1, Math.min(1, ui));
+  const span = sourceSpan(steer.source);
+  if (steer.source === 'lfo' && steer.lfoId) {
+    const sign = u < 0 || (u === 0 && Number(patch.controlState[moduleId]?.depth ?? 1) < 0) ? -1 : 1;
+    return {
+      [moduleId]: { ...(patch.controlState[moduleId] ?? {}), depth: sign * span },
+      [steer.lfoId]: { ...(patch.controlState[steer.lfoId] ?? {}), depth: Math.abs(u) },
+    };
+  }
+  return { [moduleId]: { ...(patch.controlState[moduleId] ?? {}), depth: u * span } };
 }
 
 /**
@@ -190,7 +219,7 @@ export function migrateMorphMod(project: ModularProject, patchId: string): Modul
   const next = p.patches.find((x) => x.id === patchId)!;
   const moduleId = next.morph!.module!;
   const steer = readSteer(p, next);
-  const cs = { ...next.controlState, [moduleId]: { ...(next.controlState[moduleId] ?? {}), depth: old.depth * sourceSpan(old.source) } };
+  const cs = { ...next.controlState, ...steerDepth(next, steer, old.depth) };
   if (steer.lfoId && old.rate) cs[steer.lfoId] = { ...(cs[steer.lfoId] ?? {}), rate: old.rate };
   return { ...p, patches: p.patches.map((x) => (x.id === patchId ? { ...x, controlState: cs } : x)) };
 }

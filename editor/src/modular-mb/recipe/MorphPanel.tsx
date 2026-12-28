@@ -20,7 +20,7 @@ import type { ControlValue, ModularProject, Patch } from '../types';
 import { setPatchControl } from '../setPatchControl';
 import { morphDescriptor, describeMorph, upsertMorph, morphPatch, morphCycle, morphOwn } from './morph';
 import { morphMod } from './morphMod';
-import { MORPH_SOURCES, LFO_MIN, LFO_MAX, readSteer, setMorphSource, migrateMorphMod, sourceSpan, type MorphSource } from './morphModule';
+import { MORPH_SOURCES, LFO_MIN, LFO_MAX, readSteer, setMorphSource, migrateMorphMod, steerDepth, type MorphSource } from './morphModule';
 import { savePatch } from './saved';
 
 /** Knoppen in de morph-patch die afwijken van wat de morph op stand t geeft:
@@ -183,7 +183,16 @@ export function MorphPanel(props: { project: ModularProject; patch: Patch }): JS
     const u = Math.max(0, Math.min(1, next));
     setTouched(new Set());
     updateProject((p) => {
-      try { return upsertMorph(p, m!.a, m!.b, u, patch.id); } catch { return p; }
+      try { return upsertMorph(p, m!.a, m!.b, u, patch.id); }
+      catch {
+        // A of B ontbreekt (een geëxporteerde morph): de fusie is niet opnieuw
+        // te rekenen, maar de MORPH-module voert de stand uit met wat de
+        // patch zelf draagt.
+        if (!m!.module || !m!.controls) return p;
+        return { ...p, patches: p.patches.map((x) => (x.id === patch.id && x.morph ? {
+          ...x, morph: { ...x.morph, t: u }, controlState: { ...x.controlState, [m!.module!]: { ...(x.controlState[m!.module!] ?? {}), t0: u } },
+        } : x)) };
+      }
     }, commit ? { forceCommit: true } : { skipHistory: true });
     // De schuif is de knop Stand van de MORPH-module: de Teensy (firmware
     // 0.5.127 en later) beweegt de hele morph mee, zonder nieuwe config.
@@ -206,8 +215,13 @@ export function MorphPanel(props: { project: ModularProject; patch: Patch }): JS
       updateProject(() => next, { forceCommit: true });
     } catch (e) { setSteerError(e instanceof Error ? e.message : String(e)); }
   }
-  const span = sourceSpan(steer.source);
-  const setDepth = (ui: number): void => { if (moduleId) setPatchControl(patch.id, moduleId, 'depth', Math.max(-1, Math.min(1, ui)) * span); };
+  // Via setPatchControl, zodat de simulator en de Teensy de knop meteen krijgen.
+  const setDepth = (ui: number): void => {
+    for (const [mid, cs] of Object.entries(steerDepth(patch, steer, ui))) {
+      const v = cs?.depth;
+      if (typeof v === 'number' && v !== patch.controlState[mid]?.depth) setPatchControl(patch.id, mid, 'depth', v);
+    }
+  };
   const setRate = (hz: number): void => { if (steer.lfoId) setPatchControl(patch.id, steer.lfoId, 'rate', hz); };
   const cycle = desc?.ok ? morphCycle(project, desc.d, patch).map((id) => project.modules.find((x) => x.id === id)?.name ?? id) : [];
   const livePct = live === null ? null : Math.round(live * 100);
@@ -246,8 +260,10 @@ export function MorphPanel(props: { project: ModularProject; patch: Patch }): JS
         <span style={{ fontFamily: 'var(--mb-font-mono)', minWidth: 42, textAlign: 'right' }}
               title={livePct === null ? 'Stand van de schuif' : `Werkelijke stand; de schuif staat op ${pct}%`}>{livePct ?? pct}%</span>
         <button onClick={() => setT(1, true)} style={on(1)} title="Schuif helemaal naar B (rechts)">B · {B?.name ?? '?'}</button>
-        <span style={{ fontSize: 11, color: desc?.ok ? '#475569' : '#b91c1c' }}>
-          {desc?.ok ? describeMorph(project, desc.d) : desc?.error}
+        <span style={{ fontSize: 11, color: desc?.ok || (m.module && m.controls) ? '#475569' : '#b91c1c' }}>
+          {desc?.ok ? describeMorph(project, desc.d)
+            : m.module && m.controls ? 'A en B zitten niet in dit project: schuif en sturing werken, opnieuw mengen en bewaren in A of B niet.'
+            : desc?.error}
           {desc?.ok && desc.d.warnings.length > 0 ? ` · ${desc.d.warnings.join(' ')}` : ''}
         </span>
       </div>
@@ -261,7 +277,7 @@ export function MorphPanel(props: { project: ModularProject; patch: Patch }): JS
           </select>
         </label>
         {steer.source !== 'none' && (
-          <label title="Hoe ver de bron de morph beweegt. 100% = de hele weg van A naar B (bij LFO en bend: vanuit het midden). Negatief = de andere kant op. Dubbelklik = 0.">
+          <label title="Hoe ver de bron de morph beweegt. 100% = de hele weg van A naar B (bij LFO en bend: vanuit het midden). Negatief = de andere kant op. Dubbelklik = 0. Bij de LFO is dit zijn eigen knop Depth.">
             diepte{' '}
             <input type="range" min={-100} max={100} value={Math.round(steer.depth * 100)} aria-label="Diepte van de morph-modulatie"
                    onChange={(e) => setDepth(Number(e.target.value) / 100)}
