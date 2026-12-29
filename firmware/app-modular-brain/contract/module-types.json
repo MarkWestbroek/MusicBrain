@@ -1,6 +1,6 @@
 {
   "$comment": "GEGENEREERD door tools/contract_dump.py — niet met de hand bewerken. Poort-ids zijn letterlijk wat de firmware accepteert (aliassen als out/out_l en naam/naam_cv staan er dus allebei in).",
-  "firmwareVersion": "0.5.128",
+  "firmwareVersion": "0.5.129",
   "modules": {
     "...": {
       "typeId": "...",
@@ -444,6 +444,50 @@
         "drum",
         "level",
         "tone"
+      ]
+    },
+    "tp_mmb_cr8000": {
+      "typeId": "tp_mmb_cr8000",
+      "source": "firmware/app-modular-brain/src/Cr8000Module.h",
+      "ports": [
+        "...",
+        "acc",
+        "acc_in",
+        "bar",
+        "bd",
+        "cb",
+        "cl",
+        "clock",
+        "cy",
+        "hc",
+        "hcp",
+        "hh",
+        "ht",
+        "lc",
+        "lt",
+        "mc",
+        "ohh",
+        "out_l",
+        "out_r",
+        "reset",
+        "rs",
+        "sd",
+        "start",
+        "step"
+      ],
+      "controls": [
+        "accent",
+        "bass",
+        "drums",
+        "extclock",
+        "level",
+        "metal",
+        "perc",
+        "rhythm",
+        "run",
+        "snare",
+        "tempo",
+        "variation"
       ]
     },
     "tp_mmb_cv_in": {

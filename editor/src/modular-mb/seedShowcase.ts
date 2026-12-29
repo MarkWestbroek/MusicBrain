@@ -415,6 +415,39 @@ export function seedRhythmBoxPatch(project: ModularProject): ModularProject {
   return finish(p, mods, rack, patch);
 }
 
+/** De CR-8000-ritmebox met drukknoppen: zelfspelend, met handclap en bekken onder de pads. */
+export function seedCr8000Patch(project: ModularProject): ModularProject {
+  const { p, mods, rack } = build(project, ['tp_mmb_cr8000', 'tp_mmb_pads', 'tp_mmb_out'],
+    'CR-8000', 'CR-8000 → OUT; PADS 1 start/stopt, 2 zet terug op de één, 3 en 4 spelen handclap en bekken.');
+  const [box, pads, out] = mods as [ModuleInstance, ModuleInstance, ModuleInstance];
+  const patch: Patch = {
+    id: uid('patch'), name: 'CR-8000 (ritmebox)',
+    description: 'De ritmebox naar de Roland CR-8000: veertien stemmen met de waarden uit de Service Notes, zestien eigen ritmes. Draai aan Rhythm en zet Variation op A, B of A+B. Pad 1 start en stopt, pad 2 zet terug op de één; pad 3 en 4 spelen een handclap en een bekken erbij. De ritmes van het origineel zitten in het ROM en zijn niet overgenomen.',
+    voiceCount: 1, rackIds: [rack.id],
+    connections: cables([
+      [pads, 'trig_1', box, 'start'],
+      [pads, 'trig_2', box, 'reset'],
+      [pads, 'trig_3', box, 'hcp'],
+      [pads, 'trig_4', box, 'cy'],
+      [box, 'out_l', out, 'l'],
+      [box, 'out_r', out, 'r'],
+    ]),
+    controlLabels: { [pads.id]: { b1: 'Start/Stop', b2: 'Restart', b3: 'Clap', b4: 'Cymbal' } },
+    controlState: {
+      [box.id]: { rhythm: 3, variation: 2, tempo: 118, run: 1, extclock: 0, accent: 0.5, bass: 0.8, snare: 0.8, drums: 0.8, metal: 0.7, perc: 0.7, level: 0.8 },
+      [out.id]: { level: 0.85 },
+    },
+    fronts: [playFront(4, [
+      'Ritme', [box, 'rhythmName', undefined, 'large'], [box, 'rhythm'], [box, 'variation'],
+      [box, 'tempo'], [box, 'accent'],
+      'Spelen', [pads, 'b1'], [pads, 'b2'], [pads, 'b3'], [pads, 'b4'],
+      'Mix', [box, 'bass'], [box, 'snare'], [box, 'drums'], [box, 'metal'], [box, 'perc'],
+    ])],
+    envelopes: [], lfos: [],
+  };
+  return finish(p, mods, rack, patch);
+}
+
 /** De Casio VL-1 als twee modules: de stem onder het toetsenbord, de ritmebox ernaast. */
 export function seedVl1Patch(project: ModularProject): ModularProject {
   const { p, mods, rack } = build(project, ['tp_mmb_midiin', 'tp_mmb_vltone', 'tp_mmb_vlrhythm', 'tp_mmb_pads', 'tp_mmb_mixer', 'tp_mmb_out'],

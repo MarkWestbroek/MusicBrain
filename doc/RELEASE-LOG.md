@@ -17,6 +17,46 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-29 — fw 0.5.129: CR-8000, ritmebox naar de Roland CompuRhythm CR-8000
+<!-- EN: CR-8000, a rhythm box after the Roland CompuRhythm CR-8000 -->
+Nog niet geflasht; rekentijd op de Teensy niet gemeten. Niet beluisterd naast
+een echt apparaat.
+- **CR-8000** (`tp_mmb_cr8000`): veertien stemmen: basdrum, snare, lage en
+  hoge tom, lage, midden- en hoge conga, koebel, claves, handclap, rimshot,
+  bekken, dichte en open hi-hat. Zestien ritmes met maat A en B, tempo,
+  start/stop, externe klok (een puls per tel), reset, accent en vijf
+  groepsvolumes (Bass, Snare, Drums, Metal, Perc). Elke stem heeft een eigen
+  gate-ingang om hem los te spelen; de ingang Acc geeft zo'n losse slag het
+  accent. Uitgangen: stereo, Step, Bar en Acc.
+- **Bron van de stemmen**: de Roland CR-5000/8000 Service Notes (eerste
+  editie, 8 december 1981). Uit de afregeltabel (serienummers vanaf 101300)
+  komen de frequenties (BD 88 en 57 Hz, SD 333 en 227 Hz, toms 106 en 152 Hz,
+  conga's 200, 294 en 690 Hz, claves 2,33 kHz, koebel 800 en 555 Hz, de zes
+  blokgolven van hi-hat en bekken 794 tot 283 Hz), de niveaus aan de uitgang
+  en de uitsterftijden. Uit de beschrijving: BD en SD uit twee
+  bridged-T-netwerken, toms waarvan de toon met de sterkte meezakt, de hoge
+  conga geklemd op diodes, de rimshot uit twee blokgolven die bij de aanslag
+  opnieuw starten, de handclap uit ruis met zaagtandstoten. Accent op maximum
+  is +12 dB, zoals de tabel aangeeft.
+- **Eigen invulling.** De filters rond de blokgolven en de ruis zijn niet uit
+  het schema overgenomen, de mate van toonzakking bij toms en conga's is
+  geschat, en "decay time" is gelezen als de tijd tot 10 % van de piek.
+- **De ritmes zijn niet die van de CR-8000.** Het zijn eigen patronen in de
+  gangbare stijlen (Rock 1 tot 3, Disco 1 en 2, Funk, Shuffle, Slow rock,
+  Swing, Waltz, Bossa nova, Samba, Mambo, Cha-cha, Rhumba, Reggae). De
+  patronen van het origineel zitten in het ROM van de processor en staan niet
+  in de Service Notes.
+- **Gemeten** (native, losse slagen): de piekniveaus per stem volgen de tabel
+  binnen ongeveer 10 %; de uitsterftijd klopt bij toms, conga's, claves en
+  hi-hats, en is korter dan de tabel bij de basdrum (78 tegen 96 ms) en het
+  bekken (255 tegen 380 ms).
+- **Editor**: paneel van 22 HP met display voor de ritmenaam, uitleg per
+  knop, receptcatalogus (cr8000, compurhythm), speelfront, voorbeeldpatch
+  "CR-8000 (ritmebox)" onder de solo-instrumenten. Volgt het patchtempo.
+- **Tests**: `sim/wasmCr8000.test.ts` (elke stem op zijn ingang, frequenties
+  uit de tabel, accent tot vier keer, dicht dempt open, stappen per ritme,
+  start en externe klok).
+
 ### 2026-12-28 — fw 0.5.128: de Casio VL-1 als twee modules (VL-TONE en VL-RHYTHM)
 <!-- EN: The Casio VL-1 as two modules (VL-TONE and VL-RHYTHM) -->
 Nog niet geflasht; rekentijd op de Teensy niet gemeten. Klank nog niet

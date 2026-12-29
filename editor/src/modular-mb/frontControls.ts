@@ -70,6 +70,7 @@ export const FRONT_CONTROLS: Record<string, string[]> = {
   [T('percuter')]: ['bank', 'tune', 'filter'],
   [T('rhythm')]: ['rhythm', 'variation', 'tempo', 'run', 'accent'],
   [T('vlrhythm')]: ['rhythm', 'tempo', 'run'],
+  [T('cr8000')]: ['rhythm', 'variation', 'tempo', 'run', 'accent'],
 
   // ── Filters ───────────────────────────────────────────────────────────
   [T('ladder')]: ['cutoff', 'q', 'drive'],

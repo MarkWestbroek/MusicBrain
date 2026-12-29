@@ -5117,6 +5117,55 @@ function mmbRhythm() {
   });
 }
 
+// MMB CR-8000 — 22 HP. Ritmebox naar de Roland CompuRhythm CR-8000 (firmware tp_mmb_cr8000).
+export const CR8000_RHYTHM_NAMES = ['Rock 1', 'Rock 2', 'Rock 3', 'Disco 1', 'Disco 2', 'Funk', 'Shuffle', 'Slow rock', 'Swing', 'Waltz', 'Bossa nova', 'Samba', 'Mambo', 'Cha-cha', 'Rhumba', 'Reggae'];
+const CR8000_VOICES: [string, string][] = [
+  ['bd', 'BD'], ['sd', 'SD'], ['lt', 'LT'], ['ht', 'HT'], ['lc', 'LC'], ['mc', 'MC'], ['hc', 'HC'],
+  ['cb', 'CB'], ['cl', 'Clv'], ['hcp', 'Clap'], ['rs', 'RS'], ['cy', 'CY'], ['hh', 'HH'], ['ohh', 'OHH'],
+];
+function mmbCr8000() {
+  const w = W(22);
+  const col7 = (i: number): number => w * (0.08 + i * 0.14);
+  const col9 = (i: number): number => w * (0.06 + i * 0.11);
+  return assemble({
+    typeId: 'tp_mmb_cr8000', categoryId: 'drum',
+    variant: 'CR-8000 (ritmebox, 14 stemmen)',
+    brand: 'MMB', model: 'CR-8000',
+    hp: 22, texture: 'pcb-black', baseColor: '#26282b', internal: true,
+    texts: [
+      { x: w/2, y: 8, text: 'CR-8000', fontSize: 2.4, color: '#f9fafb', align: 'middle' },
+      { x: w/2, y: 13, text: 'ritmebox · stemmen naar de Roland CR-8000', fontSize: 1.1, color: '#f59e0b', align: 'middle' },
+      { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#f9fafb', align: 'middle' },
+    ],
+    items: [
+      display('rhythmName', w*0.30, 24, { digits: 10, style: 'led-red', bindTo: 'rhythm', lookup: [CR8000_RHYTHM_NAMES], text: 'Rock 1', size: 'medium' }),
+      knob('rhythm', 'Rhythm', w*0.62, 26, { size: 'medium', min: 0, max: CR8000_RHYTHM_NAMES.length - 1, def: 0, step: 1, color: '#f59e0b' }),
+      knob('tempo', 'Tempo', w*0.86, 27, { size: 'large', min: 20, max: 300, def: 120, unit: 'bpm', color: '#f9fafb' }),
+      sw('variation', 'Variation', w*0.12, 46, ['A', 'B', 'A+B'], 2),
+      toggle('run', 'Run', w*0.36, 46, true),
+      toggle('extclock', 'ExtClk', w*0.56, 46),
+      knob('accent', 'Accent', col7(0), 66, { size: 'small', min: 0, max: 1, def: 0.5, color: '#ef4444' }),
+      knob('bass', 'Bass', col7(1), 66, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
+      knob('snare', 'Snare', col7(2), 66, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
+      knob('drums', 'Drums', col7(3), 66, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
+      knob('metal', 'Metal', col7(4), 66, { size: 'small', min: 0, max: 1, def: 0.7, color: '#f9fafb' }),
+      knob('perc', 'Perc', col7(5), 66, { size: 'small', min: 0, max: 1, def: 0.7, color: '#f9fafb' }),
+      knob('level', 'Level', col7(6), 66, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
+      ...CR8000_VOICES.map(([id, label], i) => inPort(id, label, 'gate', col7(i % 7), i < 7 ? 84 : 96)),
+      inPort('start', 'Start', 'gate', col9(0), 114),
+      inPort('clock', 'Clk', 'gate', col9(1), 114),
+      inPort('reset', 'Rst', 'gate', col9(2), 114),
+      inPort('acc_in', 'Acc', 'gate', col9(3), 114),
+      outPort('step', 'Step', 'gate', col9(4), 114),
+      outPort('bar', 'Bar', 'gate', col9(5), 114),
+      outPort('acc', 'Acc', 'gate', col9(6), 114),
+      outPort('out_l', 'L', 'audio', col9(7), 114),
+      outPort('out_r', 'R', 'audio', col9(8), 114),
+    ],
+    notes: 'Ritmebox naar de Roland CompuRhythm CR-8000 (1981). Veertien stemmen: basdrum, snare, lage en hoge tom, lage, midden- en hoge conga, koebel, claves, handclap, rimshot, bekken, dichte en open hi-hat. Frequenties, niveaus en uitsterftijden komen uit de afregeltabel van de Service Notes (8 december 1981); de stemmen zijn gebouwd zoals in de TR-808 (uitstervende resonatoren, zes blokgolven voor hi-hat en bekken). De filters rond blokgolven en ruis en de toonzakking van toms en conga\'s zijn eigen invulling. De zestien ritmes zijn eigen patronen in de gangbare stijlen: die van de CR-8000 zitten in het ROM en staan niet in de Service Notes. Variation kiest maat A, B of om en om. Accent op maximum maakt de accenten vier keer zo hard (+12 dB), zoals het origineel. Elke stem is ook los te spelen via zijn gate-ingang; staat de ingang Acc hoog, dan krijgt zo\'n losse slag het accent. Klok intern (Tempo) of extern, een puls per tel. Niet naast een echt apparaat beluisterd.',
+  });
+}
+
 // MMB PERCUTER — 24 HP. Acht 8-bit drumkanalen (firmware tp_mmb_percuter).
 function mmbPercuter() {
   const w = W(24);
@@ -5414,6 +5463,7 @@ export function seedInternals(project: ModularProject): ModularProject {
   all.push(mmbPads(), mmbFaders(), mmbKnobs(), mmbMorph());
   all.push(mmbRhythm(), mmbPercuter(), mmbSynthex());
   all.push(mmbVlTone(), mmbVlRhythm());
+  all.push(mmbCr8000());
   const newTypes = all.map((x) => x.type);
 
   // Upgrade-pad: bestaande interne types worden in-place VERVANGEN (zelfde

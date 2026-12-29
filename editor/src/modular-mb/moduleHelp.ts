@@ -385,6 +385,21 @@ export const MODULE_HELP: Readonly<Record<string, ModuleHelp>> = {
       perc: ['Volume van bongo, conga, claves, koebel en rimshot.', 'Level of bongo, conga, claves, cowbell and rimshot.'],
     },
   },
+  tp_mmb_cr8000: {
+    about: ['Ritmebox met de veertien stemmen van de Roland CR-8000.', 'A rhythm box with the fourteen voices of the Roland CR-8000.'],
+    controls: {
+      rhythm: ['Kiest het ritme; het display toont de naam.', 'Picks the rhythm; the display shows its name.'],
+      variation: ['Maat A, B, of A en B om en om.', 'Bar A, B, or A and B alternating.'],
+      tempo: ['Het tempo (volgt ♩ in de werkbalk).', 'The tempo (follows ♩ in the toolbar).'],
+      run: ['Start en stopt het ritme.', 'Starts and stops the rhythm.'],
+      accent: ['Hoe hard de accenten eruit springen (tot vier keer zo hard).', 'How much the accents stand out (up to four times as loud).'],
+      bass: ['Volume van de basdrum.', 'Bass drum level.'],
+      snare: ['Volume van snare en rimshot.', 'Level of snare and rimshot.'],
+      drums: ['Volume van de toms en de conga\'s.', 'Level of the toms and congas.'],
+      metal: ['Volume van hi-hats en bekken.', 'Level of hi-hats and cymbal.'],
+      perc: ['Volume van koebel, claves en handclap.', 'Level of cowbell, claves and handclap.'],
+    },
+  },
   tp_mmb_vlrhythm: {
     about: ['De ritmebox van de Casio VL-1: drie klanken, tien ritmes.', 'The rhythm box of the Casio VL-1: three sounds, ten rhythms.'],
     controls: {

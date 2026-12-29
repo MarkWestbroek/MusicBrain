@@ -56,6 +56,7 @@ export const CATALOG: Record<string, CatalogEntry> = {
   tp_mmb_peaks:     { short: 'Peaks',    kind: 'drum',   aliases: ['peaks', 'drum', 'drums'] },
   tp_mmb_cr78:      { short: 'CR-78',    kind: 'drum',   aliases: ['cr78', 'cr 78', 'roland drum'] },
   tp_mmb_rhythm:    { short: 'Rhythm',   kind: 'drum',   aliases: ['rhythm box', 'ritmebox', 'ritmekast', 'drumcomputer', 'drum machine', 'preset ritmes'] },
+  tp_mmb_cr8000:    { short: 'CR-8000',  kind: 'drum',   aliases: ['cr8000', 'cr 8000', 'compurhythm', 'roland ritmebox', 'handclap', 'conga'] },
   tp_mmb_vlrhythm:  { short: 'VL-Rhythm', kind: 'drum',  aliases: ['vl rhythm', 'vlrhythm', 'casio ritme', 'casio drums', 'po pi sha', 'vl1 ritme'] },
   tp_mmb_percuter:  { short: 'Percuter', kind: 'drum',   aliases: ['percuter', '8 bit drums', '8bit drums', 'cartridge drums', 'sample drums'] },
   // klassiekers en emulaties
