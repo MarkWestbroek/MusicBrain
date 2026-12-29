@@ -724,9 +724,10 @@ export interface Patch {
    * nu het harmonischenprofiel van een CMI-stem (`cmi`, base64, ~1,4 KB),
    * onder de module (bij een PolyGroup: de master). Gaat mee in bewaren,
    * export en pool, niet in de config naar de Teensy (die krijgt de
-   * uitgerekende golfvormen apart, zie cmiSync.ts).
+   * uitgerekende golfvormen apart, zie cmiSync.ts). En de getekende golf van
+   * een Draw-VCO (`wave`, base64 van 256 samples int16, zie drawWave.ts).
    */
-  moduleData?: Record<string, { cmi?: string }>;
+  moduleData?: Record<string, { cmi?: string; wave?: string }>;
   /** Tijdens vergelijken staat de bewaarde versie voor en zit de bewerking in `saved`. */
   showingSaved?: boolean;
   /** Optional MIDI Program Change number (0–127) used to select this patch

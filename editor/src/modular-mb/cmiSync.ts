@@ -6,11 +6,27 @@
 // Teensy (`wavetable`-bericht, ná de config). Zuiver: de engine
 // (AudioEngine.build) en de link (teensyLink.sendConfig) roepen dit aan.
 
+//
+// Op dezelfde weg gaat de getekende golf van een Draw-VCO
+// (`patch.moduleData[masterId].wave`, zie drawWave.ts): `cmiTables` en
+// `cmiTeensyFrames` geven die er ook bij, zodat simulator, Teensy en bounce
+// hem zonder eigen pad krijgen. Beide soorten staan op slot 0 van de module.
+
 import { CMI_TYPE, computeTable, decodeProfile, preset, type CmiProfile } from './cmiProfile';
+import { DRAW_TYPE, decodeWave } from './drawWave';
 import type { ModularProject, Patch } from './types';
 
 /** Voor elke CMI-stem in de patch: zijn id en de module waar het profiel bij hoort. */
 export function cmiVoices(project: ModularProject, patch: Patch): { id: string; owner: string }[] {
+  return voicesOfType(project, patch, CMI_TYPE);
+}
+
+/** Voor elke Draw-VCO in de patch: zijn id en de module waar de tekening bij hoort. */
+export function drawVoices(project: ModularProject, patch: Patch): { id: string; owner: string }[] {
+  return voicesOfType(project, patch, DRAW_TYPE);
+}
+
+function voicesOfType(project: ModularProject, patch: Patch, typeId: string): { id: string; owner: string }[] {
   const inRacks = project.racks.filter((r) => patch.rackIds.includes(r.id));
   const ids = new Set(inRacks.flatMap((r) => r.slots.map((s) => s.moduleId)));
   const master = new Map<string, string>();
@@ -19,7 +35,7 @@ export function cmiVoices(project: ModularProject, patch: Patch): { id: string; 
     if (first?.kind !== 'module') continue;
     for (const m of g.members) if (m.kind === 'module') master.set(m.moduleId, first.moduleId);
   }
-  return project.modules.filter((m) => ids.has(m.id) && m.typeId === CMI_TYPE)
+  return project.modules.filter((m) => ids.has(m.id) && m.typeId === typeId)
     .map((m) => ({ id: m.id, owner: master.get(m.id) ?? m.id }));
 }
 
@@ -41,12 +57,40 @@ export function tableFor(patch: Patch, owner: string): Int16Array {
   return t;
 }
 
-/** Per stem de tabel: voor de simulator (blob) en de Teensy (getallen). */
+// Per tekst dezelfde tabel teruggeven: de simulator vergelijkt op identiteit
+// om te zien of een module zijn golf al heeft.
+const waveCache = new Map<string, Int16Array | null>();
+/** De bewaarde tekening van een Draw-VCO; `null` als de patch er geen heeft. */
+export function waveFor(patch: Patch, owner: string): Int16Array | null {
+  const key = patch.moduleData?.[owner]?.wave;
+  if (!key) return null;
+  let t = waveCache.get(key);
+  if (t === undefined) {
+    t = decodeWave(key);
+    if (waveCache.size > 64) waveCache.clear();
+    waveCache.set(key, t);
+  }
+  return t;
+}
+
+/** Elke Draw-VCO met een bewaarde tekening, met zijn tabel. */
+export function drawTables(project: ModularProject, patch: Patch): { id: string; owner: string; table: Int16Array }[] {
+  return drawVoices(project, patch).flatMap((v) => {
+    const table = waveFor(patch, v.owner);
+    return table ? [{ id: v.id, owner: v.owner, table }] : [];
+  });
+}
+
+/** Per stem de tabel: voor de simulator (blob) en de Teensy (getallen).
+ *  CMI-stemmen en Draw-VCO's met een bewaarde tekening, allemaal slot 0. */
 export function cmiTables(project: ModularProject, patch: Patch): { id: string; table: Int16Array }[] {
-  return cmiVoices(project, patch).map((v) => ({ id: v.id, table: tableFor(patch, v.owner) }));
+  return [
+    ...cmiVoices(project, patch).map((v) => ({ id: v.id, table: tableFor(patch, v.owner) })),
+    ...drawTables(project, patch).map((v) => ({ id: v.id, table: v.table })),
+  ];
 }
 
 /** De berichten voor de Teensy: per stem de tabel als getallen. */
 export function cmiTeensyFrames(project: ModularProject, patch: Patch): { id: string; data: number[] }[] {
-  return cmiVoices(project, patch).map((v) => ({ id: v.id, data: Array.from(tableFor(patch, v.owner)) }));
+  return cmiTables(project, patch).map((v) => ({ id: v.id, data: Array.from(v.table) }));
 }

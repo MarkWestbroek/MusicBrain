@@ -11,7 +11,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { updateProject, useModularProject } from './store';
 import { sendWaveform, sendControlPoke, isConnected } from './teensyLink';
 import { CMI_TYPE, computeTable, encodeProfile, harmonicsOf, profileFromHarmonics } from './cmiProfile';
-import { profileOf } from './cmiSync';
+import { profileOf, waveFor } from './cmiSync';
+import { DRAW_TYPE, encodeWave, waveToWav } from './drawWave';
+import { downloadWav } from './sim/wavRecorder';
 import { WasmModule } from './runtime';
 
 const N = 256;                     // samples per cycle (firmware-resolutie)
@@ -107,6 +109,16 @@ export function WaveDrawModal({ open, onClose, targetModuleId }: { open: boolean
   const wslot = Math.max(0, Math.min(7, Math.round(Number(
     (target && activePatch?.controlState[target.id]?.wslot) ?? 0))));
 
+  // Bij openen (of een ander doel): de bewaarde tekening van een Draw-VCO op het canvas.
+  const storedWave = target?.typeId === DRAW_TYPE && activePatch ? waveFor(activePatch, targetIds[0] ?? target.id) : null;
+  useEffect(() => {
+    if (!open || !storedWave) return;
+    waveRef.current.set(Float32Array.from(storedWave, (v) => v / 32767));
+    forceRender((n) => n + 1);
+    // Alleen bij openen of een ander doel; tijdens het tekenen is het canvas zelf de bron.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, target?.id, activePatch?.id]);
+
   // ── live push (debounced) ────────────────────────────────────────────
   function schedulePush(): void {
     if (pushTimer.current !== null) window.clearTimeout(pushTimer.current);
@@ -120,11 +132,32 @@ export function WaveDrawModal({ open, onClose, targetModuleId }: { open: boolean
       // op slot 0, Morph-WT in USER-frame `wslot` (slot = frame).
       const slot = target.typeId === 'tp_mmb_draw_vco' ? 0 : wslot;
       for (const id of targetIds) WasmModule.setInstanceBlob(id, slot, Int16Array.from(data));
+      // Draw-VCO: de tekening hoort bij de patch, dus Bewaar, Terug, export en de pool nemen hem mee.
+      if (target.typeId === DRAW_TYPE) storeWave(Int16Array.from(data));
       if (!isConnected()) return;
       for (const id of targetIds) void sendWaveform(id, data);
       setPushed(`→ ${target.name}${targetIds.length > 1 ? ` ×${targetIds.length}` : ''}`
         + `${target.typeId === 'tp_mmb_morph_wt' ? ` USER-frame ${wslot}` : ''} (${new Date().toLocaleTimeString()})`);
     }, 150);
+  }
+
+  /** De tekening in de patch zetten, onder de module (bij poly: de master). */
+  function storeWave(data: Int16Array): void {
+    if (!target || !activePatch) return;
+    const owner = targetIds[0] ?? target.id;
+    const wave = encodeWave(data);
+    if (activePatch.moduleData?.[owner]?.wave === wave) return;
+    updateProject((proj) => ({
+      ...proj,
+      patches: proj.patches.map((x) => (x.id === activePatch.id ? { ...x, moduleData: { ...(x.moduleData ?? {}), [owner]: { ...(x.moduleData?.[owner] ?? {}), wave } } } : x)),
+    }), { forceCommit: true });
+  }
+
+  /** De tekening als los .wav-bestand: één cyclus van 2048 samples. */
+  function saveWav(): void {
+    const name = (target?.name ?? 'golf').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'golf';
+    downloadWav(waveToWav(waveRef.current), `mmb-golf-${name}.wav`);
+    setPushed(`💾 mmb-golf-${name}.wav`);
   }
 
   /** Page 6 → Page 4: harmonischen van de tekening als profiel van de CMI. */
@@ -294,6 +327,9 @@ export function WaveDrawModal({ open, onClose, targetModuleId }: { open: boolean
           <button style={btn} disabled={!target}
             title="Wavetable-bestand (.wav, Serum-stijl: frames van 2048 samples achter elkaar, of één cyclus). Morph-WT: acht frames gelijk verdeeld over het bestand naar USER-frame 0..7 — zet Bank op Usr en draai Morph. Draw-VCO: het eerste frame."
             onClick={() => fileRef.current?.click()}>📂 .wav wavetable</button>
+          <button style={btn}
+            title="Bewaar de tekening als los .wav-bestand (één cyclus van 2048 samples, mono, 16 bit). Dat bestand is met 📂 .wav wavetable weer in te laden, ook in een andere patch, en te gebruiken in andere wavetable-synths."
+            onClick={saveWav}>💾 als .wav</button>
           <button style={btn} title="3-taps moving average (herhaalbaar)"
             onClick={() => apply((w) => {
               const c = Float32Array.from(w);
@@ -315,7 +351,9 @@ export function WaveDrawModal({ open, onClose, targetModuleId }: { open: boolean
         <p style={{ fontSize: 11, color: '#6b7280', marginTop: 8, marginBottom: 0 }}>
           Teken met de muis; elke wijziging wordt (debounced) naar de gekozen module gepusht
           als single-cycle van 256 samples. Bij een Morph-WT beland je in de USER-bank;
-          bij een Draw-VCO vervangt het de actieve golf. Werkt ook door tijdens het spelen.
+          bij een Draw-VCO vervangt het de actieve golf en gaat de tekening mee in de patch
+          (bewaren, export, pool). De frames van een Morph-WT worden niet in de patch bewaard.
+          Met 💾 bewaar je de tekening als los .wav-bestand. Werkt ook door tijdens het spelen.
         </p>
       </div>
     </div>

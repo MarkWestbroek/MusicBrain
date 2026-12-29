@@ -227,7 +227,9 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   meteen, en bij loslaten staat het in de patch (Bewaar om te houden).
   Startpunten: koper, zaag, vierkant, orgel, strijkers, koor, klok. De
   wave-tekenaar (Page 6) kan ook naar een CMI-stem: de tekening wordt
-  geanalyseerd naar harmonischen en dat wordt het profiel. **UIT SAMPLE**
+  geanalyseerd naar harmonischen en dat wordt het profiel. Bij een Draw-VCO
+  blijft de tekening in de patch staan (bewaren, export, pool), en met
+  💾 als .wav bewaar je hem los als wavetable-bestand. **UIT SAMPLE**
   doet dat met een echt geluid: een audiobestand, een zone uit een
   samplebank, de laatste opname van de patch of de microfoon (● MICRO). De editor zoekt de
   grondtoon (½×/2× om te corrigeren), snijdt het gekozen gebied in 32

@@ -480,8 +480,10 @@ export function morphModuleData(A: Patch, B: Patch, t: number): Patch['moduleDat
   if (ids.size === 0) return undefined;
   const out: NonNullable<Patch['moduleData']> = {};
   for (const id of ids) {
+    // Een getekende golf (Draw-VCO) mengt niet: tot halverwege die van A, daarna die van B.
+    const wave = (t < 0.5 ? A : B).moduleData?.[id]?.wave ?? A.moduleData?.[id]?.wave ?? B.moduleData?.[id]?.wave;
     const sa = A.moduleData?.[id]?.cmi, sb = B.moduleData?.[id]?.cmi;
-    if (!sa && !sb) continue;
+    if (!sa && !sb) { if (wave) out[id] = { wave }; continue; }
     // De randen zijn precies A en B; een kant zonder profiel is de koperklank.
     if (sa === sb) { out[id] = { cmi: sa! }; continue; }
     if (t <= 0) { if (sa) out[id] = { cmi: sa }; continue; }

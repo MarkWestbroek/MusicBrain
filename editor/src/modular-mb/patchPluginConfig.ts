@@ -11,7 +11,7 @@
 // (dezelfde formules als juce::NormalisableRange in GenericPatch.h).
 
 import { bypassRoute } from './bypassRoute';
-import { cmiVoices, tableFor } from './cmiSync';
+import { cmiVoices, drawTables, tableFor } from './cmiSync';
 import { pluginParams } from './patchPlugins';
 import { polyControlTargets } from './polyExpand';
 import { buildConfigPayload } from './teensyLink';
@@ -113,8 +113,17 @@ export function patchPluginConfig(project: ModularProject, patch: Patch): PatchP
   // de simulator en de Teensy hem krijgen (cmiSync.ts). Eén blob per eigenaar.
   const byOwner = new Map<string, string[]>();
   for (const v of cmiVoices(active, patch)) byOwner.set(v.owner, [...(byOwner.get(v.owner) ?? []), v.id]);
-  if (byOwner.size) {
-    config.blobs = [...byOwner].map(([owner, modules]) => ({ modules, slot: 0, b64: int16ToBase64(tableFor(patch, owner)) }));
+  // Draw-VCO's met een bewaarde tekening (drawWave.ts): idem, één blob per eigenaar.
+  const drawn = new Map<string, { modules: string[]; table: Int16Array }>();
+  for (const v of drawTables(active, patch)) {
+    const e = drawn.get(v.owner) ?? { modules: [], table: v.table };
+    e.modules.push(v.id); drawn.set(v.owner, e);
+  }
+  if (byOwner.size || drawn.size) {
+    config.blobs = [
+      ...[...byOwner].map(([owner, modules]) => ({ modules, slot: 0, b64: int16ToBase64(tableFor(patch, owner)) })),
+      ...[...drawn.values()].map((e) => ({ modules: e.modules, slot: 0, b64: int16ToBase64(e.table) })),
+    ];
   }
   const slots: PatchSlot[] = [];
   for (const it of pluginParams(project, patch)) {
