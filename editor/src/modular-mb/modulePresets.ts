@@ -58,6 +58,15 @@ export const MODULE_PRESETS: Record<string, ModulePreset[]> = {
     { name: 'Wurli', values: { type: 1, timbre: 0.4, bell: 0.3, decay: 0.45, drive: 0.45, tremolo: 0.35, trem_rate: 5.5, damper: 0.65 } },
     { name: 'Wurli vuil', values: { type: 1, timbre: 0.6, bell: 0.4, decay: 0.4, drive: 0.85, tremolo: 0, damper: 0.7 } },
   ],
+  // AY: eigen standen (de chip had geen presets; die maakte de tracker).
+  tp_mmb_ay: [
+    { name: 'Chip-lead', values: { level_1: 13, tone_1: 1, noise_1: 0, env_1: 0, level_2: 13, tone_2: 1, noise_2: 0, env_2: 0, level_3: 13, tone_3: 1, noise_3: 0, env_3: 0, noise: 8, env_shape: 0, env_rate: 0.5, env_mode: 0, env_oct: 0, decay: 0.45, clock: 0 } },
+    { name: 'Orgel (aanhouden)', values: { level_1: 12, tone_1: 1, noise_1: 0, env_1: 0, level_2: 12, tone_2: 1, noise_2: 0, env_2: 0, level_3: 12, tone_3: 1, noise_3: 0, env_3: 0, noise: 8, env_shape: 0, env_rate: 0.5, env_mode: 0, env_oct: 0, decay: 0, clock: 0 } },
+    { name: 'ST-buzzer', values: { level_1: 15, tone_1: 0, noise_1: 0, env_1: 1, level_2: 12, tone_2: 1, noise_2: 0, env_2: 0, level_3: 12, tone_3: 1, noise_3: 0, env_3: 0, noise: 8, env_shape: 0, env_rate: 0.5, env_mode: 1, env_oct: 1, decay: 0.4, clock: 2 } },
+    { name: 'Tremolo (driehoek-envelope)', values: { level_1: 13, tone_1: 1, noise_1: 0, env_1: 1, level_2: 13, tone_2: 1, noise_2: 0, env_2: 1, level_3: 13, tone_3: 1, noise_3: 0, env_3: 1, noise: 8, env_shape: 2, env_rate: 0.42, env_mode: 0, env_oct: 0, decay: 0, clock: 0 } },
+    { name: 'Snaredrum', values: { level_1: 15, tone_1: 0, noise_1: 1, env_1: 0, level_2: 15, tone_2: 0, noise_2: 1, env_2: 0, level_3: 15, tone_3: 0, noise_3: 1, env_3: 0, noise: 6, env_shape: 0, env_rate: 0.5, env_mode: 0, env_oct: 0, decay: 0.12, clock: 0 } },
+    { name: 'Ruisveeg', values: { level_1: 15, tone_1: 0, noise_1: 1, env_1: 1, level_2: 15, tone_2: 0, noise_2: 1, env_2: 1, level_3: 15, tone_3: 0, noise_3: 1, env_3: 1, noise: 20, env_shape: 1, env_rate: 0.25, env_mode: 0, env_oct: 0, decay: 0, clock: 0 } },
+  ],
   // CZ: eigen klanken in de geest van de CZ-101 (geen fabriekspresets).
   tp_mmb_cz: [
     { name: 'Brass', values: { wave1: 0, wave2: 0, dcw: 0.1, envamt: 0.8, wattack: 0.35, wdecay: 0.5, wsustain: 0.55, wrelease: 0.35, attack: 0.3, decay: 0.5, sustain: 0.85, release: 0.35, interval: 0, fine: 0.14, mix: 0.5, ring: false } },

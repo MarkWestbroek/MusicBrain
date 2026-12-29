@@ -1,6 +1,6 @@
 {
   "$comment": "GEGENEREERD door tools/contract_dump.py — niet met de hand bewerken. Poort-ids zijn letterlijk wat de firmware accepteert (aliassen als out/out_l en naam/naam_cv staan er dus allebei in).",
-  "firmwareVersion": "0.5.131",
+  "firmwareVersion": "0.5.132",
   "modules": {
     "...": {
       "typeId": "...",
@@ -98,6 +98,45 @@
       "controls": [
         "level",
         "mono"
+      ]
+    },
+    "tp_mmb_ay": {
+      "typeId": "tp_mmb_ay",
+      "source": "firmware/app-modular-brain/src/AyModule.h",
+      "ports": [
+        "env_cv",
+        "gate_1",
+        "gate_2",
+        "gate_3",
+        "noise_cv",
+        "out_l",
+        "out_r",
+        "voct_1",
+        "voct_2",
+        "voct_3"
+      ],
+      "controls": [
+        "clock",
+        "decay",
+        "env_1",
+        "env_2",
+        "env_3",
+        "env_mode",
+        "env_oct",
+        "env_rate",
+        "env_shape",
+        "level",
+        "level_1",
+        "level_2",
+        "level_3",
+        "noise",
+        "noise_1",
+        "noise_2",
+        "noise_3",
+        "spread",
+        "tone_1",
+        "tone_2",
+        "tone_3"
       ]
     },
     "tp_mmb_bbd_chorus": {

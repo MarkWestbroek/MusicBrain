@@ -95,6 +95,7 @@
 #include "VlRhythmModule.h"
 #include "Cr8000Module.h"
 #include "CzModule.h"
+#include "AyModule.h"
 #include "CrushModule.h"
 #include "PitchFollowModule.h"
 #include "DiffuseurModule.h"
@@ -232,6 +233,7 @@ inline void registerAllRuntimeModules() {
     Cr8000Module::registerFactory();    // Roland CR-8000: veertien stemmen, zestien ritmes
     CzModule::registerFactory();        // Casio CZ: phase distortion, twee lijnen
     CrushModule::registerFactory();     // bitcrusher en sample-rate-reducer
+    AyModule::registerFactory();        // AY-3-8910 / YM2149: drie blokgolven, ruis, envelope
     PitchFollowModule::registerFactory();   // toonhoogtevolger: audio naar V/Oct en gate
     DiffuseurModule::registerFactory(); // Martenot-luidsprekers: Principal, Palme, Métallique
     ArpModule::registerFactory();       // arpeggiator: hoort zelf MIDI-noten

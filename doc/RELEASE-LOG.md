@@ -17,6 +17,32 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-29 — fw 0.5.132: AY, de geluidschip AY-3-8910 / YM2149
+<!-- EN: AY, the AY-3-8910 / YM2149 sound chip -->
+Nog niet geflasht; rekentijd op de Teensy niet gemeten. Niet beluisterd, en
+niet naast een echte chip of een bestaande emulatie gelegd.
+- **AY** (`tp_mmb_ay`): de chip van de ZX Spectrum 128, de Amstrad CPC, de
+  MSX en (als YM2149) de Atari ST. Drie kanalen met elk een blokgolf; per
+  kanaal Tone en Noise aan of uit en het volume: Level 0 tot 15 (ongeveer
+  3 dB per stap) of de envelope van de chip. Een ruisgenerator
+  (schuifregister van 17 bits, periode 1 tot 31) en een envelope met de acht
+  vormen van de chip. Stereo uit; Spread verdeelt A, B en C.
+- **Het karakter van de chip**: de toon komt van een deler van 12 bits op de
+  klok, dus hoge noten zijn iets vals (A7 is op de Spectrum 27 cent te hoog,
+  op de CPC 24 cent te laag); Clock kiest de computer (1,7734, 1 of 2 MHz).
+  De envelope kan snel genoeg om zelf een toon te zijn; in de stand Buzz
+  volgt hij kanaal A, voor de bas van de Atari ST. Decay laat het volume na
+  de aanslag in stappen zakken, zoals een tracker dat in software deed.
+- **Polyfoon**: de drie kanalen zijn een polygroep, MIDI-IN verdeelt de
+  noten. Voorbeeldpatch "AY ×3 (Spectrum / Atari ST)" in het menu Poly; zes
+  presets op de module.
+- **Bron**: eigen code naar het gegevensblad van de AY-3-8910. De blokgolven
+  zijn met polyBLEP gemaakt en niet op de klok van de chip; ruis en envelope
+  lopen op de samplefrequentie mee.
+- **Getest**: tien tests op de wasm (de deler per klok, blokgolf, het volume
+  per stap, Decay, ruis, de envelope-vormen, Buzz, Spread, geen
+  oversturing). De firmware bouwt.
+
 ### 2026-12-29 — fw 0.5.131: CRUSH (bitcrusher) en PITCH (toonhoogtevolger)
 <!-- EN: CRUSH (bitcrusher) and PITCH (pitch follower) -->
 Nog niet geflasht; rekentijd op de Teensy niet gemeten. Niet beluisterd, en

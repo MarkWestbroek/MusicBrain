@@ -5119,6 +5119,65 @@ function mmbRhythm() {
 
 // MMB CR-8000 — 22 HP. Ritmebox naar de Roland CompuRhythm CR-8000 (firmware tp_mmb_cr8000).
 // ══════════════════════════════════════════════════════════════════
+// MMB AY — de geluidschip AY-3-8910 / YM2149 (firmware tp_mmb_ay).
+// ══════════════════════════════════════════════════════════════════
+
+export const AY_ENV_SHAPES = ['Saw down', 'Decay', 'Tri down', 'Dec-high', 'Saw up', 'Attack', 'Tri up', 'Att-low'];
+
+function mmbAy() {
+  const w = W(22);
+  const onOff = ['Off', 'On'];
+  const rows = [1, 2, 3].map((n, i) => {
+    const y = 30 + i * 17;
+    return [
+      knob(`level_${n}`, 'Level', w*0.22, y + 2, { size: 'small', min: 0, max: 15, def: 13, step: 1, color: '#facc15' }),
+      sw(`tone_${n}`, 'Tone', w*0.42, y, onOff, 1),
+      sw(`noise_${n}`, 'Noise', w*0.60, y, onOff, 0),
+      sw(`env_${n}`, 'Env', w*0.78, y, onOff, 0),
+    ];
+  }).flat();
+  return assemble({
+    typeId: 'tp_mmb_ay', categoryId: 'vco', variant: 'AY-3-8910 / YM2149 (chip)',
+    brand: 'MMB', model: 'AY', hp: 22, texture: 'pcb-black', baseColor: '#1b2a3a', internal: true,
+    role: 'multi',
+    cellGroups: [{ id: 'voice', label: 'Kanaal', count: 3, portIds: ['voct', 'gate'], controlIds: [] }],
+    texts: [
+      { x: w/2, y: 8, text: 'AY', fontSize: 2.6, color: '#f9fafb', align: 'middle' },
+      { x: w/2, y: 13, text: '3 blokgolven · ruis · envelope', fontSize: 1.1, color: '#9ca3af', align: 'middle' },
+      { x: w*0.06, y: 33, text: 'A', fontSize: 2.0, color: '#facc15', align: 'middle' },
+      { x: w*0.06, y: 50, text: 'B', fontSize: 2.0, color: '#facc15', align: 'middle' },
+      { x: w*0.06, y: 67, text: 'C', fontSize: 2.0, color: '#facc15', align: 'middle' },
+      { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#f9fafb', align: 'middle' },
+    ],
+    items: [
+      ...rows,
+      // Ruis en envelope: één van elk voor de hele chip.
+      knob('noise', 'Noise', w*0.10, 88, { size: 'small', min: 1, max: 31, def: 8, step: 1, color: '#9ca3af' }),
+      knob('env_shape', 'Shape', w*0.26, 88, { size: 'small', min: 0, max: 7, def: 0, step: 1, color: '#38bdf8' }),
+      display('envShapeName', w*0.26, 100, { digits: 8, style: 'led', bindTo: 'env_shape', lookup: [AY_ENV_SHAPES], text: 'Saw down', size: 'small' }),
+      knob('env_rate', 'Env rate', w*0.42, 88, { size: 'small', min: 0, max: 1, def: 0.5, color: '#38bdf8' }),
+      sw('env_mode', 'Env', w*0.57, 86, ['Free', 'Buzz'], 0),
+      knob('env_oct', 'Buzz oct', w*0.71, 88, { size: 'small', min: 0, max: 4, def: 0, step: 1, color: '#38bdf8' }),
+      knob('decay', 'Decay', w*0.87, 88, { size: 'small', min: 0, max: 1, def: 0.35, color: '#facc15' }),
+      sw('clock', 'Clock', w*0.57, 104, ['ZX', 'CPC', 'ST'], 0),
+      knob('spread', 'Spread', w*0.74, 105, { size: 'small', min: 0, max: 1, def: 0.6, color: '#f9fafb' }),
+      knob('level', 'Level', w*0.89, 105, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
+      inPort('voct_1', 'V/Oct A', 'cv', w*0.07, 118),
+      inPort('gate_1', 'Gate A', 'gate', w*0.17, 118),
+      inPort('voct_2', 'B', 'cv', w*0.28, 118),
+      inPort('gate_2', 'B', 'gate', w*0.37, 118),
+      inPort('voct_3', 'C', 'cv', w*0.47, 118),
+      inPort('gate_3', 'C', 'gate', w*0.56, 118),
+      inPort('noise_cv', 'Noise+', 'cv', w*0.10, 104),
+      inPort('env_cv', 'Env+', 'cv', w*0.42, 104),
+      outPort('out_l', 'L', 'audio', w*0.82, 118),
+      outPort('out_r', 'R', 'audio', w*0.93, 118),
+    ],
+    notes: 'De geluidschip AY-3-8910 (1978), ook als YM2149 in de Atari ST: de klank van de ZX Spectrum 128, de Amstrad CPC en de MSX. Drie kanalen (A, B, C), elk een blokgolf. Per kanaal zet je Tone en Noise aan of uit en kies je het volume: Level van 0 tot 15 (ongeveer 3 dB per stap), of met Env aan de envelope van de chip. Er is één ruisgenerator (Noise is de periode: laag is hoog en sissend, hoog is laag en grommend) en één envelope voor alle kanalen, met acht vaste vormen (Shape) en een snelheid (Env rate). Zet de envelope snel genoeg en hij wordt zelf een golfvorm: de buzzer-bas van de ST. In de stand Buzz volgt hij de toonhoogte van kanaal A, Buzz oct zet hem octaven lager; zet dan op kanaal A Env aan en Tone uit. Een gate op een kanaal met Env aan start de envelope opnieuw. Decay laat het volume na de aanslag in stappen zakken, zoals een tracker dat in software deed; 0 is aanhouden. De toonhoogte komt van een deler op de klok van de chip en is dus niet elke frequentie: hoge noten klinken iets vals, en welke dat zijn hangt af van Clock (ZX 1,7734 MHz, CPC 1 MHz, ST 2 MHz). Spread verdeelt A, B en C over links, midden en rechts. De drie kanalen vormen een polygroep: MIDI-IN verdeelt de noten. Eigen code naar het gegevensblad; niet tegen een echte chip gemeten.',
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════
 // MMB CRUSH — bitcrusher en sample-rate-reducer (firmware tp_mmb_crush).
 // ══════════════════════════════════════════════════════════════════
 function mmbCrush() {
@@ -5583,6 +5642,7 @@ export function seedInternals(project: ModularProject): ModularProject {
   all.push(mmbCr8000());
   all.push(mmbCz());
   all.push(mmbCrush(), mmbPitch());
+  all.push(mmbAy());
   const newTypes = all.map((x) => x.type);
 
   // Upgrade-pad: bestaande interne types worden in-place VERVANGEN (zelfde

@@ -408,6 +408,25 @@ export const MODULE_HELP: Readonly<Record<string, ModuleHelp>> = {
       run: ['Start en stopt het ritme.', 'Starts and stops the rhythm.'],
     },
   },
+  tp_mmb_ay: {
+    about: ['De geluidschip van de ZX Spectrum en de Atari ST: drie blokgolven, ruis en een envelope.', 'The sound chip of the ZX Spectrum and the Atari ST: three square waves, noise and an envelope.'],
+    controls: {
+      level_1: ['Volume van kanaal A (0 tot 15).', 'Volume of channel A (0 to 15).'],
+      level_2: ['Volume van kanaal B.', 'Volume of channel B.'],
+      level_3: ['Volume van kanaal C.', 'Volume of channel C.'],
+      tone_1: ['De blokgolf van kanaal A aan of uit.', 'Channel A square wave on or off.'],
+      noise_1: ['Ruis op kanaal A (voor drums en effecten).', 'Noise on channel A (for drums and effects).'],
+      env_1: ['Kanaal A volgt de envelope van de chip in plaats van Level.', 'Channel A follows the chip envelope instead of Level.'],
+      noise: ['De kleur van de ruis: laag sist, hoog gromt.', 'The colour of the noise: low hisses, high growls.'],
+      env_shape: ['De vorm van de envelope; het display toont de naam.', 'The envelope shape; the display shows its name.'],
+      env_rate: ['De snelheid van de envelope; helemaal open wordt hij een toon.', 'The envelope speed; fully open it becomes a tone.'],
+      env_mode: ['Buzz: de envelope volgt de toon van kanaal A (de ST-bas).', 'Buzz: the envelope follows the pitch of channel A (the ST bass).'],
+      env_oct: ['In Buzz: hoeveel octaven onder kanaal A.', 'In Buzz: how many octaves below channel A.'],
+      decay: ['Laat het volume na de aanslag in stappen zakken (0 = aanhouden).', 'Lets the volume step down after the attack (0 = hold).'],
+      clock: ['Welke computer: bepaalt welke hoge noten vals klinken.', 'Which computer: decides which high notes sound out of tune.'],
+      spread: ['Verdeelt A, B en C over links, midden en rechts.', 'Spreads A, B and C across left, centre and right.'],
+    },
+  },
   tp_mmb_cz: {
     about: ['Een stem zonder filter: DCW maakt een sinus scheef en daarmee feller.', 'A voice without a filter: DCW skews a sine wave to make it brighter.'],
     controls: {

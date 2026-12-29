@@ -19,6 +19,7 @@ import { seedCs80BrassPatch } from './seedBrass';
 import { seedAxelFLeadPatch } from './seedAxelF';
 import { seedMartenotPolyPatch } from './seedMartenot';
 import { seedCzPolyPatch } from './seedCz';
+import { seedAyPatch } from './seedAy';
 import { seedSid3Patch, seedSidPolyPatch } from './seedSid';
 import { seedMaterialBridgeDemo, seedReservoirDemo, seedTapeStripPolyPatch } from './seedModules';
 import { CRUSH_SOLO_FX, seedPitchFollowPatch, DRIVE_SOLO_FX, ENSEMBLE_SOLO_FX, TUBE_SOLO_FX, FOLDER_SOLO_FX, FREQSHIFT_SOLO_FX, WAH_SOLO_FX, seedAcidJamPatch, seedVl1Patch, seedCr8000Patch, seedComplexVoicePatch, seedEPianoPolyPatch, seedOrganPolyPatch, seedRunglerPatch, seedRatchetTrapPatch, seedFrenchPumpPatch, seedRhythmBoxPatch, seedSemSweepPatch, seedSynthexPolyPatch, seedWestCoastPatch } from './seedShowcase';
@@ -217,6 +218,7 @@ const RAW: Raw[] = [
   { menu: 'poly', label: "4-stemmig + aftertouch → filter", title: "4-stemmig met aftertouch → filter: MidiIn.press (per stem) op de c-ingang van de sum-CvMath vóór het filter; druk na de aanslag opent de cutoff tot anderhalf octaaf. Channel-aftertouch (Keystep) opent alle stemmen, poly-aftertouch alleen die toets.", divider: true, build: (p) => seedPolyVoicePatch(p, 4, { aftertouch: true }) },
   { menu: 'poly', label: "🎺 CS-80 koper (aftertouch)", title: "CS-80-koper à la Vangelis, 6 stemmen: zaagtand → ladder met trage filter-attack. Aftertouch opent het filter (tot vier octaven) en voegt vibrato toe (opgeteld bij het modwheel). BBD-chorus en plaatgalm op de bus. Speel langzaam en druk ná de aanslag door.", build: (p) => seedCs80BrassPatch(p, 6) },
   { menu: 'poly', label: "🎹 Axel F-lead (2 saws)", title: "Axel F-lead (Faltermeyer), recept van Doctor Mix: twee saws in unison (±6 ct) → ladder die ver openstaat → Para EQ (low-cut, dip bij 450 Hz) → Digital Echo op een punt-achtste bij 117 BPM. Monofoon; speel staccato.", build: (p) => seedAxelFLeadPatch(p) },
+  { menu: 'poly', label: "👾 AY ×3 (Spectrum / Atari ST)", title: "AY ×3: de geluidschip AY-3-8910 met drie kanalen als PolyGroup. Blokgolven met een volume dat in stappen zakt; probeer Env op Buzz voor de bas van de Atari ST.", build: (p) => seedAyPatch(p) },
   { menu: 'poly', label: "🎛️ CZ ×4 (phase distortion)", title: "CZ ×4: vier stemmen met phase distortion, naar de Casio CZ-101. Geen filter: DCW maakt de klank feller. Het modwiel opent hem verder.", build: (p) => seedCzPolyPatch(p, 4) },
   { menu: 'poly', label: "🎐 Ondes ×4 (Martenot-ensemble)", title: "Ondes ×4: vier MARTENOT-stemmen als PolyGroup door één DIFFUSEUR (Palme) — een ensemble van ondes dat één kast deelt, zoals Messiaens Fête des belles eaux voor zes ondes.", build: (p) => seedMartenotPolyPatch(p, 4) },
   { menu: 'poly', label: "🕹️ SID ×3 (C64)", title: "SID ×3 (C64): één SID-emulatie met drie stem-cellen als PolyGroup, MIDI-in verdeelt de noten. Pulse met een langzame PWM (LFO op PW+), pitch-wheel op Bend. Nog zonder filter.", build: (p) => seedSidPolyPatch(p) },
