@@ -206,3 +206,77 @@ test('poly: de gewogen kabels van elke stem volgen de MORPH-module', async () =>
   const bm = brightness(m.left, 44100, 0.4, 1.4);
   assert.ok(Math.max(...bm) - Math.min(...bm) > 0.03, `helderheid: ${bm.map((x) => x.toFixed(3)).join(' ')}`);
 });
+
+// ── banken die in de browser staan: lyricbank (ZANG) en USER-bank (DX7) ──
+import { buildLyricBank } from '../../editor/src/modular-mb/lyric/lyricBank';
+
+/** Een lyricbank met één gezongen "aa": een zaagtand op 220 Hz met een mark per periode. */
+function testLyricBank(): Uint8Array {
+  const rate = 22050, period = Math.round(rate / 220), frames = period * 110;
+  const data = new Int16Array(frames);
+  for (let i = 0; i < frames; i++) data[i] = Math.round(((i % period) / period - 0.5) * 16000);
+  const marks = Array.from({ length: 110 }, (_, k) => ({ frame: k * period, unvoiced: false }));
+  return new Uint8Array(buildLyricBank({ name: 'proef', rate, syllables: [
+    { data, marks, sustainStart: period * 20, sustainEnd: period * 90, pitchHz: 220, wordEnd: true, text: 'aa' } ] }));
+}
+
+test('ZANG: zonder lyricbank een waarschuwing en stilte, met --lyric zingt hij', async () => {
+  const lp = await loadPatch('catalog:🎤 Zingende stem ×8');
+  const dir = mkdtempSync(join(tmpdir(), 'mmb-lyric-'));
+  try {
+    const file = join(dir, 'proef.mmbl');
+    writeFileSync(file, testLyricBank());
+    const opts = { sampleRate: 48000, tail: 0.5, events: chord([57, 64]) };
+    const zonder = bouncePatch(lp.project, lp.patch, opts);
+    assert.ok(zonder.warnings.some((w) => /lyricbank/.test(w) && /--lyric/.test(w)), zonder.warnings.join(' | '));
+    const met = bouncePatch(lp.project, lp.patch, { ...opts, lyricBanks: [{ file }] });
+    assert.ok(!met.warnings.some((w) => /lyricbank/.test(w)), met.warnings.join(' | '));
+    assert.ok(met.assets.some((n) => /lyricbank \d+: proef\.mmbl/.test(n) && /aa/.test(n)), met.assets.join(' | '));
+    assert.ok(peak(met.left) > 0.01, `met bank piek ${peak(met.left)}`);
+    assert.ok(peak(met.left) > 10 * peak(zonder.left), `zonder ${peak(zonder.left)} met ${peak(met.left)}`);
+    // Een kapot bestand is een fout met uitleg, geen stille render.
+    writeFileSync(join(dir, 'kapot.mmbl'), new Uint8Array(100));
+    assert.throws(() => bouncePatch(lp.project, lp.patch, { ...opts, lyricBanks: [{ file: join(dir, 'kapot.mmbl') }] }), /lyricbank/i);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('DX7: de USER-bank als .syx; een andere bank geeft een andere klank', async () => {
+  const lp = await loadPatch('catalog:DX7 ×8');
+  const dx7 = lp.project.modules.find((m) => m.typeId === 'tp_mmb_dx7')!;
+  const dir = mkdtempSync(join(tmpdir(), 'mmb-dx7-'));
+  try {
+    // Twee banken van 32 keer dezelfde voice: een kale sinus, en dezelfde een octaaf hoger op de draaggolf.
+    const voice = (coarse: number): Uint8Array => {
+      const v = new Uint8Array(128);
+      for (let op = 0; op < 6; op++) {
+        const o = op * 17;
+        v.set([99, 99, 99, 99, 99, 99, 99, 0], o);       // EG: rates en levels
+        v[o + 14] = op === 5 ? 99 : 0;                   // uitgangsniveau: alleen OP1 (de laatste in het blok)
+        v[o + 15] = (op === 5 ? coarse : 1) << 1;        // modus vast=0, coarse
+      }
+      v.set([99, 99, 99, 99, 50, 50, 50, 50], 102);      // pitch-EG
+      v[110] = 31;                                       // algoritme 32: alle operators los
+      v[117] = 24;                                       // transpose C3
+      v.set(new TextEncoder().encode(coarse === 1 ? 'PROEF LAAG' : 'PROEF HOOG'), 118);
+      return v;
+    };
+    const bank = (coarse: number): Uint8Array => { const b = new Uint8Array(4096); for (let i = 0; i < 32; i++) b.set(voice(coarse), i * 128); return b; };
+    const laag = join(dir, 'laag.syx'), hoog = join(dir, 'hoog.syx');
+    writeFileSync(laag, bank(1));
+    const syx = new Uint8Array(4104); syx.set([0xF0, 0x43, 0x00, 0x09, 0x20, 0x00]); syx.set(bank(2), 6); syx[4103] = 0xF7;
+    writeFileSync(hoog, syx);                            // met SysEx-kop
+    const patch = { ...lp.patch, controlState: { ...lp.patch.controlState } };
+    for (const m of lp.project.modules.filter((x) => x.typeId === 'tp_mmb_dx7')) patch.controlState[m.id] = { ...patch.controlState[m.id], bank: 8, program: 0 };
+    void dx7;
+    const opts = { sampleRate: 48000, tail: 0.3, events: chord([60]) };
+    const zonder = bouncePatch(lp.project, patch, opts);
+    assert.ok(zonder.warnings.some((w) => /USER-bank/.test(w) && /--dx7-user/.test(w)), zonder.warnings.join(' | '));
+    const a = bouncePatch(lp.project, patch, { ...opts, dx7UserBank: laag });
+    const b = bouncePatch(lp.project, patch, { ...opts, dx7UserBank: hoog });
+    assert.ok(a.assets.some((n) => /USER-bank: laag\.syx \(PROEF LAAG/.test(n)), a.assets.join(' | '));
+    assert.ok(peak(a.left) > 0.005 && peak(b.left) > 0.005, `pieken ${peak(a.left)} ${peak(b.left)}`);
+    const zc = (x: Float32Array): number => { let n = 0; for (let i = 14400; i < 33600; i++) if (x[i - 1]! < 0 && x[i]! >= 0) n++; return n; };
+    assert.ok(zc(b.left) > 1.7 * zc(a.left), `nuldoorgangen laag ${zc(a.left)} hoog ${zc(b.left)}`);
+    assert.throws(() => bouncePatch(lp.project, patch, { ...opts, dx7UserBank: join(dir, 'laag.syx').replace('laag', 'x') }));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

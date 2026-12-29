@@ -17,6 +17,29 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-29 — editor + bounce: morph afgerond, en de bounce speelt ZANG en de USER-bank van de DX7
+
+- **Een lus in de morph wordt geweigerd.** Trek je in een morph-patch een
+  kabel naar de MORPH-module vanuit iets dat zelf mee morpht (een module met
+  een gemorphte knop of een gewogen ingang), dan komt die kabel er niet en
+  zegt de editor waarom. Tot nu toe meldde het MORPH-paneel het alleen
+  achteraf. MIDI-IN, een eigen LFO of een eigen envelope mogen altijd. Geldt
+  in de patcher en in de matrix; een lus die er al lag blijft staan en wordt
+  nog steeds gemeld.
+- **Een oude morph is meteen zelfstandig.** Een morph die bewaard is voordat
+  hij zijn eigen tabellen droeg (voor 28 december) krijgt ze nu bij het laden
+  van het project, als A en B er nog zijn. Exporteren of voorstellen werkt
+  dan zonder eerst de schuif te bewegen.
+- **Bounce: `--lyric` en `--dx7-user`.** De lyricbank van ZANG (`.mmbl`) en
+  de USER-bank van de DX7 (`.syx`, 32 voices) staan in de browser en niet in
+  de patch; de bounce kon ze dus niet spelen. Nu geef je ze als bestand mee,
+  ook via de MCP-tool `render_patch` (`lyric`, `dx7User`). Zonder bestand
+  zegt de uitvoer onder `waarschuwingen` welke bank ontbreekt. Zie
+  [`tools/mmb-wasm/README-bounce.md`](../tools/mmb-wasm/README-bounce.md).
+- Getest: lus en tabellen met unittests (16), de bounce met een proefbank
+  voor ZANG en twee proefbanken voor de DX7 (13 van 13). Niet in de browser
+  geprobeerd en niet met een echte lyricbank of een echte DX7-bank.
+
 ### 2026-12-29 — fw 0.5.129: CR-8000, ritmebox naar de Roland CompuRhythm CR-8000
 <!-- EN: CR-8000, a rhythm box after the Roland CompuRhythm CR-8000 -->
 Nog niet geflasht; rekentijd op de Teensy niet gemeten. Niet beluisterd naast

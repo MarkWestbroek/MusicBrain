@@ -10,6 +10,7 @@
 // followers alsnog voor wie per-voice wil patchen.
 
 import { useState } from 'react';
+import { morphCableRefusal } from './recipe/morph';
 import { updateProject, useModularProject, uid } from './store';
 import {
   type Port, type PatchConnection, type PolyGroup,
@@ -90,6 +91,10 @@ export function PatcherMatrixPanel({ patchId }: { patchId: string }): JSX.Elemen
 
   function toggle(s: PortRef, t: PortRef): void {
     if (!canConnect(s.port.signalType, t.port.signalType)) return;
+    if (!isConnected(s, t)) {
+      const refusal = morphCableRefusal(project, patch, { id: 'nieuw', from: { moduleId: s.moduleId, portId: s.portId }, to: { moduleId: t.moduleId, portId: t.portId } });
+      if (refusal) { window.alert(refusal); return; }
+    }
     updateProject((proj) => ({
       ...proj,
       patches: proj.patches.map((px) => {

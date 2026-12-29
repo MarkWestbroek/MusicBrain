@@ -32,6 +32,8 @@ node tools/mmb-mcp/node_modules/tsx/dist/cli.mjs tools/mmb-wasm/bounce.mts `
 | `--seconds` | Vaste lengte in plaats van laatste noot plus uitklank |
 | `--set` | Een knop overschrijven: `module.control=waarde`. Module is een id, een type (`dx7` of `tp_mmb_dx7`) of een naam. Mag vaker. Voorbeeld: `--set sampler.bank=27` |
 | `--bank` | Een bankbestand uit `editor/public/banks` in plaats van wat de patch vraagt |
+| `--lyric` | Een lyricbank van ZANG (`.mmbl`): `--lyric liedje.mmbl`, of `--lyric 3=liedje.mmbl` voor banknummer 3. Zonder nummer: de bank die de patch vraagt. Mag vaker |
+| `--dx7-user` | De USER-bank van de DX7 (bank 8): een `.syx` met 32 voices. Zet de DX7 er zelf op met `--set dx7.bank=8` als de patch dat niet al doet |
 | `--format` | `f32` (standaard, zonder clipping), `i24` of `i16` |
 
 De uitvoer op het scherm is json: lengte, piek, snelheid, welke bank en ROMs
@@ -93,8 +95,11 @@ Noten kunnen ook zonder .mid, als lijst `notes` met begin, noot en duur.
 ## Wat er niet in zit
 
 - AUDIO IN: er is geen microfoon, de ingang is stil.
-- De lyricbank van ZANG, de USER-bank van de DX7 en getekende golven: die
-  staan in de browser en niet in de patch.
+- Getekende golven: die staan in de browser en niet in de patch.
+- De lyricbank van ZANG en de USER-bank van de DX7 staan ook in de browser.
+  Geef ze als bestand mee met `--lyric` en `--dx7-user` (de `.mmbl` die je
+  in het zangvenster bewaart, de `.syx` die je in de DX7-editor laadt).
+  Zonder bestand zwijgt ZANG en meldt de uitvoer dat onder `waarschuwingen`.
 - De bankkeuze die je in je eigen browser maakte. De bounce neemt wat de
   patch vraagt (`simBanks`) en anders de standaardindeling in
   `banks/index.json`. Gebruik `--bank` of `--set sampler.bank=…` als je een

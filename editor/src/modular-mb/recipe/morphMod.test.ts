@@ -4,7 +4,7 @@ import { seedInternals } from '../seedModules';
 import { buildRecipe } from './compile';
 import { mergeRacks } from './optimize';
 import { addBusFx } from './edits';
-import { MORPH_TYPE, morphCycle, morphDescriptor, morphTable, upsertMorph } from './morph';
+import { MORPH_TYPE, fillMorphTables, morphCableRefusal, morphCycle, morphDescriptor, morphLoop, morphTable, upsertMorph } from './morph';
 import { MorphModRunner, morphFrame, patchFrame, type MorphEngine } from './morphMod';
 import { migrateMorphMod, readSteer, setMorphSource, steerDepth } from './morphModule';
 import { buildConfigPayload, fwAtLeast } from '../teensyLink';
@@ -314,5 +314,44 @@ describe('zelfstandige morph-patch (zonder A en B)', () => {
     const cfg = JSON.parse(buildConfigPayload({ ...q, compareSet: [] }, { morphFw: true }).json) as { project: { patches: { morph?: { module: string; controls: unknown[] } }[] } };
     expect(cfg.project.patches[0]!.morph).toMatchObject({ module: moduleId });
     expect(cfg.project.patches[0]!.morph!.controls.length).toBe(np.morph!.controls!.length);
+  });
+});
+
+describe('morph afronden: lus weigeren en tabellen bij het laden', () => {
+  it('een kabel uit een module die mee morpht wordt geweigerd; MIDI-IN en een eigen LFO niet', () => {
+    const { p, id, moduleId, vcf } = steered('lfo');
+    const patch = patchOf(p, id);
+    const out = p.moduleTypes.find((t) => t.id === typeOf(p, vcf))!.ports.find((x) => x.direction === 'out')!.id;
+    const bad = { id: 'x', from: { moduleId: vcf, portId: out }, to: { moduleId, portId: 'cv' } };
+    expect(morphLoop(p, patch)).toEqual([]);
+    expect(morphCableRefusal(p, patch, bad)).toMatch(/lus/);
+    const midi = p.modules.find((m) => m.typeId === 'tp_mmb_midiin')!.id;
+    expect(morphCableRefusal(p, patch, { id: 'y', from: { moduleId: midi, portId: 'cv_mod' }, to: { moduleId, portId: 'cv' } })).toBeNull();
+    // Een kabel elders in de patch gaat de morph niet aan.
+    expect(morphCableRefusal(p, patch, { id: 'z', from: { moduleId: midi, portId: 'cv_mod' }, to: { moduleId: vcf, portId: 'cv' } })).toBeNull();
+    // Ligt de lus er al, dan wordt een onschuldige kabel niet alsnog geweigerd.
+    const looped = { ...patch, connections: [...patch.connections, bad] };
+    expect(morphLoop(p, looped)).toEqual([vcf]);
+    expect(morphCableRefusal(p, looped, { id: 'y', from: { moduleId: midi, portId: 'cv_mod' }, to: { moduleId, portId: 'cv' } })).toBeNull();
+  });
+
+  it('een oude morph zonder tabellen krijgt ze bij het laden, met behoud van stand en sturing', () => {
+    const { p, id } = steered('modwheel', 0.3);
+    const old: ModularProject = { ...p, patches: p.patches.map((x) => {
+      if (x.id !== id || !x.morph) return x;
+      const { controls: _c, ...morph } = x.morph; void _c;
+      return { ...x, morph, connections: x.connections.map((c) => { const { morph: _m, ...rest } = c; void _m; return rest; }) };
+    }) };
+    expect(patchOf(old, id).morph!.controls).toBeUndefined();
+    const filled = fillMorphTables(old);
+    const patch = patchOf(filled, id);
+    expect(patch.morph!.controls!.length).toBeGreaterThan(0);
+    expect(patch.morph!.t).toBeCloseTo(0.3);
+    expect(readSteer(filled, patch).source).toBe('modwheel');
+    expect(patch.connections.some((c) => c.morph)).toBe(true);
+    // Een morph die ze al heeft, of waarvan A en B weg zijn, blijft onaangeroerd.
+    expect(fillMorphTables(filled)).toBe(filled);
+    const orphan: ModularProject = { ...old, patches: old.patches.filter((x) => x.id === id) };
+    expect(fillMorphTables(orphan)).toBe(orphan);
   });
 });

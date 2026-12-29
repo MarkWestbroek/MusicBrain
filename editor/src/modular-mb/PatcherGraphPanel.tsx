@@ -22,6 +22,7 @@ import '@xyflow/react/dist/style.css';
 
 import { updateProject, useModularProject, uid } from './store';
 import { RecipeContextMenu, type MenuAnchor } from './recipe/RecipeContextMenu';
+import { morphCableRefusal } from './recipe/morph';
 import { ModulePanel } from './ModulePanel';
 import { ControlLabelFields, setControlLabel } from './controlLabels';
 import { setPatchControl } from './setPatchControl';
@@ -734,13 +735,16 @@ function PatcherGraphInner({ patchId }: { patchId: string }): JSX.Element {
       from: { moduleId: c.source, portId: c.sourceHandle },
       to:   { moduleId: c.target, portId: c.targetHandle },
     };
+    const here = project.patches.find((px) => px.id === patchId);
+    const refusal = here ? morphCableRefusal(project, here, conn) : null;
+    if (refusal) { setNotice({ ok: false, text: refusal }); return; }
     updateProject((p) => ({
       ...p,
       patches: p.patches.map((px) => px.id !== patchId ? px
         : { ...px, connections: [...px.connections, conn] }),
     }));
     console.log('[patcher] connected', srcMod.name, srcPort.name, '→', dstMod.name, dstPort.name);
-  }, [project.modules, project.moduleTypes, patchId]);
+  }, [project, patchId]);
 
   // Edge-reconnect: gebruiker sleept een uiteinde van een bestaande kabel
   // naar een andere jack. We verwijderen de oude verbinding en draaien de

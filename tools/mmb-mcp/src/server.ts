@@ -63,6 +63,8 @@ const EXTRA = [
       seconds: { type: 'number', description: 'Vaste lengte in plaats van laatste noot + tail.' },
       set: { type: 'array', items: { type: 'string' }, description: 'Knoppen overschrijven: "module.control=waarde", module = id, typeId (dx7 of tp_mmb_dx7) of naam. Bv. "sampler.bank=27".' },
       bank: { type: 'string', description: 'Bankbestand uit editor/public/banks in plaats van wat de patch vraagt.' },
+      lyric: { type: 'array', items: { type: 'string' }, description: 'Lyricbanken van ZANG (.mmbl), die in de browser staan en niet in de patch: "pad.mmbl" of "3=pad.mmbl" voor banknummer 3. Zonder nummer: de bank die de patch vraagt.' },
+      dx7User: { type: 'string', description: 'De USER-bank van de DX7 (bank 8): pad naar een .syx met 32 voices.' },
       format: { type: 'string', enum: ['f32', 'i24', 'i16'], description: 'Standaard f32 (zonder clipping).' } } } },
 ];
 
@@ -106,6 +108,8 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
           sampleRate: typeof args.sample_rate === 'number' ? args.sample_rate : undefined,
           tail: typeof args.tail === 'number' ? args.tail : undefined, seconds: typeof args.seconds === 'number' ? args.seconds : undefined,
           set: Array.isArray(args.set) ? args.set.map(String) : undefined, bank: typeof args.bank === 'string' ? args.bank : undefined,
+          lyric: Array.isArray(args.lyric) ? args.lyric.map((x) => { const m = /^(\d{1,2})=(.+)$/.exec(String(x)); return m ? `${m[1]}=${path.resolve(m[2]!)}` : path.resolve(String(x)); }) : undefined,
+          dx7User: typeof args.dx7User === 'string' && args.dx7User.trim() ? path.resolve(args.dx7User) : undefined,
           format: typeof args.format === 'string' ? args.format as WavFormat : undefined,
         }));
       }

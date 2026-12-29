@@ -16,7 +16,9 @@
 // Ook nagebouwd: het klavier-gemak (een module zonder gate-kabel speelt mee
 // met de toetsen: toetsenstapel, stemkeuze, glide, hertrigger na 5 ms).
 //
-// Niet: AUDIO IN, lyricbanken van ZANG, de USER-bank van de DX7, getekende golven.
+// De lyricbank van ZANG (.mmbl) en de USER-bank van de DX7 (.syx) staan in de
+// browser en niet in de patch: geef ze als bestand mee (--lyric, --dx7-user).
+// Niet: AUDIO IN, getekende golven.
 //
 // Aanroep (vanuit de repo-root), zie ook tools/mmb-wasm/README-bounce.md:
 //   node tools/mmb-mcp/node_modules/tsx/dist/cli.mjs tools/mmb-wasm/bounce.mts \
@@ -36,6 +38,8 @@ import { seedInternals } from '../../editor/src/modular-mb/seedModules';
 import { addPatchSnapshot } from '../../editor/src/modular-mb/sim/takeLibrary';
 import { admitPatch } from '../../editor/src/modular-mb/patchIntake';
 import { parseBank } from '../../editor/src/modular-mb/sampleBank';
+import { parseLyricBank } from '../../editor/src/modular-mb/lyric/lyricBank';
+import { DX7_USER_BANK, parseDx7Bank, dx7VoiceNames } from '../../editor/src/modular-mb/dx7Bank';
 import { cmiTables } from '../../editor/src/modular-mb/cmiSync';
 import { parseSmf } from '../../editor/src/take-player/smf';
 import { PATCH_CATALOG } from '../../editor/src/modular-mb/patchCatalog';
@@ -78,6 +82,10 @@ export interface BounceOptions {
   retriggerQuanta?: number;
   /** Bankbestand uit editor/public/banks in plaats van wat de patch vraagt. */
   bankFile?: string;
+  /** Lyricbanken van ZANG (.mmbl). Zonder `nn`: het banknummer dat de patch vraagt. */
+  lyricBanks?: { file: string; nn?: number }[];
+  /** De USER-bank van de DX7 (bank 8): een .syx met 32 voices. */
+  dx7UserBank?: string;
 }
 export interface BounceResult { left: Float32Array; right: Float32Array; sampleRate: number; seconds: number; renderMs: number; warnings: string[]; assets: string[] }
 
@@ -108,7 +116,8 @@ function loadProcessor(sampleRate: number, onCrash: (msg: string) => void): Proc
 interface Blob { slot: number; data: Int16Array; rate: number; channels: number }
 interface Assets { typeBlobs: Map<string, Blob[]>; zones: Map<string, WasmZone[]>; instanceBlobs: Map<string, Blob[]>; notes: string[]; warnings: string[] }
 
-function loadAssets(project: ModularProject, patch: Patch, inRack: Set<string>, bankFile?: string): Assets {
+function loadAssets(project: ModularProject, patch: Patch, inRack: Set<string>, opts: Pick<BounceOptions, 'bankFile' | 'lyricBanks' | 'dx7UserBank'> = {}): Assets {
+  const bankFile = opts.bankFile;
   const a: Assets = { typeBlobs: new Map(), zones: new Map(), instanceBlobs: new Map(), notes: [], warnings: [] };
   const types = new Set(project.modules.filter((m) => inRack.has(m.id)).map((m) => m.typeId));
 
@@ -149,7 +158,42 @@ function loadAssets(project: ModularProject, patch: Patch, inRack: Set<string>, 
   }
   for (const c of cmiTables(project, patch)) a.instanceBlobs.set(c.id, [{ slot: 0, data: c.table, rate: 44100, channels: 1 }]);
   if (a.instanceBlobs.size) a.notes.push(`CMI: ${a.instanceBlobs.size} golftabel(len) uit het profiel in de patch`);
-  if (types.has(ZANG_TYPE)) a.warnings.push('ZANG: de lyricbank staat in de browser en gaat niet mee');
+  // De USER-bank van de DX7: naast de fabrieksbanken, in slot 8.
+  const dx7s = project.modules.filter((m) => m.typeId === DX7_TYPE && inRack.has(m.id));
+  const wantsUser = dx7s.some((m) => Math.round(Number(patch.controlState[m.id]?.bank ?? 0)) === DX7_USER_BANK);
+  if (opts.dx7UserBank) {
+    if (!dx7s.length) a.warnings.push('--dx7-user: deze patch heeft geen DX7; de bank is niet gebruikt');
+    else {
+      const bank = parseDx7Bank(new Uint8Array(readFileSync(opts.dx7UserBank)));
+      const out = new Int16Array(2048);
+      new Uint8Array(out.buffer).set(bank);
+      a.typeBlobs.set(DX7_TYPE, [...(a.typeBlobs.get(DX7_TYPE) ?? []), { slot: DX7_USER_BANK, data: out, rate: 44100, channels: 1 }]);
+      a.notes.push(`DX7 USER-bank: ${basename(opts.dx7UserBank)} (${dx7VoiceNames(bank).slice(0, 4).map((n) => n.trim()).join(', ')}, …)`);
+      if (!wantsUser) a.warnings.push(`de DX7 staat niet op de USER-bank (bank ${DX7_USER_BANK}); zet hem met --set dx7.bank=${DX7_USER_BANK}`);
+    }
+  } else if (wantsUser) a.warnings.push('DX7: de patch vraagt de USER-bank, maar die staat in de browser; geef hem mee met --dx7-user bestand.syx');
+
+  // De lyricbanken van ZANG: per banknummer één blok, voor alle ZANG-modules.
+  const zangs = project.modules.filter((m) => m.typeId === ZANG_TYPE && inRack.has(m.id));
+  if (zangs.length || opts.lyricBanks?.length) {
+    const asked = [...new Set(zangs.map((m) => clamp(Math.round(Number(patch.controlState[m.id]?.bank ?? 0)), 0, 15)))];
+    const given = new Set<number>();
+    const blobs: Blob[] = [];
+    for (const lb of opts.lyricBanks ?? []) {
+      if (!zangs.length) { a.warnings.push('--lyric: deze patch heeft geen ZANG; de bank is niet gebruikt'); break; }
+      const buf = readFileSync(lb.file);
+      let ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+      const parsed = parseLyricBank(ab);                       // gooit met uitleg bij een kapot bestand
+      if (ab.byteLength & 1) ab = ab.slice(0, ab.byteLength - 1);
+      const nn = clamp(Math.round(lb.nn ?? asked[0] ?? 0), 0, 15);
+      given.add(nn);
+      blobs.push({ slot: nn, data: new Int16Array(ab), rate: 22050, channels: 1 });
+      a.notes.push(`lyricbank ${nn}: ${basename(lb.file)} ("${parsed.name}", ${parsed.syllables.length} lettergrepen: ${parsed.syllables.slice(0, 8).map((s) => s.text).join(' ')}${parsed.syllables.length > 8 ? ' …' : ''})`);
+    }
+    if (blobs.length) a.typeBlobs.set(ZANG_TYPE, blobs);
+    const missing = asked.filter((nn) => !given.has(nn));
+    if (missing.length) a.warnings.push(`ZANG: lyricbank ${missing.join(', ')} staat in de browser en zit niet in de patch; geef hem mee met --lyric bestand.mmbl (ZANG zwijgt nu)`);
+  }
   return a;
 }
 
@@ -206,7 +250,7 @@ export function bouncePatch(project: ModularProject, patch: Patch, opts: BounceO
   const warnings: string[] = [];
   const Processor = loadProcessor(opts.sampleRate, (msg) => { if (warnings.length < 20) warnings.push(`wasm-crash (hersteld): ${msg}`); });
   const plan = planSimGraph(project, patch);
-  const assets = loadAssets(project, patch, plan.inRack, opts.bankFile);
+  const assets = loadAssets(project, patch, plan.inRack, opts);
   warnings.push(...assets.warnings);
   const compiled = new Map<string, WebAssembly.Module>();
   const nodes = new Map<string, SimNode>();
@@ -740,6 +784,10 @@ export interface RenderRequest {
   auto?: string;
   midi?: string; events?: MidiEvent[]; notes?: NoteSpec[]; out: string;
   sampleRate?: number; tail?: number; seconds?: number; set?: string[]; bank?: string; format?: WavFormat;
+  /** Lyricbanken van ZANG: `bestand.mmbl` of `3=bestand.mmbl` (banknummer 3). */
+  lyric?: string[];
+  /** De USER-bank van de DX7 (.syx met 32 voices). */
+  dx7User?: string;
 }
 export interface RenderReport {
   patch: string; bron: string; uit: string; seconden: number; sampleRate: number; formaat: WavFormat;
@@ -748,6 +796,12 @@ export interface RenderReport {
   /** Bestand en per knop het aantal standen; null = geen automation. */
   automation: { bestand: string; knoppen: string[] } | null;
   patchcontrole: string[]; waarschuwingen: string[];
+}
+
+/** `bestand.mmbl` of `3=bestand.mmbl`. */
+function lyricArg(s: string): { file: string; nn?: number } {
+  const m = /^(\d{1,2})=(.+)$/.exec(s);
+  return m ? { nn: Number(m[1]), file: m[2]! } : { file: s };
 }
 
 /** Alles in één: patch laden, noten lezen, renderen, wav schrijven. */
@@ -765,7 +819,7 @@ export async function renderPatch(req: RenderRequest): Promise<RenderReport> {
   const auto = autoFile ? automationMoves(autoFile, lp.project, lp.patch) : null;
   if (req.midi) events = [...midiEvents(new Uint8Array(readFileSync(req.midi)), autoFile?.cc).events, ...events];
   const format = req.format ?? 'f32';
-  const r = bouncePatch(lp.project, lp.patch, { sampleRate: req.sampleRate ?? 48000, seconds: req.seconds, tail: req.tail, events, moves: auto?.moves, bankFile: req.bank });
+  const r = bouncePatch(lp.project, lp.patch, { sampleRate: req.sampleRate ?? 48000, seconds: req.seconds, tail: req.tail, events, moves: auto?.moves, bankFile: req.bank, lyricBanks: (req.lyric ?? []).map(lyricArg), dx7UserBank: req.dx7User });
   writeWav(req.out, r.left, r.right, r.sampleRate, format);
   let peak = 0, sq = 0;
   for (let i = 0; i < r.left.length; i++) {
@@ -794,10 +848,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const many = (k: string): string[] => args.flatMap((a, i) => (a === `--${k}` && args[i + 1] ? [args[i + 1]!] : []));
   const patch = one('patch'), out = one('out');
   if (!patch || !out) {
-    console.error('gebruik: bounce.mts --patch <slug|bestand.json|url|catalog:Label> --out <uit.wav> [--midi in.mid] [--auto take.auto.json|none] [--sr 48000] [--tail 3] [--seconds N] [--set module.control=waarde]… [--bank bestand.mmbs] [--format f32|i24|i16]');
+    console.error('gebruik: bounce.mts --patch <slug|bestand.json|url|catalog:Label> --out <uit.wav> [--midi in.mid] [--auto take.auto.json|none] [--sr 48000] [--tail 3] [--seconds N] [--set module.control=waarde]… [--bank bestand.mmbs] [--lyric [nn=]bestand.mmbl]… [--dx7-user bank.syx] [--format f32|i24|i16]');
     process.exit(2);
   }
   const num = (k: string): number | undefined => (one(k) === undefined ? undefined : Number(one(k)));
-  const report = await renderPatch({ patch, out, midi: one('midi'), auto: one('auto'), sampleRate: num('sr'), tail: num('tail'), seconds: num('seconds'), set: many('set'), bank: one('bank'), format: one('format') as WavFormat | undefined });
+  const report = await renderPatch({ patch, out, midi: one('midi'), auto: one('auto'), sampleRate: num('sr'), tail: num('tail'), seconds: num('seconds'), set: many('set'), bank: one('bank'), lyric: many('lyric'), dx7User: one('dx7-user'), format: one('format') as WavFormat | undefined });
   console.log(JSON.stringify(report, null, 1));
 }

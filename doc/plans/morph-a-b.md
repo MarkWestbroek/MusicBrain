@@ -188,6 +188,11 @@ morph-cv. Praktisch: de morph-cv wordt gevoed door
 De editor controleert dit als graafcheck bij het bouwen van M en weigert
 met een duidelijke melding.
 
+*Stand 2026-12-29:* een kabel die zo'n lus zou maken wordt bij het trekken
+geweigerd (`morphCableRefusal`, patcher en matrix); een lus die er al lag
+meldt het MORPH-paneel. De check leest uit wat de morph-patch zelf draagt
+(tabellen en kabelcodes), dus hij werkt ook zonder A en B.
+
 ## Datamodel
 
 Een morph is een derde patch-soort, geen los object, zodat push, presets,

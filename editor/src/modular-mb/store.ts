@@ -13,6 +13,7 @@ import {
   pruneOrphanGroups,
 } from './types';
 import { trackSaved } from './recipe/saved';
+import { fillMorphTables } from './recipe/morph';
 
 const STORAGE_KEY = 'mmb.project.v1';
 // Debounce: knopdrags en surface-CC's muteren de store vele keren per
@@ -24,7 +25,8 @@ function loadPersisted(): ModularProject | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    return migrateProject(JSON.parse(raw));
+    const loaded = migrateProject(JSON.parse(raw));
+    return loaded ? fillMorphTables(loaded) : loaded;
   } catch {
     return null;   // corrupt/private mode → schone start
   }
@@ -75,7 +77,7 @@ export function getProject(): ModularProject { return current; }
  *  Reset the undo/redo history (load = nieuw uitgangspunt). */
 export function setProject(next: ModularProject | unknown): boolean {
   if (next && typeof next === 'object' && (next as { version?: unknown }).version === 2) {
-    current = pruneOrphanGroups(next as ModularProject).project;
+    current = fillMorphTables(pruneOrphanGroups(next as ModularProject).project);
     past.length = 0; future.length = 0; lastPushAt = 0;
     replacedCount++;
     emit();
@@ -83,7 +85,7 @@ export function setProject(next: ModularProject | unknown): boolean {
   }
   const migrated = migrateProject(next);
   if (!migrated) return false;
-  current = migrated;
+  current = fillMorphTables(migrated);
   past.length = 0; future.length = 0; lastPushAt = 0;
   replacedCount++;
   emit();

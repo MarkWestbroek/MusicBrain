@@ -525,3 +525,63 @@ export function describeMorph(p: ModularProject, desc: MorphDescriptor): string 
   return `${n(desc.a)} ⇄ ${n(desc.b)}: ${desc.weighted.length} gewogen kabel${desc.weighted.length === 1 ? '' : 's'}, ` +
     `${desc.full.length} vol, ${desc.controls.length} knop${desc.controls.length === 1 ? '' : 'pen'}`;
 }
+
+/**
+ * Dezelfde vraag als `morphCycle`, maar uit wat de morph-patch zelf draagt
+ * (zijn tabellen en de codes op zijn kabels), zodat het ook zonder A en B
+ * werkt. Met `extra` erbij: zou deze kabel een lus maken?
+ */
+export function morphLoop(p: ModularProject, patch: Patch, extra?: PatchConnection): string[] {
+  const moduleId = patch.morph?.module;
+  if (!moduleId) return [];
+  const typeOf = new Map(p.modules.map((m) => [m.id, m.typeId]));
+  const base = (id: string): string => id.replace(/#v\d+$/, '');
+  const morphs = new Set<string>();
+  for (const e of patch.morph?.controls ?? []) for (const id of e.m) morphs.add(base(id));
+  for (const c of patch.connections) if (c.morph) morphs.add(c.to.moduleId);
+  const cables = extra ? [...patch.connections, extra] : patch.connections;
+  const bad: string[] = [];
+  const seen = new Set<string>([moduleId]);
+  const queue = [moduleId];
+  while (queue.length) {
+    const id = queue.shift()!;
+    for (const c of cables) {
+      if (c.to.moduleId !== id || seen.has(c.from.moduleId)) continue;
+      const from = c.from.moduleId;
+      seen.add(from);
+      if (typeOf.get(from) === 'tp_mmb_midiin') continue;
+      if (morphs.has(from)) { bad.push(from); continue; }
+      queue.push(from);
+    }
+  }
+  return bad;
+}
+
+/**
+ * Mag deze kabel erbij in een morph-patch? Geeft de reden terug als hij de
+ * morph zijn eigen bron laat sturen (een lus), anders `null`. Een lus die er
+ * al lag wordt niet opnieuw geweigerd; alleen wat deze kabel toevoegt.
+ */
+export function morphCableRefusal(p: ModularProject, patch: Patch, conn: PatchConnection): string | null {
+  if (!patch.morph?.module) return null;
+  const before = new Set(morphLoop(p, patch));
+  const added = morphLoop(p, patch, conn).filter((id) => !before.has(id));
+  if (added.length === 0) return null;
+  const names = added.map((id) => p.modules.find((m) => m.id === id)?.name ?? id).join(', ');
+  return `Deze kabel maakt een lus: ${names} morpht zelf mee en kan de morph dus niet sturen. Kies een bron die buiten de morph blijft (MIDI-IN, een eigen LFO of envelope).`;
+}
+
+/**
+ * Een morph die bewaard is voordat hij zijn tabellen droeg (voor 2026-12-28)
+ * krijgt ze bij het laden, als A en B er nog zijn. Zo is hij meteen
+ * zelfstandig: exporteren of voorstellen werkt zonder eerst te schuiven.
+ */
+export function fillMorphTables(p: ModularProject): ModularProject {
+  let out = p;
+  for (const patch of p.patches) {
+    if (!patch.morph || patch.morph.controls) continue;
+    if (!morphParents(out, patch)) continue;
+    try { out = upsertMorph(out, patch.morph.a, patch.morph.b, patch.morph.t, patch.id); } catch { /* laat hem zoals hij is */ }
+  }
+  return out;
+}
