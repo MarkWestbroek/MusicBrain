@@ -378,6 +378,12 @@ export const WAH_SOLO_FX = {
   controls: { pedal: 0.1, mode: 1, type: 0, sens: 0.7, rate: 2, q: 0.6, mix: 1, level: 0.8 },
 } as const;
 
+/** CRUSH achter een solo-instrument: de oude sampler. */
+export const CRUSH_SOLO_FX = {
+  typeId: 'tp_mmb_crush', label: 'CRUSH', mono: true,
+  controls: { rate: 0.6, bits: 6, smooth: 0, mix: 1, level: 0.8 },
+} as const;
+
 /** ENSEMBLE achter een solo-instrument: de string-machine-stand. */
 export const ENSEMBLE_SOLO_FX = {
   typeId: 'tp_mmb_ensemble', label: 'ENSEMBLE',
@@ -481,6 +487,44 @@ export function seedVl1Patch(project: ModularProject): ModularProject {
       'Ritme', [box, 'rhythmName', undefined, 'large'], [box, 'rhythm'], [box, 'tempo'],
       [pads, 'b1'], [pads, 'b2'],
       'Mix', [mixer, 'vol1', 'Stem'], [mixer, 'vol2', 'Ritme'],
+    ])],
+    envelopes: [], lfos: [],
+  };
+  return finish(p, mods, rack, patch);
+}
+
+/** PITCH: een fluit die je speelt, en een CZ die de fluit volgt, een octaaf lager. */
+export function seedPitchFollowPatch(project: ModularProject): ModularProject {
+  const { p, mods, rack } = build(project, ['tp_mmb_midiin', 'tp_mmb_stk_sound', 'tp_mmb_pitch', 'tp_mmb_cz', 'tp_mmb_mixer', 'tp_mmb_out'],
+    'Pitch volgt', 'MidiIn → STK (fluit) → PITCH → CZ; fluit en CZ samen door de mixer.');
+  const [midi, flute, pitch, cz, mixer, out] = mods as [ModuleInstance, ModuleInstance, ModuleInstance, ModuleInstance, ModuleInstance, ModuleInstance];
+  const patch: Patch = {
+    id: uid('patch'), name: 'Pitch volgt (schaduwstem)',
+    description: 'Je speelt een fluit; PITCH luistert naar het geluid van die fluit, zoekt de toon en stuurt daarmee een CZ aan die een octaaf lager meespeelt. De CZ krijgt geen noten van het toetsenbord, alleen wat PITCH hoort. Je hoort dus ook de vertraging van de volger (ongeveer 50 ms). Vervang de fluit door AUDIO IN en zing: dan speelt de CZ mee met je stem. Octave verschuift de schaduwstem, Glide laat hem glijden.',
+    voiceCount: 1, rackIds: [rack.id],
+    connections: cables([
+      [midi, 'pitch', flute, 'voct'],
+      [midi, 'gate', flute, 'gate'],
+      [flute, 'out', pitch, 'in'],
+      [pitch, 'voct', cz, 'voct'],
+      [pitch, 'gate', cz, 'gate'],
+      [pitch, 'out', mixer, 'in1'],
+      [cz, 'out', mixer, 'in2'],
+      [mixer, 'out_l', out, 'l'],
+      [mixer, 'out_r', out, 'r'],
+    ]),
+    controlState: {
+      [flute.id]: { sound: 3, level: 0.9 },
+      [pitch.id]: { range: 1, sens: 0.6, glide: 0.1, octave: -1 },
+      [cz.id]: { wave1: 0, wave2: 1, dcw: 0.25, envamt: 0.5, wattack: 0.2, wdecay: 0.5, wsustain: 0.5, wrelease: 0.4,
+        attack: 0.15, decay: 0.5, sustain: 0.9, release: 0.4, interval: 0, fine: 0.1, mix: 0.5, ring: 0, keyfollow: 0.3, level: 0.8 },
+      [mixer.id]: { vol1: 0.6, pan1: -0.3, vol2: 0.6, pan2: 0.3 },
+      [out.id]: { level: 0.85 },
+    },
+    fronts: [playFront(4, [
+      'Volger', [pitch, 'sens'], [pitch, 'range'], [pitch, 'glide'], [pitch, 'octave'],
+      'Schaduwstem', [cz, 'wave1'], [cz, 'dcw'], [cz, 'envamt'], [cz, 'mix'],
+      'Mix', [mixer, 'vol1', 'Fluit'], [mixer, 'vol2', 'Schaduw'],
     ])],
     envelopes: [], lfos: [],
   };

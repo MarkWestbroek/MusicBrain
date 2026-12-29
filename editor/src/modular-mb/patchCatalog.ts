@@ -21,7 +21,7 @@ import { seedMartenotPolyPatch } from './seedMartenot';
 import { seedCzPolyPatch } from './seedCz';
 import { seedSid3Patch, seedSidPolyPatch } from './seedSid';
 import { seedMaterialBridgeDemo, seedReservoirDemo, seedTapeStripPolyPatch } from './seedModules';
-import { DRIVE_SOLO_FX, ENSEMBLE_SOLO_FX, TUBE_SOLO_FX, FOLDER_SOLO_FX, FREQSHIFT_SOLO_FX, WAH_SOLO_FX, seedAcidJamPatch, seedVl1Patch, seedCr8000Patch, seedComplexVoicePatch, seedEPianoPolyPatch, seedOrganPolyPatch, seedRunglerPatch, seedRatchetTrapPatch, seedFrenchPumpPatch, seedRhythmBoxPatch, seedSemSweepPatch, seedSynthexPolyPatch, seedWestCoastPatch } from './seedShowcase';
+import { CRUSH_SOLO_FX, seedPitchFollowPatch, DRIVE_SOLO_FX, ENSEMBLE_SOLO_FX, TUBE_SOLO_FX, FOLDER_SOLO_FX, FREQSHIFT_SOLO_FX, WAH_SOLO_FX, seedAcidJamPatch, seedVl1Patch, seedCr8000Patch, seedComplexVoicePatch, seedEPianoPolyPatch, seedOrganPolyPatch, seedRunglerPatch, seedRatchetTrapPatch, seedFrenchPumpPatch, seedRhythmBoxPatch, seedSemSweepPatch, seedSynthexPolyPatch, seedWestCoastPatch } from './seedShowcase';
 import { DEMO_SEEDS } from './demoSeeds';
 import type { ModularProject } from './types';
 
@@ -67,6 +67,7 @@ const SOLO_FX = {
   shimmer: { fx: SHIMMER_SOLO_FX, title: 'Monofoon met SHIMMER: plaatgalm met een octaaf omhoog in de lus (shimmer 0,55) — een glinsterende wolk boven wat je speelt.' },
   sphase: { fx: STEREO_PHASER_SOLO_FX, title: 'Monofoon met STEREO PHASER: 2 × 6 stages, rechts een kwartslag verschoven, feedback 0,45.' },
   drive:  { fx: DRIVE_SOLO_FX, title: 'Monofoon met DRIVE in de overdrive-stand: het midden komt naar voren, het laag blijft strak. Probeer Mode Dist en Fuzz.' },
+  crush:  { fx: CRUSH_SOLO_FX, title: 'Getokkelde snaar door CRUSH: 6 bits op een lage samplefrequentie, de korrel van een oude sampler. Draai Rate dicht voor schelle spiegeltonen.' },
   folder: { fx: FOLDER_SOLO_FX, title: 'Fluit (bijna een sinus) door de FOLDER (stand 259): draai Fold open en hoor de boventonen erbij vouwen; Sym voegt even boventonen toe.' },
   fshift: { fx: FREQSHIFT_SOLO_FX, title: 'Monofoon met FREQ SHIFT (+35 Hz, wat feedback): de boventonen schuiven uit hun verhouding, klokachtig. Range 5 Hz geeft een trage zweving.' },
   wah:    { fx: WAH_SOLO_FX, title: 'Monofoon met WAH in de stand Auto↑ (touch-wah): harder spelen opent het filter. Probeer Type Vowel voor het sprekende filter en Mode LFO.' },
@@ -99,6 +100,8 @@ const SOLO_DEFS: { label: string; t: string; n: string; l: string; r: string; c:
     c: { sound: 2, level: 0.9 }, fx: 'ensemble' },
   { label: '🦆 String + WAH (touch-wah)', t: 'tp_mmb_string', n: 'String', l: 'out', r: 'out',
     c: { pluck: 0.8, level: 0.9 }, fx: 'wah' },
+  { label: '👾 String + CRUSH (bitcrusher)', t: 'tp_mmb_string', n: 'String', l: 'out', r: 'out',
+    c: { pluck: 0.7, level: 0.85 }, fx: 'crush' },
   { label: '🎸 String + DRIVE (overdrive/fuzz)', t: 'tp_mmb_string', n: 'String', l: 'out', r: 'out',
     c: { pluck: 0.6, level: 0.8 }, fx: 'drive' },
   { label: '🔥 String + TUBE (buizenversterker)', t: 'tp_mmb_string', n: 'String', l: 'out', r: 'out',
@@ -251,6 +254,7 @@ const RAW: Raw[] = [
   { menu: 'solo', label: "🏠 French pump (PUMP-sidechain)", title: "French house op 124: de kick zit op de sidechain van PUMP, zodat een Min7-akkoord bij elke tel wegzakt en weer aanzwelt. Draai aan Release, Ratio en Threshold.", build: (p) => seedFrenchPumpPatch(p) },
   { menu: 'solo', label: "🥁 Ritmebox (CR-78-presets)", title: "Ritmebox met de presets van de CR-78 (overgenomen uit de Service Notes). Draai aan Rhythm; pad 1 start/stopt.", build: (p) => seedRhythmBoxPatch(p) },
   { menu: 'solo', label: "🥁 CR-8000 (ritmebox)", title: "Ritmebox naar de Roland CR-8000: veertien stemmen uit de Service Notes, zestien eigen ritmes. Pad 1 start/stopt; pad 3 en 4 spelen handclap en bekken.", build: (p) => seedCr8000Patch(p) },
+  { menu: 'solo', label: "🎤 Pitch volgt (schaduwstem)", title: "Een fluit die je speelt, en een CZ die via de toonhoogtevolger PITCH een octaaf lager meespeelt. Vervang de fluit door AUDIO IN en zing.", build: (p) => seedPitchFollowPatch(p) },
   { menu: 'solo', label: "🧮 VL-1 (stem + ritme)", title: "De Casio VL-1 als twee modules: VL-TONE onder het toetsenbord en VL-RHYTHM ernaast. Kies Sound en Rhythm; pad 1 start/stopt het ritme.", build: (p) => seedVl1Patch(p) },
   { menu: 'solo', label: "🗣️ Warps vocoder", title: "Vocoder: jouw keyboard bespeelt Warps' interne zaag-carrier; Marbles klokt Plaits als ritmische modulator. Houd een noot aan en draai Timbre.", build: (p) => seedWarpsVocoderPatch(p) },
   { menu: 'solo', label: "🎶 Koor zingt woorden (vocoder)", title: "Het koor zingt woorden: de sampler (koor) is de drager van Warps' vocoder, Plaits' spraak-engine spreekt bij elke aanslag een woord. Speel akkoorden; Morph kiest het woord.", build: (p) => seedVocoderChoirPatch(p, 'plaits') },

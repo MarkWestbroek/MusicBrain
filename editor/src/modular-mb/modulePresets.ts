@@ -628,6 +628,13 @@ export const MODULE_PRESETS: Record<string, ModulePreset[]> = {
     { name: 'Zaagvouw', values: { ratio: 0.5, mod_wave: 2, fm: 0.05, am: 0.1, tmod: 0.5, symmetry: -0.2, timbre: 0.6, level: 0.7 } },
   ],
   // WAH: mode 0 Pedal, 1 Auto↑, 2 Auto↓, 3 LFO; type 0 Wah, 1 Vowel.
+  tp_mmb_crush: [
+    { name: 'Oude sampler', values: { rate: 0.82, bits: 8, smooth: false, mix: 1, level: 0.8 } },
+    { name: 'Telefoon', values: { rate: 0.62, bits: 6, smooth: true, mix: 1, level: 0.8 } },
+    { name: 'Spelcomputer', values: { rate: 0.5, bits: 4, smooth: false, mix: 1, level: 0.7 } },
+    { name: 'Alleen bits', values: { rate: 1, bits: 3, smooth: false, mix: 1, level: 0.6 } },
+    { name: 'Alleen rate', values: { rate: 0.4, bits: 16, smooth: false, mix: 1, level: 0.8 } },
+  ],
   tp_mmb_wah: [
     { name: 'Funk auto-wah', values: { mode: 1, type: 0, sens: 0.65, q: 0.6, mix: 1, level: 0.8 } },
     { name: 'Halve hak', values: { mode: 0, type: 0, pedal: 0.45, q: 0.55, mix: 1, level: 0.8 } },

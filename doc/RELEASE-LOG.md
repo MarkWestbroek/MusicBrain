@@ -17,6 +17,32 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-29 — fw 0.5.131: CRUSH (bitcrusher) en PITCH (toonhoogtevolger)
+<!-- EN: CRUSH (bitcrusher) and PITCH (pitch follower) -->
+Nog niet geflasht; rekentijd op de Teensy niet gemeten. Niet beluisterd, en
+PITCH is alleen met gemaakte golven getest, niet met een stem of een snaar.
+- **CRUSH** (`tp_mmb_crush`): Rate houdt elk sample vast (250 Hz tot de
+  volle samplefrequentie, zonder filter, dus met spiegeltonen) en Bits rondt
+  af op 1 tot 16 bits. Smooth trekt een lijn in plaats van een trap. Mix,
+  Level, en CV-ingangen Rate+ en Bits+. Vijf presets; voorbeeldpatch
+  "String + CRUSH" in het menu Solo.
+- **PITCH** (`tp_mmb_pitch`): audio erin; V/Oct, Gate en Env eruit, plus
+  Thru. Voor een stem tegelijk. Range Low volgt 28 tot 780 Hz, High 58 tot
+  1570 Hz; Sens is de drempel, Glide laat de toon glijden, Octave verschuift
+  hem. De methode is YIN (De Cheveigné en Kawahara, 2002), met het rekenwerk
+  over de blokken verdeeld.
+- **Gemeten op de kern** (sinus, zaag en een golf met een zwakke grondtoon,
+  41 tot 1500 Hz): de gevolgde toon zit binnen 4 cent. De gate komt 32 tot
+  57 ms na het begin van de toon in High en 71 tot 103 ms in Low. Een toon
+  boven het bereik komt een octaaf te laag uit; ruis geeft geen gate.
+- **Voorbeeldpatch** "Pitch volgt (schaduwstem)" in het menu Solo: een
+  fluit die je speelt, en een CZ die via PITCH een octaaf lager meespeelt.
+  Met AUDIO IN in plaats van de fluit volgt hij een stem; dat is niet
+  geprobeerd.
+- **CZ**: de schakelaar Ring werkte niet op de Teensy (de firmware las de
+  schakelaar niet als aan/uit). Hersteld; in de editor werkte hij al.
+- **Getest**: twaalf tests op de wasm. De firmware bouwt.
+
 ### 2026-12-29 — fw 0.5.130: CZ, een stem met phase distortion naar de Casio CZ-101
 <!-- EN: CZ, a phase-distortion voice after the Casio CZ-101 -->
 Nog niet geflasht; rekentijd op de Teensy niet gemeten. Niet beluisterd, en

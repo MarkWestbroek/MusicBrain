@@ -223,6 +223,8 @@ sel vltone && build vltone tp_mmb_vltone "$LIB/mmb-dsp" --
 sel vlrhythm && build vlrhythm tp_mmb_vlrhythm "$LIB/mmb-dsp" --
 sel cr8000 && build cr8000 tp_mmb_cr8000 "$LIB/mmb-dsp" --
 sel cz && build cz tp_mmb_cz "$LIB/mmb-dsp" --
+sel crush && build crush tp_mmb_crush "$LIB/mmb-dsp" --
+sel pitch && build pitch tp_mmb_pitch "$LIB/mmb-dsp" --
 
 sel envfollower && build envfollower tp_mmb_env_follower "$LIB/mmb-dsp" --
 sel envfollower && EXTRA="-DMMB_EF_CELLS=1" build envfollower tp_mmb_env_follower_mono "$LIB/mmb-dsp" --

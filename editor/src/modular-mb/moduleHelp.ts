@@ -469,6 +469,23 @@ export const MODULE_HELP: Readonly<Record<string, ModuleHelp>> = {
       swing: ['Swing: elke tweede zestiende later.', 'Swing: every second sixteenth later.'],
     },
   },
+  tp_mmb_crush: {
+    about: ['Bitcrusher: maakt het geluid korrelig, zoals een oude sampler.', 'Bitcrusher: makes the sound grainy, like an old sampler.'],
+    controls: {
+      rate: ['De samplefrequentie: lager geeft schelle spiegeltonen.', 'The sample rate: lower adds harsh, clangy tones.'],
+      bits: ['Het aantal bits: minder is ruiziger en hoekiger.', 'The number of bits: fewer is noisier and more jagged.'],
+      smooth: ['Rondt de trapjes af: doffer.', 'Rounds off the steps: duller.'],
+    },
+  },
+  tp_mmb_pitch: {
+    about: ['Volgt de toon die je zingt of speelt en maakt er V/Oct en een gate van.', 'Follows the note you sing or play and turns it into V/Oct and a gate.'],
+    controls: {
+      sens: ['Hoe zacht een toon mag zijn om gevolgd te worden.', 'How quiet a note may be and still be followed.'],
+      range: ['Low voor bas en lage stemmen, High voor de rest.', 'Low for bass and low voices, High for everything else.'],
+      glide: ['Laat de toon naar een nieuwe hoogte glijden.', 'Makes the pitch slide to a new note.'],
+      octave: ['Verschuift de gevolgde toon in octaven.', 'Shifts the followed pitch in octaves.'],
+    },
+  },
   tp_mmb_folder: {
     about: ['Wavefolder: vouwt de golf terug voor boventonen (West Coast).', 'Wavefolder: folds the wave back for overtones (West Coast).'],
     controls: {

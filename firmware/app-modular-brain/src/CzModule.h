@@ -65,6 +65,7 @@ public:
         float number;
         if (const auto* f = std::get_if<float>(&value)) number = *f;
         else if (const auto* i = std::get_if<std::int32_t>(&value)) number = static_cast<float>(*i);
+        else if (const auto* b = std::get_if<bool>(&value)) number = *b ? 1.0f : 0.0f;
         else return;
         if (controlId == "wave1") stream_.control(Kernel::Wave1, number);
         else if (controlId == "wave2") stream_.control(Kernel::Wave2, number);

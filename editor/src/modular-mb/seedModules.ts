@@ -5119,6 +5119,66 @@ function mmbRhythm() {
 
 // MMB CR-8000 — 22 HP. Ritmebox naar de Roland CompuRhythm CR-8000 (firmware tp_mmb_cr8000).
 // ══════════════════════════════════════════════════════════════════
+// MMB CRUSH — bitcrusher en sample-rate-reducer (firmware tp_mmb_crush).
+// ══════════════════════════════════════════════════════════════════
+function mmbCrush() {
+  const w = W(8);
+  return assemble({
+    typeId: 'tp_mmb_crush', categoryId: 'effect',
+    variant: 'Bitcrusher (bits + sample rate)',
+    brand: 'MMB', model: 'CRUSH',
+    hp: 8, texture: 'pcb-black', baseColor: '#1f2937', internal: true,
+    texts: [
+      { x: w/2, y: 8, text: 'CRUSH', fontSize: 2.4, color: '#f9fafb', align: 'middle' },
+      { x: w/2, y: 13, text: 'bits · sample rate', fontSize: 1.1, color: '#9ca3af', align: 'middle' },
+      { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#f9fafb', align: 'middle' },
+    ],
+    items: [
+      knob('rate', 'Rate', w/2, 32, { size: 'large', min: 0, max: 1, def: 0.55, color: '#22c55e' }),
+      knob('bits', 'Bits', w*0.25, 60, { size: 'small', min: 1, max: 16, def: 8, color: '#22c55e' }),
+      toggle('smooth', 'Smooth', w*0.75, 59),
+      knob('mix', 'Mix', w*0.25, 80, { size: 'small', min: 0, max: 1, def: 1, color: '#f9fafb' }),
+      knob('level', 'Level', w*0.75, 80, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
+      inPort('rate_cv', 'Rate+', 'cv', w*0.25, 98),
+      inPort('bits_cv', 'Bits+', 'cv', w*0.75, 98),
+      inPort('in', 'In', 'audio', w*0.25, 116),
+      outPort('out', 'Out', 'audio', w*0.75, 116),
+    ],
+    notes: 'Bitcrusher: twee bewerkingen na elkaar, zoals een vroege sampler ze ongewild deed. Rate houdt elk sample een tijdje vast, dus een lagere samplefrequentie zonder filter ervoor of erna: van 250 Hz (helemaal dicht) tot de volle frequentie (helemaal open, dan doet hij niets). Daardoor ontstaan spiegeltonen die niet met de noot meelopen; dat is hier het effect. Bits rondt de waarde af op een grover raster: 16 is ongemoeid, 8 geeft de ruis van een oude sampler, 1 tot 3 maakt er een blokgolf van. Smooth trekt een lijn tussen de vastgehouden samples in plaats van een trap: doffer. Rate+ en Bits+ zijn CV-ingangen; een LFO of envelope op Rate+ geeft de bekende zwiep.',
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════
+// MMB PITCH — toonhoogtevolger: audio naar V/Oct en gate (firmware tp_mmb_pitch).
+// ══════════════════════════════════════════════════════════════════
+function mmbPitch() {
+  const w = W(8);
+  return assemble({
+    typeId: 'tp_mmb_pitch', categoryId: 'utility',
+    variant: 'Pitch follower (audio → V/Oct)',
+    brand: 'MMB', model: 'PITCH',
+    hp: 8, texture: 'pcb-black', baseColor: '#111827', internal: true,
+    texts: [
+      { x: w/2, y: 8, text: 'PITCH', fontSize: 2.4, color: '#f9fafb', align: 'middle' },
+      { x: w/2, y: 13, text: 'audio \u2192 v/oct', fontSize: 1.1, color: '#9ca3af', align: 'middle' },
+      { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#f9fafb', align: 'middle' },
+    ],
+    items: [
+      knob('sens', 'Sens', w/2, 32, { size: 'large', min: 0, max: 1, def: 0.5, color: '#0891b2' }),
+      sw('range', 'Range', w*0.25, 60, ['Low', 'High'], 1),
+      knob('glide', 'Glide', w*0.75, 60, { size: 'small', min: 0, max: 1, def: 0.2, color: '#f9fafb' }),
+      knob('octave', 'Octave', w*0.25, 80, { size: 'small', min: -2, max: 2, def: 0, step: 1, unit: 'oct', color: '#f9fafb' }),
+      outPort('env', 'Env', 'cv', w*0.75, 80),
+      inPort('in', 'In', 'audio', w*0.25, 98),
+      outPort('out', 'Thru', 'audio', w*0.75, 98),
+      outPort('voct', 'V/Oct', 'cv', w*0.25, 116),
+      outPort('gate', 'Gate', 'gate', w*0.75, 116),
+    ],
+    notes: 'Toonhoogtevolger: audio erin, de gevolgde toonhoogte als V/Oct eruit, plus een gate zolang er een toon is en het volume als Env. Bedoeld voor één stem tegelijk: zang, fluit, een gitaar- of bassnaar. Hang V/Oct en Gate aan een oscillator of stem en die speelt mee met wat je zingt. Range kiest het bereik: Low volgt 28 tot 780 Hz (bas, lage stem), High 58 tot 1570 Hz. Een toon boven het bereik komt een octaaf te laag uit. Sens is de drempel: hoger volgt ook zachte tonen, maar dan ook eerder gerommel. Glide laat de toon naar een nieuwe hoogte glijden; een nieuwe noot na stilte begint altijd meteen op de toon. Octave verschuift de uitgang. De volger heeft een stukje geluid nodig voor hij de toon weet en loopt dus achter: 35 tot 55 ms in High, 70 tot 100 ms in Low. Een akkoord of ruis geeft geen toon: de gate gaat uit en de laatste toonhoogte blijft staan. Thru geeft de ingang ongewijzigd door.',
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════
 // MMB CZ — stem met phase distortion naar de Casio CZ-101 (firmware tp_mmb_cz).
 // ══════════════════════════════════════════════════════════════════
 
@@ -5522,6 +5582,7 @@ export function seedInternals(project: ModularProject): ModularProject {
   all.push(mmbVlTone(), mmbVlRhythm());
   all.push(mmbCr8000());
   all.push(mmbCz());
+  all.push(mmbCrush(), mmbPitch());
   const newTypes = all.map((x) => x.type);
 
   // Upgrade-pad: bestaande interne types worden in-place VERVANGEN (zelfde

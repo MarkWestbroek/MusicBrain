@@ -1,6 +1,6 @@
 {
   "$comment": "GEGENEREERD door tools/contract_dump.py — niet met de hand bewerken. Poort-ids zijn letterlijk wat de firmware accepteert (aliassen als out/out_l en naam/naam_cv staan er dus allebei in).",
-  "firmwareVersion": "0.5.130",
+  "firmwareVersion": "0.5.131",
   "modules": {
     "...": {
       "typeId": "...",
@@ -488,6 +488,23 @@
         "snare",
         "tempo",
         "variation"
+      ]
+    },
+    "tp_mmb_crush": {
+      "typeId": "tp_mmb_crush",
+      "source": "firmware/app-modular-brain/src/CrushModule.h",
+      "ports": [
+        "bits_cv",
+        "in",
+        "out",
+        "rate_cv"
+      ],
+      "controls": [
+        "bits",
+        "level",
+        "mix",
+        "rate",
+        "smooth"
       ]
     },
     "tp_mmb_cv_in": {
@@ -2054,6 +2071,23 @@
         "feedback",
         "mix",
         "rate"
+      ]
+    },
+    "tp_mmb_pitch": {
+      "typeId": "tp_mmb_pitch",
+      "source": "firmware/app-modular-brain/src/PitchFollowModule.h",
+      "ports": [
+        "env",
+        "gate",
+        "in",
+        "out",
+        "voct"
+      ],
+      "controls": [
+        "glide",
+        "octave",
+        "range",
+        "sens"
       ]
     },
     "tp_mmb_plaits": {
