@@ -47,7 +47,10 @@ export function patchRequires(snapshot: ModularProject, info = buildInfo()): Pat
  * Wat er in deze editor ontbreekt om de patch te laden: moduletypes die de
  * catalogus niet kent. Een leeg resultaat = veilig te laden.
  */
-export function missingTypes(req: PatchRequires, project: ModularProject): string[] {
-  const have = new Set(project.moduleTypes.map((t) => t.id));
+export function missingTypes(req: PatchRequires, project: ModularProject, editorTypes: readonly { id: string }[] = []): string[] {
+  // Een project van voor een nieuwe module heeft dat type nog niet in zijn
+  // eigen lijst; de editor kent het wel. Geef daarom ook de types van de
+  // editor mee (`editorModuleTypes()`), anders waarschuwt de pool ten onrechte.
+  const have = new Set([...project.moduleTypes, ...editorTypes].map((t) => t.id));
   return req.moduleTypes.filter((t) => !have.has(t));
 }

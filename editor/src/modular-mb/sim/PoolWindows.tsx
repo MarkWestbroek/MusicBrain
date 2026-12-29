@@ -10,7 +10,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { getProject, updateProject, uid } from '../store';
-import { admitActivePatch } from '../patchIntake';
+import { admitActivePatch, editorModuleTypes } from '../patchIntake';
 import { seedInternals } from '../seedModules';
 import { getEngine } from './engineSingleton';
 import { loadLibrarySettings, uploadTakeWithExtras, renameTake, splitTakeName, slugName, type LibrarySettings } from './mediaLibrary';
@@ -49,7 +49,7 @@ export async function offerFromPool(slug: string, s: LibrarySettings = loadLibra
   const [item] = await listPool({ slug }, s);
   if (!item) throw new Error(`Patch "${slug}" niet gevonden in de pool.`);
   const json = await fetchPatchFile(item, s);
-  offerPatch(json, `musicbrain.nl (${item.title})`, { slug: item.slug, missing: item.requires ? missingTypes(item.requires, getProject()) : [] });
+  offerPatch(json, `musicbrain.nl (${item.title})`, { slug: item.slug, missing: item.requires ? missingTypes(item.requires, getProject(), editorModuleTypes()) : [] });
 }
 
 /**
@@ -68,7 +68,7 @@ export async function openFromPool(slug: string, s: LibrarySettings = loadLibrar
   const [item] = await listPool({ slug }, s);
   if (!item) throw new Error(`Patch "${slug}" niet gevonden in de pool.`);
   const json = await fetchPatchFile(item, s);
-  loadOffered({ name: item.title, json, source: `musicbrain.nl (${item.title})`, pool: { slug: item.slug, missing: item.requires ? missingTypes(item.requires, getProject()) : [] } });
+  loadOffered({ name: item.title, json, source: `musicbrain.nl (${item.title})`, pool: { slug: item.slug, missing: item.requires ? missingTypes(item.requires, getProject(), editorModuleTypes()) : [] } });
   return item.title;
 }
 
@@ -343,7 +343,7 @@ export function PoolList(): JSX.Element {
         </div>}
         {items?.length === 0 && !needsToken && <div style={{ color: '#6b7280', marginTop: 10 }}>Niets in deze pool{tag ? ` met tag "${tag}"` : ''}.</div>}
         {items?.map((it) => {
-          const missing = it.requires ? missingTypes(it.requires, project) : [];
+          const missing = it.requires ? missingTypes(it.requires, project, editorModuleTypes()) : [];
           return (
             <div key={it.slug} style={{ borderTop: '1px solid #e5e7eb', padding: '8px 0', display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}>
               <div>

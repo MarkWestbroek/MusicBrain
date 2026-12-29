@@ -5138,7 +5138,7 @@ function mmbCr8000() {
       { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#f9fafb', align: 'middle' },
     ],
     items: [
-      display('rhythmName', w*0.30, 24, { digits: 10, style: 'led-red', bindTo: 'rhythm', lookup: [CR8000_RHYTHM_NAMES], text: 'Rock 1', size: 'medium' }),
+      display('rhythmName', w*0.30, 24, { digits: 10, style: 'led', bindTo: 'rhythm', lookup: [CR8000_RHYTHM_NAMES], text: 'Rock 1', size: 'medium' }),
       knob('rhythm', 'Rhythm', w*0.62, 26, { size: 'medium', min: 0, max: CR8000_RHYTHM_NAMES.length - 1, def: 0, step: 1, color: '#f59e0b' }),
       knob('tempo', 'Tempo', w*0.86, 27, { size: 'large', min: 20, max: 300, def: 120, unit: 'bpm', color: '#f9fafb' }),
       sw('variation', 'Variation', w*0.12, 46, ['A', 'B', 'A+B'], 2),

@@ -27,4 +27,12 @@ describe('patchRequires', () => {
     const p = seedInternals(emptyModularProject());
     expect(missingTypes({ editorVersion: '', editorBuild: '', firmwareContract: '', moduleTypes: ['tp_mmb_vco', 'tp_mmb_toekomst'] }, p)).toEqual(['tp_mmb_toekomst']);
   });
+  it('een type dat de editor kent maar het opgeslagen project nog niet, ontbreekt niet', () => {
+    // Een project van voor de VL-1: zijn eigen typelijst mist de nieuwe module.
+    const full = seedInternals(emptyModularProject());
+    const old = { ...full, moduleTypes: full.moduleTypes.filter((t) => t.id !== 'tp_mmb_vltone') };
+    const req = { editorVersion: '', editorBuild: '', firmwareContract: '', moduleTypes: ['tp_mmb_vltone', 'tp_mmb_toekomst'] };
+    expect(missingTypes(req, old)).toEqual(['tp_mmb_vltone', 'tp_mmb_toekomst']);
+    expect(missingTypes(req, old, full.moduleTypes)).toEqual(['tp_mmb_toekomst']);
+  });
 });
