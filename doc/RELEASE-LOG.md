@@ -17,6 +17,35 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-29 — fw 0.5.130: CZ, een stem met phase distortion naar de Casio CZ-101
+<!-- EN: CZ, a phase-distortion voice after the Casio CZ-101 -->
+Nog niet geflasht; rekentijd op de Teensy niet gemeten. Niet beluisterd, en
+niet naast een echte CZ gelegd.
+- **CZ** (`tp_mmb_cz`): een stem zonder filter. Hij leest een sinus uit met
+  een scheve fase; de knop DCW regelt de scheefheid en daarmee de felheid,
+  met een eigen envelope (A D S R, hoeveelheid met Env, ook negatief) en Key
+  om hoge noten minder fel te maken. Acht golfvormen: zaag, blok, puls,
+  dubbele sinus, zaag-puls en drie resonanties. Twee lijnen: lijn 2 heeft een
+  eigen golfvorm, Interval (halve tonen) en Detune (tot 50 cent); Line 1-2
+  mengt en Ring vermenigvuldigt de twee. Een tweede envelope voor het volume.
+  Ingangen V/Oct, Gate en DCW (CV, telt op bij de knop); uitgangen Out en
+  W env (de DCW-envelope).
+- **Anders dan het apparaat**: de envelopes zijn ADSR's in plaats van de acht
+  stappen van de CZ, beide lijnen delen de envelopes, en er is geen ruis of
+  vibrato in de stem zelf. De fasevormen zijn naar het gepubliceerde principe
+  gebouwd (octrooi US 4,658,691), niet tegen een CZ geijkt.
+- **Spiegeltonen**: de stem rekent op twee keer de samplefrequentie en de
+  fase mag nooit sneller dan in vier samples door een knik. Gemeten op de
+  kern (alle golfvormen, C4, C6 en F#7, DCW 0, 0,5 en 1): alles wat geen
+  boventoon van de noot is blijft onder -43 dB ten opzichte van het geheel.
+- **Voorbeeldpatch** "CZ ×4 (phase distortion)" in het menu Poly: vier
+  stemmen door de mixer, het modwiel op de DCW-ingang. Zeven presets op de
+  module (Brass, Resobas, E-piano, Klok, Orgel, Strijkers, Sync-lead); dat
+  zijn eigen klanken, geen fabrieksklanken van de CZ.
+- **Getest**: negen tests op de wasm (toonhoogte per golfvorm, DCW 0 is een
+  sinus, resonantie schuift mee, beide envelopes, lijn 2 en Ring, de
+  DCW-ingang). De firmware bouwt; er is nog 23,7 KB RAM1 vrij.
+
 ### 2026-12-29 — editor + bounce: morph afgerond, en de bounce speelt ZANG en de USER-bank van de DX7
 
 - **Een lus in de morph wordt geweigerd.** Trek je in een morph-patch een

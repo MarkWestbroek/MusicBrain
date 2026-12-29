@@ -22,6 +22,7 @@ const T = (id: string): string => `tp_mmb_${id}`;
 export const FRONT_CONTROLS: Record<string, string[]> = {
   // ── Klankbronnen ──────────────────────────────────────────────────────
   [T('acid')]: ['cutoff', 'res', 'envmod', 'decay', 'accent', 'wave'],
+  [T('cz')]: ['wave1', 'wave2', 'dcw', 'envamt', 'wdecay', 'wsustain', 'attack', 'decay', 'sustain', 'release', 'mix', 'fine', 'ring'],
   [T('vltone')]: ['sound', 'attack', 'decay', 'suslevel', 'sustime', 'release', 'vibrato', 'tremolo', 'octave'],
   [T('cmi')]: ['seg', 'smooth', 'loop', 'attack', 'release'],
   [T('martenot')]: ['onde', 'creux', 'gambe', 'nasillard', 'octaviant', 'souffle', 'vib', 'touche'],

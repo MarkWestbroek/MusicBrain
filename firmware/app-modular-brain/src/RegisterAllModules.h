@@ -94,6 +94,7 @@
 #include "VlToneModule.h"
 #include "VlRhythmModule.h"
 #include "Cr8000Module.h"
+#include "CzModule.h"
 #include "DiffuseurModule.h"
 #include "ArpModule.h"
 #include "CmiModule.h"
@@ -227,6 +228,7 @@ inline void registerAllRuntimeModules() {
     VlToneModule::registerFactory();    // Casio VL-1: de stem (pulsvormen, ADSR in cijfers)
     VlRhythmModule::registerFactory();  // Casio VL-1: de ritmebox (Po, Pi, Sha)
     Cr8000Module::registerFactory();    // Roland CR-8000: veertien stemmen, zestien ritmes
+    CzModule::registerFactory();        // Casio CZ: phase distortion, twee lijnen
     DiffuseurModule::registerFactory(); // Martenot-luidsprekers: Principal, Palme, Métallique
     ArpModule::registerFactory();       // arpeggiator: hoort zelf MIDI-noten
     CmiModule::registerFactory();       // Fairlight CMI-stem: golfvormsynthese, 32 segmenten

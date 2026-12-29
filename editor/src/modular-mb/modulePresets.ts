@@ -58,6 +58,16 @@ export const MODULE_PRESETS: Record<string, ModulePreset[]> = {
     { name: 'Wurli', values: { type: 1, timbre: 0.4, bell: 0.3, decay: 0.45, drive: 0.45, tremolo: 0.35, trem_rate: 5.5, damper: 0.65 } },
     { name: 'Wurli vuil', values: { type: 1, timbre: 0.6, bell: 0.4, decay: 0.4, drive: 0.85, tremolo: 0, damper: 0.7 } },
   ],
+  // CZ: eigen klanken in de geest van de CZ-101 (geen fabriekspresets).
+  tp_mmb_cz: [
+    { name: 'Brass', values: { wave1: 0, wave2: 0, dcw: 0.1, envamt: 0.8, wattack: 0.35, wdecay: 0.5, wsustain: 0.55, wrelease: 0.35, attack: 0.3, decay: 0.5, sustain: 0.85, release: 0.35, interval: 0, fine: 0.14, mix: 0.5, ring: false } },
+    { name: 'Resobas', values: { wave1: 5, wave2: 0, dcw: 0.1, envamt: 0.7, wattack: 0, wdecay: 0.42, wsustain: 0.1, wrelease: 0.3, attack: 0, decay: 0.5, sustain: 0.7, release: 0.3, interval: -12, fine: 0, mix: 0.35, ring: false } },
+    { name: 'E-piano', values: { wave1: 3, wave2: 0, dcw: 0.05, envamt: 0.6, wattack: 0, wdecay: 0.5, wsustain: 0, wrelease: 0.4, attack: 0, decay: 0.72, sustain: 0, release: 0.45, interval: 12, fine: 0.04, mix: 0.4, ring: false } },
+    { name: 'Klok', values: { wave1: 0, wave2: 3, dcw: 0.3, envamt: 0.4, wattack: 0, wdecay: 0.7, wsustain: 0, wrelease: 0.7, attack: 0, decay: 0.8, sustain: 0, release: 0.75, interval: 7, fine: 0.3, mix: 0.6, ring: true } },
+    { name: 'Orgel', values: { wave1: 1, wave2: 3, dcw: 0.45, envamt: 0, wattack: 0, wdecay: 0.3, wsustain: 1, wrelease: 0.2, attack: 0.05, decay: 0.3, sustain: 1, release: 0.2, interval: 12, fine: 0.02, mix: 0.5, ring: false } },
+    { name: 'Strijkers', values: { wave1: 0, wave2: 4, dcw: 0.35, envamt: 0.3, wattack: 0.6, wdecay: 0.6, wsustain: 0.7, wrelease: 0.6, attack: 0.6, decay: 0.5, sustain: 0.9, release: 0.62, interval: 0, fine: 0.22, mix: 0.5, ring: false } },
+    { name: 'Sync-lead', values: { wave1: 6, wave2: 6, dcw: 0.15, envamt: 0.85, wattack: 0, wdecay: 0.62, wsustain: 0.25, wrelease: 0.4, attack: 0, decay: 0.5, sustain: 0.9, release: 0.35, interval: 0, fine: 0.1, mix: 0.5, ring: false } },
+  ],
   // VL-TONE: de fabrieksklanken en de voorbeelden uit de handleiding van de VL-1, als ADSR-getal.
   tp_mmb_vltone: [
     { name: 'Piano', values: { sound: 0, attack: 0, decay: 4, suslevel: 5, sustime: 3, release: 2, vibrato: 0, tremolo: 0 } },

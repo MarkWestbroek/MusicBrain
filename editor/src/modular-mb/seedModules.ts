@@ -5118,6 +5118,63 @@ function mmbRhythm() {
 }
 
 // MMB CR-8000 — 22 HP. Ritmebox naar de Roland CompuRhythm CR-8000 (firmware tp_mmb_cr8000).
+// ══════════════════════════════════════════════════════════════════
+// MMB CZ — stem met phase distortion naar de Casio CZ-101 (firmware tp_mmb_cz).
+// ══════════════════════════════════════════════════════════════════
+
+export const CZ_WAVE_NAMES = ['Saw', 'Square', 'Pulse', 'Dbl sine', 'Saw-pulse', 'Reso 1', 'Reso 2', 'Reso 3'];
+
+function mmbCz() {
+  const w = W(18);
+  const col = (i: number): number => w * (0.1 + i * 0.2);          // vijf kolommen
+  const small = (id: string, label: string, x: number, y: number, def: number, color = '#1f2937', min = 0, max = 1) =>
+    knob(id, label, x, y, { size: 'small', min, max, def, color });
+  return assemble({
+    typeId: 'tp_mmb_cz', categoryId: 'vco',
+    variant: 'CZ (phase distortion)',
+    brand: 'MMB', model: 'CZ',
+    hp: 18, texture: 'aluminum', baseColor: '#22262b', internal: true,
+    texts: [
+      { x: w/2, y: 8, text: 'CZ', fontSize: 2.6, color: '#e5e7eb', align: 'middle' },
+      { x: w/2, y: 13, text: 'phase distortion · twee lijnen', fontSize: 1.1, color: '#9ca3af', align: 'middle' },
+      { x: col(0) - 4, y: 60, text: 'DCW', fontSize: 1.2, color: '#60a5fa', align: 'start' },
+      { x: col(0) - 4, y: 82, text: 'DCA', fontSize: 1.2, color: '#f97316', align: 'start' },
+      { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#e5e7eb', align: 'middle' },
+    ],
+    items: [
+      display('wave1Name', w*0.27, 22, { digits: 9, style: 'led', bindTo: 'wave1', lookup: [CZ_WAVE_NAMES], text: 'Saw', size: 'small' }),
+      display('wave2Name', w*0.73, 22, { digits: 9, style: 'led', bindTo: 'wave2', lookup: [CZ_WAVE_NAMES], text: 'Saw', size: 'small' }),
+      knob('wave1', 'Wave 1', col(0), 38, { size: 'small', min: 0, max: 7, def: 0, step: 1, color: '#60a5fa' }),
+      knob('dcw', 'DCW', col(1) + w*0.05, 40, { size: 'medium', min: 0, max: 1, def: 0.15, color: '#60a5fa' }),
+      knob('envamt', 'Env', col(2) + w*0.08, 38, { size: 'small', min: -1, max: 1, def: 0.7, color: '#60a5fa' }),
+      small('keyfollow', 'Key', col(3) + w*0.04, 38, 0.3, '#60a5fa'),
+      knob('wave2', 'Wave 2', col(4), 38, { size: 'small', min: 0, max: 7, def: 0, step: 1, color: '#60a5fa' }),
+      // De envelope op de golfvorm (DCW).
+      small('wattack', 'A', col(0), 66, 0, '#60a5fa'),
+      small('wdecay', 'D', col(1), 66, 0.45, '#60a5fa'),
+      small('wsustain', 'S', col(2), 66, 0.2, '#60a5fa'),
+      small('wrelease', 'R', col(3), 66, 0.4, '#60a5fa'),
+      small('mix', 'Line 1-2', col(4), 66, 0.5, '#e5e7eb'),
+      // De envelope op het volume (DCA).
+      small('attack', 'A', col(0), 88, 0, '#f97316'),
+      small('decay', 'D', col(1), 88, 0.5, '#f97316'),
+      small('sustain', 'S', col(2), 88, 0.8, '#f97316'),
+      small('release', 'R', col(3), 88, 0.4, '#f97316'),
+      small('level', 'Level', col(4), 88, 0.8, '#e5e7eb'),
+      // Lijn 2.
+      knob('interval', 'Interval', col(0), 106, { size: 'small', min: -12, max: 12, def: 0, step: 1, unit: 'semi', color: '#e5e7eb' }),
+      small('fine', 'Detune', col(1), 106, 0.12, '#e5e7eb'),
+      toggle('ring', 'Ring', col(2), 105),
+      inPort('voct', 'V/Oct', 'cv', col(0), 120),
+      inPort('gate', 'Gate', 'gate', col(1), 120),
+      inPort('dcw', 'DCW', 'cv', col(2), 120),
+      outPort('wenv', 'W env', 'cv', col(3), 120),
+      outPort('out', 'Out', 'audio', col(4), 120),
+    ],
+    notes: 'Een stem met phase distortion, naar de Casio CZ-101 (1984). Er zit geen filter in. De stem leest een sinus uit met een fase die niet gelijkmatig loopt: eerst snel, dan traag. Hoe schever de fase, hoe meer boventonen. De knop DCW regelt die scheefheid en doet dus wat op een analoge synth de cutoff doet; de blauwe envelope (A D S R) beweegt hem, Env bepaalt hoeveel, en Key laat hoge noten minder fel klinken. Acht golfvormen: zaag, blok, puls, dubbele sinus, zaag-puls en drie resonanties, waarbij een snelle sinus elke periode opnieuw begint en klinkt als een filter met resonantie. Lijn 2 heeft een eigen golfvorm en is te verstemmen (Interval in halve tonen, Detune tot 50 cent); Line 1-2 mengt de twee en Ring vermenigvuldigt ze. De oranje envelope is het volume. Anders dan het apparaat: de envelopes zijn ADSR\'s in plaats van de acht stappen van de CZ, en de fasevormen zijn naar het gepubliceerde principe gebouwd, niet tegen een CZ geijkt. Eén stem per module; in een polygroep speel je akkoorden.',
+  });
+}
+
 export const CR8000_RHYTHM_NAMES = ['Rock 1', 'Rock 2', 'Rock 3', 'Disco 1', 'Disco 2', 'Funk', 'Shuffle', 'Slow rock', 'Swing', 'Waltz', 'Bossa nova', 'Samba', 'Mambo', 'Cha-cha', 'Rhumba', 'Reggae'];
 const CR8000_VOICES: [string, string][] = [
   ['bd', 'BD'], ['sd', 'SD'], ['lt', 'LT'], ['ht', 'HT'], ['lc', 'LC'], ['mc', 'MC'], ['hc', 'HC'],
@@ -5464,6 +5521,7 @@ export function seedInternals(project: ModularProject): ModularProject {
   all.push(mmbRhythm(), mmbPercuter(), mmbSynthex());
   all.push(mmbVlTone(), mmbVlRhythm());
   all.push(mmbCr8000());
+  all.push(mmbCz());
   const newTypes = all.map((x) => x.type);
 
   // Upgrade-pad: bestaande interne types worden in-place VERVANGEN (zelfde

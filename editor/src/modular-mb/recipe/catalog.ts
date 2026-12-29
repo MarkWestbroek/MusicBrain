@@ -61,6 +61,7 @@ export const CATALOG: Record<string, CatalogEntry> = {
   tp_mmb_percuter:  { short: 'Percuter', kind: 'drum',   aliases: ['percuter', '8 bit drums', '8bit drums', 'cartridge drums', 'sample drums'] },
   // klassiekers en emulaties
   tp_mmb_acid:      { short: 'Acid',     kind: 'source', aliases: ['acid', '303', 'tb303', 'tb 303', 'bassline', 'acid bas'] },
+  tp_mmb_cz:        { short: 'CZ',       kind: 'source', aliases: ['cz', 'cz101', 'cz 101', 'casio cz', 'phase distortion', 'fasevervorming'] },
   tp_mmb_vltone:    { short: 'VL-Tone',  kind: 'source', aliases: ['vl tone', 'vltone', 'vl1', 'vl 1', 'casio', 'casio vl1', 'casio vl tone'] },
   tp_mmb_sid:       { short: 'SID',      kind: 'source', aliases: ['sid', 'c64', 'commodore', 'commodore 64', '6581', '8580', 'chiptune'] },
   tp_mmb_sid3:      { short: 'SID-3',    kind: 'source', aliases: ['sid3', 'sid 3', 'sid 3 osc', 'sid per stem'] },

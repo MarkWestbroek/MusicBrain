@@ -408,6 +408,28 @@ export const MODULE_HELP: Readonly<Record<string, ModuleHelp>> = {
       run: ['Start en stopt het ritme.', 'Starts and stops the rhythm.'],
     },
   },
+  tp_mmb_cz: {
+    about: ['Een stem zonder filter: DCW maakt een sinus scheef en daarmee feller.', 'A voice without a filter: DCW skews a sine wave to make it brighter.'],
+    controls: {
+      wave1: ['De golfvorm van lijn 1; het display toont de naam.', 'The waveform of line 1; the display shows its name.'],
+      wave2: ['De golfvorm van lijn 2.', 'The waveform of line 2.'],
+      dcw: ['Hoe fel de klank is (zoals de cutoff van een filter).', 'How bright the sound is (like a filter cutoff).'],
+      envamt: ['Hoeveel de blauwe envelope de klank opent (links van het midden: dicht).', 'How much the blue envelope opens the sound (left of centre: closes it).'],
+      keyfollow: ['Hoge noten minder fel.', 'Makes high notes less bright.'],
+      wattack: ['Hoe traag de klank opengaat.', 'How slowly the sound opens.'],
+      wdecay: ['Hoe traag hij weer dichtgaat.', 'How slowly it closes again.'],
+      wsustain: ['Hoe open hij blijft zolang je de toets vasthoudt.', 'How open it stays while you hold the key.'],
+      wrelease: ['Hoe traag hij dichtgaat na het loslaten.', 'How slowly it closes after you let go.'],
+      attack: ['Hoe traag de noot opkomt.', 'How slowly the note fades in.'],
+      decay: ['Hoe traag hij na de aanslag zakt.', 'How slowly it drops after the attack.'],
+      sustain: ['Het volume zolang je de toets vasthoudt.', 'The volume while you hold the key.'],
+      release: ['Hoe lang hij naklinkt na het loslaten.', 'How long it rings on after you let go.'],
+      interval: ['Lijn 2 in halve tonen hoger of lager.', 'Line 2 up or down in semitones.'],
+      fine: ['Lijn 2 een beetje vals: zweving.', 'Line 2 slightly out of tune: beating.'],
+      mix: ['De balans tussen lijn 1 en lijn 2.', 'The balance between line 1 and line 2.'],
+      ring: ['Vermenigvuldigt de twee lijnen: belachtig.', 'Multiplies the two lines: bell-like.'],
+    },
+  },
   tp_mmb_vltone: {
     about: ['De stem van de Casio VL-1: acht cijfers maken de klank.', 'The voice of the Casio VL-1: eight digits make the sound.'],
     controls: {
