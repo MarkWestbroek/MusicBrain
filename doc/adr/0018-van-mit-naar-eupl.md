@@ -42,13 +42,12 @@ iets te werken, niet als grondstof voor een gesloten product van een ander.
 - Een bijdragersverklaring (CLA), zodat bijdragen van anderen het uitgeven
   onder andere voorwaarden niet blokkeren. Advies: voeg tot die er is geen
   bijdragen van anderen samen.
-- De licentieregel op de modulepagina's (`editor/site/modules/`) en in het
-  marketingmateriaal (`doc/marketing/`) is bijgewerkt in de repo
-  (2026-12-30); de pagina's op musicbrain.nl moeten nog opnieuw
-  gepubliceerd worden.
 - Merkregistratie van de naam MusicBrain.
 
 ## Gevolgen
+- De licentieregel op de modulepagina's (`editor/site/modules/`, ook live op
+  musicbrain.nl) en in het marketingmateriaal (`doc/marketing/`) is bijgewerkt
+  op 2026-12-30.
 - GPL-code is niet langer uitgesloten op licentiegronden (de EUPL is
   verenigbaar met GPL en AGPL), maar zou het gesloten uitgeven van plugins
   wel blokkeren. De regel om GPL-code te mijden blijft daarom staan.
