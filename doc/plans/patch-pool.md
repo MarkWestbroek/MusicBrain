@@ -37,7 +37,8 @@ Een item in Imprint, domein "catalogus", met:
 | `description` | tekst van de maker: wat het is, hoe te spelen ("druk na de aanslag door") |
 | `pool` | `voorstel` · `experimenteel` · `centraal` · `vraag` (zie §4) |
 | `author` | de inzender (account of naam) |
-| `tags` | uit een taglijst: klankfamilie (lead, pad, bas, drums, fx), techniek (fm, subtractief, fysisch), stemmen, "heeft take" |
+| `tags` | zoektermen in de vorm `as/woord`, vijf assen (besluit Mark 2026-12-30, geen genre): `klank/` (lead, pad, bas, keys, koper, strijkers, koor, orgel, drums, fx, klokken), `techniek/` (subtractief, fm, fysisch, wavetable, sampler, sid, additief), `stemmen/` (mono, poly, zelfspelend), `sfeer/` (rustig, donker, helder, fel, dromerig, speels), `tijdperk/` (jaren-60, jaren-70, jaren-80, modern). De lijst staat in `TAG_AXES` (`sim/patchPool.ts`) |
+| `folder` | de map: de indeling, één per patch, gelijk aan de map in de editor (Klassiekers, VCO, Wavetable, FM, Physical modelling, Sampling, SID, Stemmen, Drums, Generatief, Effect, Onderzoek, Test). Tags zijn zoektermen, geen indeling (besluit Mark 2026-12-30). Imprint PR #203 |
 | `file` | het `.patch.json` (asset in de library) |
 | `syx` | het `.syx` (asset, optioneel maar standaard mee) |
 | `takes` | nul of meer take-groups uit de library: de demo's |

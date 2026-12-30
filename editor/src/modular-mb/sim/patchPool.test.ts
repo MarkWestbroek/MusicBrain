@@ -21,6 +21,9 @@ describe('patch-pool client', () => {
     expect(p).not.toHaveProperty('front');
     const f = buildProposal({ kind: 'proposal', title: 'x', description: '', tags: [], license: 'CC0', requires: req }, { file: { slug: 'f', kind: 'data', url: '' }, front: { slug: 'fr', kind: 'svg', url: '' } }, []);
     expect(f.front).toBe('asset:fr');
+    expect(f).not.toHaveProperty('folder');
+    const m = buildProposal({ kind: 'proposal', title: 'x', description: '', tags: [], folder: ' Klassiekers ', license: 'CC0', requires: req }, { file: { slug: 'f', kind: 'data', url: '' } }, []);
+    expect(m.folder).toBe('Klassiekers');
   });
   it('proposePatch: eerst de bestanden naar de library, dan POST /api/patches', async () => {
     const calls: { url: string; method: string; body?: unknown }[] = [];
@@ -120,9 +123,21 @@ describe('privé-pool', () => {
     const status = (n: number) => (async (url: string) => url.endsWith('/api/media')
       ? new Response(JSON.stringify({ assets: [{ slug: 'a', kind: 'data', url: '/a' }] }), { status: 201 })
       : new Response('{}', { status: n })) as unknown as typeof fetch;
-    await expect(updatePatch('x', fields, { group: 'g', patchJson: new Blob(['{}']) }, undefined, s, status(403))).rejects.toThrow(/Alleen de inzender/);
+    await expect(updatePatch('x', fields, { group: 'g', patchJson: new Blob(['{}']) }, undefined, s, status(403))).rejects.toThrow(/mag dit voorstel niet bijwerken/);
     await expect(updatePatch('x', fields, { group: 'g', patchJson: new Blob(['{}']) }, undefined, s, status(404))).rejects.toThrow(/niet \(meer\) in de pool/);
     await expect(updatePatch('x', fields, { group: 'g', patchJson: new Blob(['{}']) }, undefined, s, status(409))).rejects.toThrow(/CC0/);
+  });
+});
+
+describe('tags per as', () => {
+  it('axisTag zet een los woord uit de oude rij om, en laat de rest staan', async () => {
+    const { axisTag, TAG_AXES } = await import('./patchPool');
+    expect(axisTag('lead')).toBe('klank/lead');
+    expect(axisTag(' poly ')).toBe('stemmen/poly');
+    expect(axisTag('sfeer/rustig')).toBe('sfeer/rustig');
+    expect(axisTag('basisset')).toBe('basisset');
+    const all = TAG_AXES.flatMap((a) => a.words);
+    expect(new Set(all).size).toBe(all.length);   // een woord hoort bij één as
   });
 });
 

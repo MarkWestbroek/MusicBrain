@@ -18,7 +18,7 @@ import { patchSnapshot, slimSnapshot } from './midiRecorder';
 import { patchRequires, missingTypes } from './patchRequires';
 import { encodePatchSysex, joinSysex, SYSEX_CMD } from './patchSysex';
 import { buildConfigPayload } from '../teensyLink';
-import { proposePatch, promotePatch, updatePatch, listPool, fetchPatchFile, rememberOrigin, originOf, siteBase, assetUrl, type PoolItem, type Pool, type License } from './patchPool';
+import { proposePatch, promotePatch, updatePatch, listPool, fetchPatchFile, rememberOrigin, originOf, siteBase, assetUrl, TAG_AXES, axisTag, type PoolItem, type Pool, type License } from './patchPool';
 import { frontForPool, frontSvg } from '../frontSvg';
 import { recordDemo } from './demoTake';
 import { lastTakeFor, setLastTake, markUploaded, onLastTake } from './lastTakeStore';
@@ -72,7 +72,6 @@ export async function openFromPool(slug: string, s: LibrarySettings = loadLibrar
   return item.title;
 }
 
-const TAG_SUGGESTIONS = ['lead', 'pad', 'bas', 'drums', 'fx', 'keys', 'koper', 'strijkers', 'subtractief', 'fm', 'fysisch', 'wavetable', 'sampler', 'sid', 'mono', 'poly'];
 
 const overlay: React.CSSProperties = { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 62, display: 'flex', alignItems: 'center', justifyContent: 'center' };
 const panel: React.CSSProperties = { background: '#fff', color: '#0f172a', borderRadius: 8, padding: 18, width: 640, maxWidth: '94vw', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 12px 40px rgba(0,0,0,0.3)', fontSize: 13 };
@@ -112,7 +111,7 @@ function ProposeDialog({ patchId, onClose }: { patchId: string; onClose: () => v
       if (!live || !it || it.pool !== 'voorstel') return;
       setOrigin(it); setKind('update');
       setTitle(it.title); setDescription(it.description ?? '');
-      setTags(it.tags ?? []); if (it.license) setLicense(it.license);
+      setTags((it.tags ?? []).map(axisTag)); if (it.license) setLicense(it.license);
     }).catch(() => { /* zonder pool blijft het een gewoon voorstel */ });
     return () => { live = false; };
   }, [derivedFrom]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -163,7 +162,7 @@ function ProposeDialog({ patchId, onClose }: { patchId: string; onClose: () => v
       const frontDoc = frontSvg(frontForPool(patch, project), patch, project);
       if (kind === 'update' && origin) {
         // Zonder (nieuwe) take blijft de demo van het voorstel staan.
-        const r = await updatePatch(origin.slug, { title, description, tags, license, requires: req },
+        const r = await updatePatch(origin.slug, { title, description, tags, folder: patch.folder, license, requires: req },
           { group: `${group}-patch`, patchJson: new Blob([JSON.stringify(snap, null, 1)], { type: 'application/json' }), syx: new Blob([syx], { type: 'application/octet-stream' }),
             front: new Blob([frontDoc], { type: 'image/svg+xml' }) },
           takes.length ? takes : undefined, lib);
@@ -173,7 +172,7 @@ function ProposeDialog({ patchId, onClose }: { patchId: string; onClose: () => v
       }
       if (kind === 'update') return;
       const item = await proposePatch(
-        { kind, title, description, tags, license, requires: req, derivedFrom, question },
+        { kind, title, description, tags, folder: patch.folder, license, requires: req, derivedFrom, question },
         { group: `${group}-patch`, patchJson: new Blob([JSON.stringify(snap, null, 1)], { type: 'application/json' }), syx: new Blob([syx], { type: 'application/octet-stream' }),
           front: new Blob([frontDoc], { type: 'image/svg+xml' }) },
         takes, lib,
@@ -206,14 +205,21 @@ function ProposeDialog({ patchId, onClose }: { patchId: string; onClose: () => v
         {kind === 'question' && (
           <label style={lbl}>Je vraag <textarea value={question} onChange={(e) => setQuestion(e.target.value)} rows={3} style={{ width: '100%' }} placeholder="Ik probeer … maar …" /></label>
         )}
-        <div style={lbl}>Tags</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-          {TAG_SUGGESTIONS.map((t) => (
-            <button key={t} onClick={() => setTags((x) => x.includes(t) ? x.filter((y) => y !== t) : [...x, t])}
-              style={{ fontSize: 11, padding: '2px 8px', borderRadius: 10, border: '1px solid #cbd2d9', background: tags.includes(t) ? '#fefce8' : '#fff', fontWeight: tags.includes(t) ? 600 : 400 }}
-              aria-pressed={tags.includes(t)}>{t}</button>
-          ))}
-        </div>
+        <div style={lbl}>Tags (zoektermen; kies per rij wat past)</div>
+        {TAG_AXES.map((a) => (
+          <div key={a.axis} style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center', marginTop: 3 }}>
+            <span style={{ width: 62, fontSize: 11, color: '#6b7280' }}>{a.label}</span>
+            {a.words.map((w) => {
+              const t = `${a.axis}/${w}`;
+              return (
+                <button key={t} onClick={() => setTags((x) => x.includes(t) ? x.filter((y) => y !== t) : [...x, t])}
+                  style={{ fontSize: 11, padding: '2px 8px', borderRadius: 10, border: '1px solid #cbd2d9', background: tags.includes(t) ? '#fefce8' : '#fff', fontWeight: tags.includes(t) ? 600 : 400 }}
+                  aria-pressed={tags.includes(t)}>{w}</button>
+              );
+            })}
+          </div>
+        ))}
+        {tags.some((t) => !t.includes('/')) && <div style={{ fontSize: 11, color: '#6b7280', marginTop: 3 }}>Ook mee: {tags.filter((t) => !t.includes('/')).join(', ')}</div>}
         <div style={lbl}>Demo (take)</div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           {existing
@@ -229,7 +235,7 @@ function ProposeDialog({ patchId, onClose }: { patchId: string; onClose: () => v
           <label title="Iedereen mag alles, zonder voorwaarden"><input type="radio" checked={license === 'CC0'} onChange={() => setLicense('CC0')} /> CC0 (vrijgeven)</label>
         </div>
         <div style={{ color: '#6b7280', fontSize: 12, marginTop: 10 }}>
-          Mee: editor {req.editorVersion || '?'}, contract {req.firmwareContract || '?'}, {req.moduleTypes.length} moduletypes, .syx voor de Teensy
+          Mee: map {patch.folder?.trim() || '(geen; zet de patch in een map in de patchkiezer)'}, editor {req.editorVersion || '?'}, contract {req.firmwareContract || '?'}, {req.moduleTypes.length} moduletypes, .syx voor de Teensy
           {derivedFrom && kind !== 'update' ? `, afgeleid van "${derivedFrom}"` : ''}.
         </div>
         {msg && <div style={{ marginTop: 10, padding: '6px 8px', borderRadius: 6, background: msg.ok ? '#ecfdf5' : '#fef2f2', color: msg.ok ? '#065f46' : '#991b1b' }}>{msg.ok ? '✓ ' : '✕ '}{msg.text}</div>}
@@ -330,7 +336,7 @@ export function PoolList(): JSX.Element {
             <button key={p.id} onClick={() => setPool(p.id)} aria-pressed={pool === p.id} title={p.hint}
               style={pool === p.id ? { fontWeight: 700, background: '#e0f2fe' } : undefined}>{p.label}</button>
           ))}
-          <input value={tag} onChange={(e) => setTag(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void refresh(); }} placeholder="tag" style={{ width: 110, marginLeft: 8 }} />
+          <input value={tag} onChange={(e) => setTag(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void refresh(); }} placeholder="tag, bv. sfeer/rustig" title="Filter op één tag, in de vorm as/woord: klank/pad, techniek/fm, stemmen/poly, sfeer/rustig, tijdperk/jaren-80" style={{ width: 150, marginLeft: 8 }} />
           <button onClick={() => void refresh()} disabled={busy === 'lijst'}>{busy === 'lijst' ? '…' : '↻'}</button>
           {items && <span style={{ color: '#6b7280', fontSize: 12 }}>{items.length} patch{items.length === 1 ? '' : 'es'}</span>}
         </div>
@@ -353,7 +359,7 @@ export function PoolList(): JSX.Element {
                 {it.pool === 'vraag' && it.question && <div style={{ marginTop: 2 }}><em>Vraag:</em> {it.question}{it.answered ? ' ✓ beantwoord' : ''}</div>}
                 <div style={{ color: '#6b7280', fontSize: 12, marginTop: 2 }}>
                   {it.requires ? `editor ${it.requires.editorVersion || '?'} · contract ${it.requires.firmwareContract || '?'} · ${it.requires.moduleTypes.length} moduletypes` : ''}
-                  {it.license ? ` · ${it.license}` : ''}{it.derivedFrom ? ` · afgeleid van ${it.derivedFrom}` : ''}
+                  {it.folder ? ` · map ${it.folder}` : ''}{it.license ? ` · ${it.license}` : ''}{it.derivedFrom ? ` · afgeleid van ${it.derivedFrom}` : ''}
                 </div>
                 {missing.length > 0 && <div style={{ color: '#b45309', fontSize: 12, marginTop: 2 }}>⚠ Deze editor kent {missing.join(', ')} niet; laden kan, maar die modules blijven stil.</div>}
                 {it.slug in demos && demos[it.slug] && <audio controls preload="none" src={demos[it.slug]!} style={{ height: 28, marginTop: 4 }} />}

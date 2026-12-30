@@ -2,7 +2,7 @@
 //
 // Contract met Imprint (2026-10-02):
 //   POST /api/patches   Bearer (scope patch:propose), JSON:
-//     { kind: "proposal"|"question"|"private", title, description, tags[], license,
+//     { kind: "proposal"|"question"|"private", title, description, tags[], folder?, license,
 //       file: "asset:<id>", syx?: "asset:<id>", takes?: group-slug[],
 //       requires, derivedFrom?: patch-slug, question?: string }
 //     → het item; pool wordt door de regel voorstel/vraag/prive, author uit het token.
@@ -28,6 +28,8 @@ export interface PoolItem {
   pool: Pool;
   author?: string;
   tags?: string[];
+  /** De map (indeling); leeg = niet ingedeeld. Imprint PR #203. */
+  folder?: string;
   license?: License;
   file: string;              // "asset:<id>"
   syx?: string;
@@ -48,12 +50,35 @@ export interface PoolItem {
   syxUrl?: string;
 }
 
+/**
+ * De tags van de pool, per as (besluit Mark 2026-12-30; geen genre). Een tag
+ * is `as/woord`, bv. `klank/pad`; de pagina's op musicbrain.nl maken per as
+ * een rij knoppen. De map (`folder`) is de indeling en staat hier niet in.
+ */
+export const TAG_AXES: { axis: string; label: string; words: string[] }[] = [
+  { axis: 'klank', label: 'Klank', words: ['lead', 'pad', 'bas', 'keys', 'koper', 'strijkers', 'koor', 'orgel', 'drums', 'fx', 'klokken'] },
+  { axis: 'techniek', label: 'Techniek', words: ['subtractief', 'fm', 'fysisch', 'wavetable', 'sampler', 'sid', 'additief'] },
+  { axis: 'stemmen', label: 'Stemmen', words: ['mono', 'poly', 'zelfspelend'] },
+  { axis: 'sfeer', label: 'Sfeer', words: ['rustig', 'donker', 'helder', 'fel', 'dromerig', 'speels'] },
+  { axis: 'tijdperk', label: 'Tijdperk', words: ['jaren-60', 'jaren-70', 'jaren-80', 'modern'] },
+];
+
+/** Een los woord uit de oude vaste rij (`lead`, `poly`) → `as/woord`; al in die vorm of onbekend: ongewijzigd. */
+export function axisTag(tag: string): string {
+  const t = tag.trim();
+  if (!t || t.includes('/')) return t;
+  const a = TAG_AXES.find((x) => x.words.includes(t));
+  return a ? `${a.axis}/${t}` : t;
+}
+
 export interface Proposal {
   /** private = in je eigen privé-lijst; later alsnog voor te stellen (promotePatch). */
   kind: 'proposal' | 'question' | 'private';
   title: string;
   description: string;
   tags: string[];
+  /** De map van de patch in de editor (`patch.folder`); de pool groepeert erop. */
+  folder?: string;
   license: License;
   requires: PatchRequires;
   derivedFrom?: string;
@@ -79,6 +104,7 @@ export function buildProposal(p: Proposal, files: { file: UploadedAsset; syx?: U
     tags: [...new Set(p.tags.map((t) => t.trim()).filter(Boolean))],
     license: p.license, file: assetRef(files.file), requires: p.requires,
   };
+  if (p.folder?.trim()) out.folder = p.folder.trim();
   if (files.syx) out.syx = assetRef(files.syx);
   if (files.front) out.front = assetRef(files.front);
   if (takes.length) out.takes = takes;
@@ -197,13 +223,14 @@ export async function promotePatch(
  * Een eigen voorstel bijwerken op de slug die het al heeft (beoordelen in de
  * editor: openen, verbeteren, terugsturen). Nieuwe bestanden naar de library,
  * dan PATCH /api/patches/<slug> met de inhoud. `takes` weglaten = de demo
- * blijft zoals hij was; meegeven = vervangen. De server laat alleen de
- * inzender toe (403 bij een ander) en zet een patch uit Basisset of Lab terug
- * op voorstel; de aanroeper biedt dit daarom alleen bij een voorstel aan.
+ * blijft zoals hij was; meegeven = vervangen. De server laat de inzender toe,
+ * en een beheerder of redacteur (403 bij een ander), en zet een patch uit
+ * Basisset of Lab bij een inhoudelijke wijziging terug op voorstel; de
+ * aanroeper biedt dit daarom alleen bij een voorstel aan.
  */
 export async function updatePatch(
   slug: string,
-  p: Pick<Proposal, 'title' | 'description' | 'tags' | 'license' | 'requires'>,
+  p: Pick<Proposal, 'title' | 'description' | 'tags' | 'folder' | 'license' | 'requires'>,
   files: { group: string; patchJson: Blob; syx?: Blob | null; front?: Blob | null },
   takes: string[] | undefined,
   s: LibrarySettings,
@@ -223,6 +250,7 @@ export async function updatePatch(
     tags: [...new Set(p.tags.map((t) => t.trim()).filter(Boolean))],
     license: p.license, requires: p.requires, file: assetRef(file),
   };
+  if (p.folder?.trim()) body.folder = p.folder.trim();
   if (syx) body.syx = assetRef(syx);
   if (front) body.front = assetRef(front);
   if (takes) body.takes = takes;
@@ -233,7 +261,7 @@ export async function updatePatch(
     });
   } catch (err) { throw new LibraryError(`Pool niet bereikbaar (${err instanceof Error ? err.message : String(err)}).`); }
   if (res.status === 404) throw new LibraryError('Dit voorstel staat niet (meer) in de pool, of het is van een ander account.');
-  if (res.status === 403) throw new LibraryError('Alleen de inzender kan dit voorstel bijwerken (het account achter dit token is een ander), of het token mist het recht om patches voor te stellen.');
+  if (res.status === 403) throw new LibraryError('Dit token mag dit voorstel niet bijwerken: dat kan de inzender zelf, of een beheerder of redacteur; of het token mist het recht om patches voor te stellen.');
   if (res.status === 409) throw new LibraryError('Deze patch is CC0 vrijgegeven; dat kan niet terug naar CC BY.');
   if (!res.ok) await fail(res, 'Bijwerken');
   const j = await res.json() as { slug?: string; pool?: Pool; changed?: string[]; requeued?: boolean };
