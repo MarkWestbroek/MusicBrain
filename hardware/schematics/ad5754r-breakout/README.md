@@ -4,7 +4,12 @@
 ±10 V-uitgangen zonder een slot te gebruiken; jacks via de jack4.
 
 **Status**: schema ERC-schoon; PCB volledig geroute (DRC 0 fouten,
-0 unconnected). Bord: 50×35 mm, 2 lagen. Rev 2.1.
+0 unconnected). Bord: 50×35 mm, 2 lagen. Rev 2.2.
+
+> **Rev 2.2 (2026-12-25) vervangt 2.1.** Soldeerjumper **JP1** (achterzijde,
+> standaard open) tussen SDO en J1 pin 3. De AD5754 laat SDO niet los als
+> SYNC hoog is; aan een hub van het busboard stoorde hij zo de gedeelde
+> MISO-lijn. Verder is het bord gelijk aan 2.1.
 
 > **Rev 2.1 (2026-12-24) vervangt 2.0 — rev 2.0 niet bestellen.** VREF hing aan
 > pin 8 van de ADR421; dat is een testpin (TP, niet aansluiten). De uitgang
@@ -41,11 +46,12 @@ van het busboard (of rechtstreeks op een Teensy op breadboard).
 
 Mode 1 (CPOL=0, CPHA=1), max 30 MHz; data wordt in de DAC gelatcht op de
 stijgende flank van SYNC. Teensy 4.1 direct: SCLK=13, SDIN=11(MOSI),
-SDO=12(MISO), SYNC=10(CS) — of via het busboard op een hub (CS7/CS8).
+SDO=12(MISO, alleen met JP1 dicht), SYNC=10(CS) — of via het busboard op een
+hub (CS7/CS8; laat JP1 dan open).
 
 ## Aansluitingen
 
-- **J1** (2×5 IDC): 1 GND, 2 SYNC, 3 SDO, 4 SDIN, 5 SCLK, 6 GND, 7 +3V3,
+- **J1** (2×5 IDC): 1 GND, 2 SYNC, 3 SDO (via JP1, standaard open), 4 SDIN, 5 SCLK, 6 GND, 7 +3V3,
   8 GND, 9 −12V, 10 +12V — identiek aan de hub-headers op het busboard.
 - **J2** (1×5): 1 = GND, 2–5 = OUT A..D (het jack4-printje-contract).
 

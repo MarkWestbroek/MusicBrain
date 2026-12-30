@@ -17,8 +17,11 @@ import os
 
 OUT_DIR = r"d:\Git\Muziek\MusicBrain\hardware\schematics\musicbrain-dac8"
 os.makedirs(OUT_DIR, exist_ok=True)
-DATE = "2026-12-24"
-REV = "2.1"   # 2.1: ADR421 VOUT = pin 6 (2.0 had pin 8 = TP)
+DATE = "2026-12-25"
+REV = "2.2"   # 2.1: ADR421 VOUT = pin 6 (2.0 had pin 8 = TP)
+              # 2.2: JP1 (open) tussen U2.SDO en MISO - de AD5754 laat SDO
+              #      niet los bij SYNC hoog (alleen via het SDO-disable-bit),
+              #      dus stoorde hij andere kaarten op de gedeelde MISO
 
 GEBRUIKT = {'GND', '+12V', '-12V', '+3V3', '/SCLK', '/MOSI', '/MISO', '/CS',
             '/LDAC'}
@@ -45,6 +48,7 @@ s = Sch("d0900000-0000-4000-8000-000000000000", "musicbrain-dac8",
          "LDAC = buslijn (sample-synchrone updates); offset binary (BIN->DVCC)"))
 s.libs += [R_SYM, C_SYM, CP_SYM, FLAG_SYM,
            conn_symbol("Conn_02x12", 12), conn1_symbol("Conn_01x10", 10),
+           conn1_symbol("Conn_01x02", 2),
            box_symbol("AD5754", AD_L, AD_R, width=20.32),
            # ADR421 SOIC-8 per datasheet Rev. J p.9: 2 VIN, 4 GND, 5 TRIM,
            # 6 VOUT; 1 en 8 = TP (testpin, NIET aansluiten), 3/7 NIC
@@ -87,7 +91,7 @@ for k in range(10):
 
 # 2x AD5754
 for un, ux, sfx, sdin, sdo in (("U1", 120, "1", "MOSI", "DAISY"),
-                               ("U2", 190, "2", "DAISY", "MISO")):
+                               ("U2", 190, "2", "DAISY", "SDO2")):
     s.component("Custom:AD5754", un, "AD5754BREZ", ux, 120, 0,
                 "Package_SO:HTSSOP-24-1EP_4.4x7.8mm_P0.65mm_EP3.2x5mm")
     L = ["-12V!", None, f"VA{sfx}", f"VB{sfx}", "+3V3!", None, "CS", "SCLK",
@@ -128,6 +132,14 @@ s.wire(250 - 11.43, 121.27, 250 - 16.51, 121.27)
 s.power("power:GND", 250 - 16.51, 121.27)
 s.wire(250 + 11.43, 118.73, 250 + 16.51, 118.73)
 s.label("VREF", 250 + 16.51, 118.73)
+
+# JP1: soldeerjumper U2.SDO -> MISO (open = MISO vrij; dicht = teruglezen)
+s.component("Custom:Conn_01x02", "JP1", "MISO (open)", 320, 185, 0,
+            "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm")
+s.wire(320 - 7.62, 185 - 1.27, 320 - 12.7, 185 - 1.27)
+s.label("SDO2", 320 - 12.7, 185 - 1.27)
+s.wire(320 - 7.62, 185 + 1.27, 320 - 12.7, 185 + 1.27)
+s.label("MISO", 320 - 12.7, 185 + 1.27)
 
 # CLR-pullup + serie-R's
 s.component("Device:R", "R1", "10k", 250, 145, 0, "Resistor_SMD:R_0805_2012Metric")
@@ -172,14 +184,16 @@ for k, rail in enumerate(("+12V", "-12V", "+3V3", "GND")):
             vx=x1, vy=(150 + 3.81 if rail in ("GND", "-12V") else 150 - 3.302))
     s.flag(x1 + 5.08, 150)
 s.text("DAC8 gen 2: 2x AD5754 in daisy-chain: MOSI -> U1.SDIN, U1.SDO -> U2.SDIN,\\n"
-       "U2.SDO -> MISO (48-bit frames, 1x CS). LDAC = buslijn -> beide chips.\\n"
+       "U2.SDO -> JP1 -> MISO (48-bit frames, 1x CS). LDAC = buslijn -> beide chips.\\n"
+       "JP1 OPEN laten: de AD5754 laat SDO niet los bij CS hoog. Alleen dichten om terug te lezen\\n"
+       "(dan in firmware het SDO-disable-bit zetten zolang er andere MISO-kaarten op de bus zitten).\\n"
        "Offset binary (BIN->DVCC); ADR421 2.5V ref; uit = +-10V range.\\n"
        "Kanaal->DAC: CV1=U1.B CV2=U1.A CV3=U1.C CV4=U1.D CV5=U2.A ... CV8=U2.D", 20, 30)
 s.write(OUT_DIR + r"\musicbrain-dac8.kicad_sch")
 
 # ================= PCB =================
 NETS = (['', '+12V', '-12V', '+3V3', 'GND', '/SCLK', '/MOSI', '/MISO', '/CS',
-         '/LDAC', '/CLR', '/DAISY', '/VREF']
+         '/LDAC', '/CLR', '/DAISY', '/VREF', '/SDO2']
         + [f'/CV{k}' for k in range(1, 9)]
         + ['/VA1', '/VB1', '/VC1', '/VD1', '/VA2', '/VB2', '/VC2', '/VD2'])
 BX0, BX1 = 110.0, 170.0                   # 60 mm (afslank-ronde)
@@ -220,7 +234,7 @@ b.fp('Package_SO.pretty\\HTSSOP-24-1EP_4.4x7.8mm_P0.65mm_EP3.2x5mm.kicad_mod',
      'U1', 'AD5754BREZ', 131.0, 122.0, 0, admap('1', '/MOSI', '/DAISY'))
 b.fp('Package_SO.pretty\\HTSSOP-24-1EP_4.4x7.8mm_P0.65mm_EP3.2x5mm.kicad_mod',
      'Package_SO:HTSSOP-24-1EP_4.4x7.8mm_P0.65mm_EP3.2x5mm',
-     'U2', 'AD5754BREZ', 145.0, 122.0, 0, admap('2', '/DAISY', '/MISO'))
+     'U2', 'AD5754BREZ', 145.0, 122.0, 0, admap('2', '/DAISY', '/SDO2'))
 # referentie + CLR-pullup in de oosthoek
 b.fp('Package_SO.pretty\\SOIC-8_3.9x4.9mm_P1.27mm.kicad_mod',
      'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm', 'U3', 'ADR421',
@@ -278,6 +292,50 @@ if os.path.exists(ses):
     assert tuple(_pts[0]) == (163.3526, 121.1873)
     b.tracks[_oud[0]] = (_n, _l, _w, [_pts[0], (163.3526, 118.0),
                          (161.9876, 116.635), P['U3']['6']])
+    # rev 2.2: JP1 in het bestaande MISO-spoor (B.Cu, verticaal stuk op
+    # x=147,1487). Noord van de jumper heet het net voortaan /SDO2.
+    _JX, _JYN, _JYS = 147.1487, 127.6014, 132.5413
+    _JC = 130.4                               # hart van de jumper
+    _mi, _sd = b.NI['/MISO'], b.NI['/SDO2']
+    _nieuw, _kruis = [], 0
+    for _n, _l, _w, _pts in b.tracks:
+        if _n != _mi:
+            _nieuw.append((_n, _l, _w, _pts)); continue
+        for _a, _b in zip(_pts, _pts[1:]):
+            _ys = sorted((_a[1], _b[1]))
+            if _ys[1] <= _JYN + 0.01:
+                _nieuw.append((_sd, _l, _w, (_a, _b)))
+            elif _ys[0] >= _JYS - 0.01:
+                _nieuw.append((_mi, _l, _w, (_a, _b)))
+            else:
+                assert _l == 'B.Cu' and abs(_a[0] - _JX) < 0.01 and abs(_b[0] - _JX) < 0.01, \
+                    'verse SES? JP1 opnieuw plaatsen'
+                _nieuw.append((_sd, _l, _w, ((_JX, _JYN), (_JX, _JC - 0.65))))
+                _nieuw.append((_mi, _l, _w, ((_JX, _JC + 0.65), (_JX, _JYS))))
+                _kruis += 1
+    assert _kruis == 1, 'verse SES? JP1 opnieuw plaatsen'
+    b.tracks[:] = _nieuw
+    b.vias[:] = [((_sd if (_n == _mi and _y < _JYN) else _n), _x, _y)
+                 for _n, _x, _y in b.vias]
+    b.raw_fp(f'''  (footprint "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm"
+    (layer "B.Cu")
+    (uuid "{b.uid()}")
+    (at {_JX} {_JC})
+    (descr "Soldeerjumper, open: U2.SDO los van MISO")
+    (property "Reference" "JP1" (at 2.6 0 90) (layer "B.SilkS")
+      (effects (font (size 0.8 0.8) (thickness 0.12)) (justify mirror)))
+    (property "Value" "MISO (open)" (at -2.2 0 90) (layer "B.Fab")
+      (effects (font (size 0.8 0.8) (thickness 0.12)) (justify mirror)))
+    (attr exclude_from_pos_files exclude_from_bom)
+    (fp_rect (start -1.25 -1.65) (end 1.25 1.65)
+      (stroke (width 0.05) (type solid)) (fill no) (layer "B.CrtYd"))
+    (fp_rect (start -1.0 -1.4) (end 1.0 1.4)
+      (stroke (width 0.12) (type solid)) (fill no) (layer "B.SilkS"))
+    (pad "1" smd rect (at 0 -0.65) (size 1.5 1) (layers "B.Cu" "B.Mask")
+      (net {_sd} "/SDO2"))
+    (pad "2" smd rect (at 0 0.65) (size 1.5 1) (layers "B.Cu" "B.Mask")
+      (net {_mi} "/MISO"))
+  )''')
     print(f"snap_stubs: {b.snap_stubs()} stubs aangevuld")
 
 # GND-hechtvia's: hoeken/randen + eiland-via's uit gnd_stitch.json

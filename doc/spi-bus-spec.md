@@ -132,6 +132,12 @@ pin header 2×12 aan de onderrand.
    74HC(T)595 = mode 0 (latch op CS↑).
 5. Kaarten die MISO niet gebruiken laten pin 11 onaangesloten (nooit hard aan
    GND/3V3 knopen).
+   **DAC's met een daisy-uitgang horen daar ook bij** (2026-12-25): de AD5754
+   (SDO) en de DAC128S085 (DOUT) laten hun uitgang niet los als CS hoog is.
+   Op dac8, vca8 en de AD5754-breakout zit daarom een soldeerjumper in die
+   lijn, standaard open. Een nieuwe kaart die MISO aanstuurt, moet aantonen
+   dat hij tri-state gaat (datasheet) of een buffer met OE = CS krijgen
+   (zoals de 74LVC1G125 op gatein8).
 6. Hot-pluggen van kaarten: niet doen (geen buffered backplane in v1).
 
 ## Geplande kaarten

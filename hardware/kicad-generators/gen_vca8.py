@@ -32,8 +32,9 @@ import os
 
 OUT_DIR = r"d:\Git\Muziek\MusicBrain\hardware\schematics\musicbrain-vca8"
 os.makedirs(OUT_DIR, exist_ok=True)
-DATE = "2026-07-20"
-REV = "0.1"
+DATE = "2026-12-25"
+REV = "0.2"   # 0.2: JP1 (open) tussen DOUT en MISO - de DAC128S085 stuurt
+              #      DOUT altijd aan en stoorde zo andere kaarten op MISO
 
 # LDAC ongebruikt: DAC128S085 heeft geen hardware-LDAC (sync = software)
 GEBRUIKT = {'GND', '+12V', '-12V', '+3V3', '/SCLK', '/MOSI', '/MISO', '/CS'}
@@ -69,6 +70,7 @@ s = Sch("dca80000-0000-4000-8000-000000000000", "musicbrain-vca8",
          "VC: 0V=unity, 3V3=-100dB (-33mV/dB); geen LDAC (sw-sync); DIN<-MOSI"))
 s.libs += [R_SYM, C_SYM, CP_SYM, FLAG_SYM,
            conn_symbol("Conn_02x12", 12), conn1_symbol("Conn_01x10", 10),
+           conn1_symbol("Conn_01x02", 2),
            box_symbol("SSI2164", SSI_L, SSI_R),
            box_symbol("TL074", TL_L, TL_R),
            box_symbol("DAC128S085", DAC_L, DAC_R),
@@ -154,8 +156,15 @@ for un, uy, b0 in (("U3", 105, 1), ("U4", 155, 5)):
 s.component("Custom:DAC128S085", "U5", "DAC128S085CIMTX", 245, 130, 0,
             "Package_SO:TSSOP-16_4.4x5mm_P0.65mm")
 wire_box(245, 130, 8,
-         ["MOSI", "MISO", "CV1", "CV2", "CV3", "CV4", "+3V3!", "+3V3!"],
+         ["MOSI", "DOUT", "CV1", "CV2", "CV3", "CV4", "+3V3!", "+3V3!"],
          ["SCLK", "CS", "CV5", "CV6", "CV7", "CV8", "GND!", "+3V3!"])
+# JP1: soldeerjumper DOUT -> MISO (open = MISO vrij; dicht = daisy/VCA16)
+s.component("Custom:Conn_01x02", "JP1", "MISO (open)", 290, 130, 0,
+            "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm")
+s.wire(290 - 7.62, 130 - 1.27, 290 - 12.7, 130 - 1.27)
+s.label("MISO", 290 - 12.7, 130 - 1.27)
+s.wire(290 - 7.62, 130 + 1.27, 290 - 12.7, 130 + 1.27)
+s.label("DOUT", 290 - 12.7, 130 + 1.27)
 
 # per-kanaal passieven (8 kolommen, labels west/oost)
 for k in range(1, 9):
@@ -218,7 +227,8 @@ for k, rail in enumerate(("+12V", "-12V", "+3V3", "GND")):
             vx=x1, vy=(160 + 3.81 if rail in ("GND", "-12V") else 160 - 3.302))
     s.flag(x1 + 5.08, 160)
 
-s.text("VCA8: 1x DAC128S085 octaal 12-bit (DIN <- MOSI, DOUT -> MISO daisy, SYNC <- CS,\\n"
+s.text("VCA8: 1x DAC128S085 octaal 12-bit (DIN <- MOSI, DOUT -> JP1 -> MISO, SYNC <- CS,\\n"
+       "JP1 OPEN laten: DOUT wordt altijd aangestuurd en stoort anders de gedeelde MISO.\\n"
        "VA = VREF1 = VREF2 = +3V3 -> out 0..3V3). GEEN hardware-LDAC: sync via software\\n"
        "(WRM + gelijktijdige update). VC: 0V = unity, 3V3 = -100dB (-33mV/dB).\\n"
        "POR = 0V = unity = kort vol volume bij power-up; fw schrijft eerst alles op -100dB.\\n"
@@ -227,7 +237,7 @@ s.text("VCA8: 1x DAC128S085 octaal 12-bit (DIN <- MOSI, DOUT -> MISO daisy, SYNC
 s.write(OUT_DIR + r"\musicbrain-vca8.kicad_sch")
 
 # ================= PCB =================
-NETS = ['', '+12V', '-12V', '+3V3', 'GND', '/SCLK', '/MOSI', '/MISO', '/CS']
+NETS = ['', '+12V', '-12V', '+3V3', 'GND', '/SCLK', '/MOSI', '/MISO', '/CS', '/DOUT']
 for k in range(1, 9):
     NETS += [f'/AIN{k}', f'/IIN{k}', f'/ST{k}', f'/IOUT{k}', f'/OUT{k}',
              f'/AOUT{k}', f'/CV{k}', f'/VC{k}']
@@ -258,7 +268,7 @@ def tlmap(b0):
 def dacmap():
     # TSSOP-16: 1=DIN 2=DOUT 3=A 4=B 5=C 6=D 7=VA 8=VREF1
     #          16=SCLK 15=SYNC 14=E 13=F 12=G 11=H 10=GND 9=VREF2
-    m = {'1': '/MOSI', '2': '/MISO', '3': '/CV1', '4': '/CV2', '5': '/CV3',
+    m = {'1': '/MOSI', '2': '/DOUT', '3': '/CV1', '4': '/CV2', '5': '/CV3',
          '6': '/CV4', '7': '+3V3', '8': '+3V3', '9': '+3V3', '10': 'GND',
          '11': '/CV8', '12': '/CV7', '13': '/CV6', '14': '/CV5',
          '15': '/CS', '16': '/SCLK'}
@@ -340,6 +350,33 @@ ses = os.path.join(OUT_DIR, "musicbrain-vca8.ses")
 if os.path.exists(ses):
     nt, nv = apply_ses(b, ses)
     print(f"SES: {nt} sporen, {nv} vias overgenomen")
+    # rev 0.2: JP1 in het bestaande MISO-spoor (F.Cu, verticaal stuk op
+    # x=144,9885). Noord van de jumper (naar U5) heet het net /DOUT.
+    _JX, _JYN, _JYS, _JC = 144.9885, 123.6776, 141.4339, 131.0
+    b.fp('Jumper.pretty\\SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm.kicad_mod',
+         'Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm', 'JP1', 'MISO (open)',
+         _JX, _JC, 90, b.nm({'1': '/MISO', '2': '/DOUT'}))
+    assert P['JP1']['2'][1] < P['JP1']['1'][1], 'JP1: pad 2 hoort noord'
+    _mi, _do = b.NI['/MISO'], b.NI['/DOUT']
+    _nieuw, _kruis = [], 0
+    for _n, _l, _w, _pts in b.tracks:
+        if _n != _mi:
+            _nieuw.append((_n, _l, _w, _pts)); continue
+        for _a, _b in zip(_pts, _pts[1:]):
+            _ys = sorted((_a[1], _b[1]))
+            if _ys[1] <= _JYN + 0.01:
+                _nieuw.append((_do, _l, _w, (_a, _b)))
+            elif _ys[0] >= 138.0:
+                _nieuw.append((_mi, _l, _w, (_a, _b)))
+            else:
+                assert _l == 'F.Cu' and abs(_a[0] - _JX) < 0.01 and abs(_b[0] - _JX) < 0.01, \
+                    'verse SES? JP1 opnieuw plaatsen'
+                _nieuw.append((_do, _l, _w, ((_JX, _JYN), tuple(P['JP1']['2']))))
+                _nieuw.append((_mi, _l, _w, (tuple(P['JP1']['1']), (_JX, _JYS))))
+                _kruis += 1
+    assert _kruis == 1, 'verse SES? JP1 opnieuw plaatsen'
+    b.tracks[:] = _nieuw
+    assert not [v for v in b.vias if v[0] == _mi], 'MISO-via: net nalopen'
     print(f"snap_stubs: {b.snap_stubs()} stubs aangevuld")
 
 # GND-hechtvia's: hoeken/randen + eiland-via's uit gnd_stitch.json
@@ -357,4 +394,4 @@ if os.path.exists(_sf):
     print('gnd_stitch-via\'s:', len(_st))
 
 b.write(OUT_DIR + r"\musicbrain-vca8.kicad_pcb")
-print("written musicbrain-vca8 (gen 2, rev 0.1)")
+print("written musicbrain-vca8 (gen 2, rev {REV})")

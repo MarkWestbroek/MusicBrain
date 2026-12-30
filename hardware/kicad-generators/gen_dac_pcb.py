@@ -106,7 +106,7 @@ def fmt(v):
 NETS = ['', '+12V', '-12V', '+3V3', 'GND', '/SCLK', '/SDIN', '/SDO', '/SYNC',
         '/VOUTA', '/VOUTB', '/VOUTC', '/VOUTD', '/VREF',
         'Net-(J2-Pin_2)', 'Net-(J2-Pin_3)', 'Net-(J2-Pin_4)', 'Net-(J2-Pin_5)',
-        'Net-(U1-~{CLR})']
+        'Net-(U1-~{CLR})', '/MISO']
 NI = {name: i for i, name in enumerate(NETS)}
 
 def nm(mapping):
@@ -119,7 +119,7 @@ U1_MAP = nm({'1': '-12V', '3': '/VOUTA', '4': '/VOUTB', '5': '+3V3',
              '22': '/VOUTD', '23': '/VOUTC', '24': '+12V', '25': '-12V'})
 # ADR421: VOUT = pin 6; pin 8 = TP, niet aansluiten (datasheet Rev. J p.9)
 U2_MAP = nm({'2': '+12V', '4': 'GND', '6': '/VREF'})
-J1_MAP = nm({'1': 'GND', '2': '/SYNC', '3': '/SDO', '4': '/SDIN', '5': '/SCLK',
+J1_MAP = nm({'1': 'GND', '2': '/SYNC', '3': '/MISO', '4': '/SDIN', '5': '/SCLK',
              '6': 'GND', '7': '+3V3', '8': 'GND', '9': '-12V', '10': '+12V'})
 J2_MAP = nm({'1': 'GND', '2': 'Net-(J2-Pin_2)', '3': 'Net-(J2-Pin_3)', '4': 'Net-(J2-Pin_4)', '5': 'Net-(J2-Pin_5)'})
 
@@ -194,8 +194,8 @@ header = f'''(kicad_pcb
   (paper "A4")
   (title_block
     (title "MusicBrain - AD5754 Quad DAC Breakout")
-    (date "2026-12-24")
-    (rev "2.1")
+    (date "2026-12-25")
+    (rev "2.2")
     (company "MusicBrain project")
   )
   (layers
@@ -234,7 +234,7 @@ edge = f'''
   (gr_rect (start {BX0} {BY0}) (end {BX1} {BY1})
     (stroke (width 0.1) (type default)) (fill none)
     (layer "Edge.Cuts") (uuid "b0000000-0000-4000-8000-0000000000e1"))
-  (gr_text "AD5754 DAC breakout  rev 2.1" (at 125 137.5 0) (layer "F.SilkS")
+  (gr_text "AD5754 DAC breakout  rev 2.2" (at 125 137.5 0) (layer "F.SilkS")
     (uuid "b0000000-0000-4000-8000-0000000000t1")
     (effects (font (size 1.2 1.2) (thickness 0.2))))
 '''
@@ -280,8 +280,32 @@ T('/SCLK', 'B.Cu', SW, (105.5, 117.08), (106.77, 118.35), (119.9, 118.35),
 V('/SCLK', 120.3, 118.975)
 T('/SCLK', 'F.Cu', SW, (120.3, 118.975), (122.125, 118.975))
 # SDO: west channel on B.Cu, around the bottom, up east of the chip
-T('/SDO', 'B.Cu', SW, (105.5, 114.54), (103.4, 115.4), (103.4, 127.6),
-  (129.0, 127.6), (129.0, 119.625))
+# rev 2.2: soldeerjumper JP1 (open) in dit spoor. De AD5754 laat SDO niet los
+# bij SYNC hoog; op een gedeelde MISO (busboard-hub) stoort hij dan andere
+# kaarten. J1-zijde heet /MISO, chip-zijde blijft /SDO.
+JPX, JPY = 126.6, 127.6
+T('/MISO', 'B.Cu', SW, (105.5, 114.54), (103.4, 115.4), (103.4, 127.6),
+  (JPX - 0.65, JPY))
+T('/SDO', 'B.Cu', SW, (JPX + 0.65, JPY), (129.0, 127.6), (129.0, 119.625))
+fp_texts.append(f'''  (footprint "Jumper:SolderJumper-2_P1.3mm_Open_Pad1.0x1.5mm"
+    (layer "B.Cu")
+    (uuid "b0000000-0000-4000-8000-0000000000d1")
+    (at {JPX} {JPY})
+    (descr "Soldeerjumper, open: SDO los van MISO (J1 pin 3)")
+    (property "Reference" "JP1" (at 0 -1.9 0) (layer "B.SilkS")
+      (effects (font (size 0.8 0.8) (thickness 0.12)) (justify mirror)))
+    (property "Value" "MISO (open)" (at 0 1.9 0) (layer "B.Fab")
+      (effects (font (size 0.8 0.8) (thickness 0.12)) (justify mirror)))
+    (attr exclude_from_pos_files exclude_from_bom)
+    (fp_rect (start -1.65 -1.25) (end 1.65 1.25)
+      (stroke (width 0.05) (type solid)) (fill no) (layer "B.CrtYd"))
+    (fp_rect (start -1.4 -1.0) (end 1.4 1.0)
+      (stroke (width 0.12) (type solid)) (fill no) (layer "B.SilkS"))
+    (pad "1" smd rect (at 0.65 0) (size 1 1.5) (layers "B.Cu" "B.Mask")
+      (net {NI['/SDO']} "/SDO"))
+    (pad "2" smd rect (at -0.65 0) (size 1 1.5) (layers "B.Cu" "B.Mask")
+      (net {NI['/MISO']} "/MISO"))
+  )''')
 V('/SDO', 129.0, 119.625)
 T('/SDO', 'F.Cu', SW, (129.0, 119.625), (127.875, 119.625))
 # --- +3V3: trunk under the chip + B.Cu west lane to BIN (pin 5) ---

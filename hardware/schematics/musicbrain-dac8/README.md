@@ -5,7 +5,12 @@ modules aan: sequenties, LFO's, envelopes of random spanningen naar
 elke Eurorack-ingang, sample-synchroon over alle kanalen (LDAC).
 Combineer met een jack8 als front.
 
-**Status**: rev 2.1 — ERC 0, netlijst pad-voor-pad geverifieerd, DRC 0/0.
+> **Rev 2.2 (2026-12-25) vervangt 2.1.** Soldeerjumper **JP1** (achterzijde,
+> standaard open) tussen U2.SDO en MISO. De AD5754 laat SDO niet los als CS
+> hoog is; hij stoorde zo andere kaarten op de gedeelde MISO-lijn. Verder is
+> het bord gelijk aan 2.1.
+
+**Status**: rev 2.2 — ERC 0, netlijst pad-voor-pad geverifieerd, DRC 0/0.
 **Spec**: `doc/spi-bus-spec.md` v2.0. Bord **60 × 45 mm**, 2 lagen.
 
 > **Rev 2.1 (2026-12-24) vervangt 2.0 — rev 2.0 niet bestellen.** VREF hing aan
@@ -32,9 +37,15 @@ GATE8/ADC8.
 
 ## Architectuur
 
-- **Daisy-chain**: MOSI → U1.SDIN, U1.SDO → U2.SDIN, U2.SDO → MISO.
+- **Daisy-chain**: MOSI → U1.SDIN, U1.SDO → U2.SDIN, U2.SDO → **JP1** → MISO.
   Eén CS voor beide chips; de firmware klokt 48-bit frames (2×24) en
-  bereikt beide DAC's in één transactie. U2.SDO is tri-state bij CS hoog.
+  bereikt beide DAC's in één transactie.
+- **JP1 open laten.** SDO staat bij de AD5754 standaard aan en gaat alleen
+  uit via het SDO-disable-bit in het controlregister (datasheet Tabel 25);
+  nergens staat dat hij loslaat bij SYNC hoog. Op een gedeelde MISO stoort
+  dat ADC8, potriser en GATEIN8. De firmware leest de DAC niet terug, dus
+  open kost niets. Wie wil teruglezen: JP1 dichten én in firmware het
+  SDO-disable-bit van U2 zetten zolang er andere MISO-kaarten op de bus zitten.
 - **LDAC = buslijn** (slotpin 15): beide chips laden hun uitgangsregisters
   tegelijk op LDAC↓ — en tegelijk met álle andere DAC-kaarten op de bus.
   Dat is precies waarvoor de LDAC-lijn in de spec bestaat.

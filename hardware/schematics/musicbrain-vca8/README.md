@@ -1,4 +1,9 @@
-# musicbrain-vca8 — 8× VCA slotkaart (rev 0.1)
+# musicbrain-vca8 — 8× VCA slotkaart (rev 0.2)
+
+> **Rev 0.2 (2026-12-25) vervangt 0.1.** Soldeerjumper **JP1** (voorzijde,
+> standaard open) tussen DOUT van de DAC128S085 en MISO. DOUT wordt altijd
+> aangestuurd en stoorde zo andere kaarten op de gedeelde MISO-lijn. Verder
+> is het bord gelijk aan 0.1.
 
 Eerste bord van het **poly-analog-spoor** (`doc/poly-analog-spec.md`): 8
 exponentiële VCA's met per-stem dCV-level vanuit de Brain = **digitale
@@ -22,8 +27,10 @@ J2 IN ──► 20k ──► SSI2164 (2×) ──► TL074 I/V ──► 220R �
 - **DAC128S085CIMTX** (TSSOP-16, LCSC C882851, JLC-bestukbaar):
   octaal 12-bit, één chip voor alle 8 kanalen. VA = VREF1 = VREF2 = **+3V3**
   → output **0…3,3 V** rail-to-rail = precies het VC-regelbereik, geen
-  opamp-boost of precisieref nodig. DIN ← MOSI, **DOUT → MISO** (daisy voor
-  een latere VCA16), SYNC ← CS, SCLK ← SCLK.
+  opamp-boost of precisieref nodig. DIN ← MOSI, **DOUT → JP1 → MISO**,
+  SYNC ← CS, SCLK ← SCLK. **JP1 open laten**: de chip heeft geen manier om
+  DOUT los te laten; dichten alleen voor een daisy-opstelling (latere VCA16)
+  zonder andere MISO-kaarten op de bus.
   ⚠️ **Geen hardware-LDAC**: gelijktijdige update loopt via software (WRM
   + update-opdracht). Voor VCA-level niet sample-kritisch (in tegenstelling
   tot pitch); de LDAC-buslijn blijft op deze kaart ongebruikt.

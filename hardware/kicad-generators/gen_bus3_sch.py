@@ -205,8 +205,10 @@ tpin_label(32, "CONVST")    # D40 CONVST (busbrede sample-strobe, slotpin 19)
 tpin_label(33, "SPARE2")    # D41 ADC_RESET
 tpin_label(36, "DLG1_TX")   # D14 TX3
 tpin_label(37, "DLG1_RX")   # D15 RX3
-tpin_label(38, "DLG2_TX")   # D16 TX4
-tpin_label(39, "DLG2_RX")   # D17 RX4
+# Serial4 op de Teensy 4.1: RX4 = D16, TX4 = D17 (cores/teensy4/
+# HardwareSerial4.cpp). Tot 2026-12-25 stonden deze twee namen omgekeerd.
+tpin_label(38, "DLG2_RX")   # D16 RX4
+tpin_label(39, "DLG2_TX")   # D17 TX4
 tpin_label(40, "SDA")       # D18
 tpin_label(41, "SCL")       # D19
 tpin_label(42, "LRCLK")     # D20 (busnet, slotpin 23)
@@ -693,7 +695,9 @@ cap100n("C14", 126, 318)
 
 # ============ v2: delegate-UART-poorten ============
 for jref, nm, tx, rx, xj in (("J19", "DLG1 (Serial3)", "DLG1_TX", "DLG1_RX", 152),
-                             ("J20", "DLG2 (Serial4)", "DLG2_TX", "DLG2_RX", 182)):
+                             # J20: pin 2 = RX4 (D16), pin 3 = TX4 (D17) - andersom dan J19, het koper
+                             # ligt zo (Serial4 heeft RX op de lage pin)
+                             ("J20", "DLG2 (Serial4)", "DLG2_RX", "DLG2_TX", 182)):
     component("Custom:Conn_01x04", jref, nm, xj, 305, 0,
               "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
               extra_props=rprop(jref, nm, xj, 305, xj, 305 - 8, xj, 305 + 8))

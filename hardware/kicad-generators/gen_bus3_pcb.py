@@ -185,7 +185,7 @@ TEENSY_MAP = nm({'1': 'GND', '2': '/DISP_CS', '3': '/TUNE_T', '4': '/LDAC',
                  '28': '/D36', '29': '/D37', '30': '/D38', '31': '/D39',
                  '32': '/CONVST', '33': '/SPARE2', '34': 'GND',
                  '35': 'Net-(U1-13{slash}SCK)',
-                 '36': '/DLG1_TX', '37': '/DLG1_RX', '38': '/DLG2_TX', '39': '/DLG2_RX',
+                 '36': '/DLG1_TX', '37': '/DLG1_RX', '38': '/DLG2_RX', '39': '/DLG2_TX',
                  '40': '/SDA', '41': '/SCL', '42': '/LRCLK', '43': '/BCLK',
                  '44': '/CODEC_RST', '45': '/MCLK', '47': 'GND', '48': '+5V'})
 
@@ -259,7 +259,7 @@ J17_MAP = nm({'1': '+3V3', '3': '+5V', '5': 'GND', '7': 'GND', '9': 'GND',
 J18_MAP = nm({'1': '/TUNE_J', '2': 'GND'})
 J19_MAP = nm({'1': 'GND', '2': '/DLG1_TX', '3': '/DLG1_RX', '4': 'GND'})
 J25_MAP = nm({'1': '+5V', '2': 'GND'})   # v3.1: Axon-voeding, haaks boven J19
-J20_MAP = nm({'1': 'GND', '2': '/DLG2_TX', '3': '/DLG2_RX', '4': 'GND'})
+J20_MAP = nm({'1': 'GND', '2': '/DLG2_RX', '3': '/DLG2_TX', '4': 'GND'})  # RX4=D16, TX4=D17
 JP1_MAP = nm({'1': '/CAN_TRM', '2': '/CANL'})
 J23_MAP = nm({'1': '/USBH_1', '2': '/USBH_1', '3': '/USBH_2', '4': '/USBH_2',
               '5': '/USBH_3', '6': '/USBH_3', '7': '/USBH_4', '8': '/USBH_4',

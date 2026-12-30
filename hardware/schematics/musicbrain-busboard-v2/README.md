@@ -1,9 +1,13 @@
 # MusicBrain busboard v2 — 16×CS / 12×IRQ + expansie + MIDI/CAN/codec/TUNE
 
+> **Vervangen (stand 2026-12-26).** Dit is de oude versie (rev 2.0, gen 1), nooit besteld.
+> De actuele busboard is [`../musicbrain-busboard/`](../musicbrain-busboard/README.md) (rev 3.1).
+> Niet meer bestellen. De tekst hieronder beschrijft de oude stand.
+
 **Status**: rev 2.0 AF — ERC 0, netlijst pad-voor-pad geverifieerd, **DRC 0/0**;
 koper via de freerouting-pijplijn (+ hybride narun voor /CAN_TX en /IRQ5,
 GND-hechtvia's automatisch geplaatst met `gnd_stitch.py`/`gnd_bridge.py`).
-Fab-pakket in `fab/`. **Bestelbaar.**
+Fab-pakket in `fab/`. Was bestelbaar; **vervangen door busboard rev 3.1, niet bestellen.**
 **Plan + pintabel**: `doc/busboard-v2-plan.md` (leidend voor alle pinnummers).
 
 ## Audio over de bus (gen 2 / v3 — vooruitblik)

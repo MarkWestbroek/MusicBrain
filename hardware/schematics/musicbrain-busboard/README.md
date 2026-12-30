@@ -48,6 +48,9 @@ koper volledig via de freerouting-pijplijn (`--route-gnd`). Fab-pakket in
 - **CAN3**: SN65HVD230 (U12, zuidoost) + JP1-terminator + J16 (+12V mee).
 - **Codec-poort** (J17, 2×7): I2S1 + CODEC_RST; I²C via de Qwiic-keten (J12).
 - **TUNE-IN** (J18 + klem/deler → pin 1), **DLG-UART's** (J19/J20, Serial3/4).
+  Let op de volgorde: J19 = GND · TX3 · RX3 · GND, maar **J20 = GND · RX4 · TX4 ·
+  GND** (Serial4 heeft RX op D16 en TX op D17). Tot 2026-12-25 stonden de
+  namen op J20 omgekeerd; het koper is niet veranderd.
 - Voeding: J9 (2×5 IDC, 10-pins Eurorack: alleen ±12V/GND) → R-78E5.0-1.0
   (U2) → 5 V; AMS1117 (U3) → 3V3; ontkoppelbank C1–C8.
 

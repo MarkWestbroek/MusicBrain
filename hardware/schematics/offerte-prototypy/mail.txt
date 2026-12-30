@@ -7,7 +7,7 @@ I am designing a modular synthesizer and I am looking for a partner for PCB fabr
 
   Board                        Size             SMD parts   THT parts
   1. Potriser rev 2.0 (small)  40 x 45 mm       10          2
-  2. DAC8 rev 2.1 (medium)     60 x 45 mm       24          2
+  2. DAC8 rev 2.2 (medium)     60 x 45 mm       24          2
   3. Busboard rev 3.1 (large)  203.2 x 128.5 mm 67          28
 
 All three boards: 2 layers, FR4, 1.6 mm (1.5 mm is fine too), 35 um copper, green soldermask, white silkscreen, lead-free finish. All parts are on the top side.
