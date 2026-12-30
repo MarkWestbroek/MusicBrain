@@ -524,7 +524,7 @@ public:
             z.lowVel = zr.lowVel; z.highVel = zr.highVel;
             z.root = zr.root; z.tuneCents = zr.tuneCents;
             z.gain = zr.gain; z.pan = zr.pan;
-            z.loopMode = zr.loopMode;
+            z.setMode(zr.loopMode);
             z.velTrack = zr.velTrack;
             z.loopStart = static_cast<int>(zr.loopStart);
             z.loopEnd = static_cast<int>(zr.loopEnd);
@@ -732,6 +732,9 @@ public:
             const int midi = static_cast<int>(lroundf(60.0f + 12.0f * voct_[k]));
             voice_[k].set_voct(voct_[k] + bend_);
             voice_[k].noteOn(midi, static_cast<int>(vel_[k] * 127.0f));
+            // Afkapgroep: dicht kapt open af (hihat).
+            if (const int group = voice_[k].chokeGroup())
+                for (int j = 0; j < kVoices; ++j) if (j != k) voice_[j].choke(group);
         } else if (!high && gate_[k]) {
             voice_[k].noteOff(-1);
         }

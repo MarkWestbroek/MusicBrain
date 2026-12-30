@@ -31,6 +31,7 @@ async function headerName(file) {
 // koppelt de simulator aan de banken op de SD-kaart (sim/bankAutoLoad.ts).
 const TITLES = {
   'elements.mmbs': 'Elements (test)',
+  'muldjord-kit.mmbs': 'Drumstel (MuldjordKit)',
   'handdrum 2 velocities normalised v2.mmbs': 'Hand Drum (2 lagen)',
   'small bells trimmed normalised v3 looped.mmbs': 'Small Bells (lus)',
   'small bells trimmed normalised v3.mmbs': 'Small Bells',
@@ -84,6 +85,8 @@ const SD_BANKS = {
   28: 'gu-taiko.mmbs',
   29: 'handdrum 2 velocities normalised v2.mmbs',
   30: 'small bells trimmed normalised v3.mmbs',
+  // 31: akoestisch drumstel op de GM-noten (tools/mmb-wasm/muldjord-to-mmbs.mjs), 29 MB, uit de release.
+  31: 'muldjord-kit.mmbs',
 };
 const defaults = {};
 for (const [nn, file] of Object.entries(SD_BANKS)) {

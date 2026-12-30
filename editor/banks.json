@@ -3,6 +3,12 @@
   "release": "banks",
   "files": [
     {
+      "path": "banks/muldjord-kit.mmbs",
+      "asset": "banks--muldjord-kit.mmbs",
+      "sha256": "c27e01daae72e35f4117d8d2ce5204fd7e9717a935294836e06394a0d5fb9afe",
+      "size": 42288456
+    },
+    {
       "path": "banks/ydp-grand-2laags.mmbs",
       "asset": "banks--ydp-grand-2laags.mmbs",
       "sha256": "a377053cdc23336b9d2978deed259460000fbc404608d33bbd8a2f5d66915ac3",

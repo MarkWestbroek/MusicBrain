@@ -33,6 +33,39 @@
   Martenot: stil zonder duim, zacht met de duim laag, vijf keer zo hard met
   de duim hoog, uitsterven na loslaten. Niet op een echte telefoon geprobeerd.
 
+### 2026-12-30 — fw 0.5.134: een akoestisch drumstel in de sampler, met afwisseling en afkappen
+<!-- EN: An acoustic drum kit in the sampler, with round-robin and choke groups -->
+Nog niet geflasht; de firmware compileert, op de Teensy is niets gemeten.
+Niet beluisterd.
+- **Sampler: afwisseling (round-robin).** Staan er meerdere zones op dezelfde
+  noot en aanslag met de afwisselvlag, dan klinkt bij elke aanslag de volgende.
+  Een roffel op één trommel klinkt daardoor niet als hetzelfde sample op een rij.
+- **Sampler: afkapgroepen.** Een aanslag in een groep dempt de andere stemmen
+  die in dezelfde groep klinken. De dichte hihat kapt zo de open hihat af.
+- Beide zitten in het veld `loopMode` van een zone (bits 4–6 de groep, bit 7
+  de afwisseling; `sample_bank.h`). Het bankformaat blijft versie 2; oude
+  banken hebben die bits op 0 en klinken als voorheen. De Tape strip leest
+  dezelfde banken en pakt het veld op dezelfde manier uit.
+- **Bank 31: Drumstel (MuldjordKit).** Een akoestisch drumstel op de General
+  MIDI-noten: basdrum 35/36, snare 38/40 (37 is de gedempte slag), hihat 42
+  dicht, 44 pedaal en 46 open, vier toms op 41/43, 45/47, 48 en 50, crash
+  49/57, china 52, ride 51/59 en de bel op 53. Drie tot zes aanslaglagen per
+  trommel; basdrum, snare, toms, hihat en ride hebben twee of drie
+  afwisselende samples per laag. 135 samples, 40 MB, stereo.
+- De samples zijn de **MuldjordKit** van Lars Muldjord in de stereomix van
+  FreePats, onder CC BY 4.0. Omzetten: `tools/mmb-wasm/muldjord-to-mmbs.mjs`.
+  De bank staat niet in git maar hangt aan de release `banks`.
+- **Patch "🥁 Drumstel (MuldjordKit)"** in het menu Poly: MidiIn → SAMPLER ×8
+  → OUT. Hij werkt ook in de offline bounce.
+- Gemeten in de bounce: elke noot klinkt op drie aanslagen oplopend in sterkte;
+  de snare en de hihat lopen door drie samples, de basdrum door twee; een open
+  hihat zakt na een dichte van −42 naar −81 dB. De hihat en de ride staan in de
+  stereomix ver onder de trommels en zijn 4 tot 6 dB opgehaald; dat is op
+  meetwaarden gedaan, niet op het gehoor.
+- Open: de Teensy houdt per sample een kop van een halve seconde in PSRAM; bij
+  135 stereosamples is dat ongeveer 12 MB. Of dat past, moet op het apparaat
+  blijken; de kop kan korter (`samplerHead`).
+
 ### 2026-12-30 — fw 0.5.133: Rings en Plaits krijgen de ingangen van het origineel
 <!-- EN: Rings and Plaits get the inputs of the original -->
 Nog niet geflasht; de firmware compileert, op de Teensy is niets gemeten.

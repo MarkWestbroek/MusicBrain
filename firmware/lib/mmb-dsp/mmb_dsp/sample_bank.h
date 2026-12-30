@@ -24,6 +24,13 @@
  *     ZoneRec  zones[numZones]     (44 bytes elk; v1 = 40, zonder `attack`)
  *     int16    data[...]           alle samples achter elkaar, interleaved
  *
+ * Het veld `loopMode` van een zone draagt drie dingen (fw 0.5.134): bits 0–3
+ * de lusstand (`LoopMode`), bits 4–6 de afkapgroep (0 = geen; een aanslag
+ * dempt de andere stemmen in dezelfde groep, voor de hihat) en bit 7
+ * afwisseling (round-robin: zones met dezelfde noot en aanslag klinken om de
+ * beurt). Oude banken hebben die bits op 0 en klinken als voorheen;
+ * `Zone::setMode` in sample_player.h pakt het veld uit.
+ *
  * De offsets in `SlotHdr` zijn in **frames vanaf het begin van het datablok**;
  * `frames * channels` int16's per slot. De editor schrijft dit bestand
  * (`tools`/`SampleImport`), de firmware leest het rechtstreeks: één `read()`
@@ -36,6 +43,8 @@
 namespace mmb_dsp {
 
 constexpr uint32_t kSampleBankMagic = 0x53424D4Du;   ///< 'MMBS' little-endian
+constexpr uint8_t  kZoneRoundRobin = 0x80u;  ///< bit 7 van `loopMode`
+constexpr uint8_t  kZoneChokeShift = 4;      ///< bits 4–6 van `loopMode`: afkapgroep 0..7
 constexpr uint32_t kBankVersion = 2;      ///< 2 = `ZoneRecord` met attack
 constexpr uint32_t kBankVersionMin = 1;   ///< 1 leest nog (40-byte zones)
 

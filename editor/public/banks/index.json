@@ -139,6 +139,12 @@
       "size": 10296876
     },
     {
+      "file": "muldjord-kit.mmbs",
+      "name": "MuldjordKit drums",
+      "title": "Drumstel (MuldjordKit)",
+      "size": 42288456
+    },
+    {
       "file": "small bells trimmed normalised v3 looped.mmbs",
       "name": "small bells trimmed normalis",
       "title": "Small Bells (lus)",
@@ -192,6 +198,7 @@
     "27": "gu-strings.mmbs",
     "28": "gu-taiko.mmbs",
     "29": "handdrum 2 velocities normalised v2.mmbs",
-    "30": "small bells trimmed normalised v3.mmbs"
+    "30": "small bells trimmed normalised v3.mmbs",
+    "31": "muldjord-kit.mmbs"
   }
 }

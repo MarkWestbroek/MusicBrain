@@ -114,6 +114,29 @@ struct Zone {
      * de volle waarde, zoals de meeste samplers het doen.
      */
     uint8_t  velTrack = 0;
+    /**
+     * Afwisseling (round-robin): staan er meerdere zones met deze vlag op
+     * dezelfde noot en aanslag, dan klinkt bij elke aanslag de volgende. Zo
+     * klinkt een roffel op één trommel niet als hetzelfde sample op een rij.
+     * De teller staat in de eerste passende zone en wordt door alle stemmen
+     * van één module gedeeld.
+     */
+    bool     roundRobin = false;
+    mutable uint8_t rrNext = 0;
+    /**
+     * Afkapgroep 1..7 (0 = geen): een nieuwe aanslag in een groep dempt de
+     * andere stemmen die in dezelfde groep klinken. Voor de hihat: dicht kapt
+     * open af. De aanroeper regelt dit (`chokeGroup()` en `choke()`).
+     */
+    uint8_t  choke = 0;
+
+    /** Zet `loopMode`, `choke` en `roundRobin` uit het veld `loopMode` van de
+     *  bank: bits 0–3 de lusstand, bits 4–6 de afkapgroep, bit 7 afwisseling. */
+    void setMode(uint8_t raw) {
+        loopMode = raw & 0x0Fu;
+        choke = (raw >> 4) & 0x07u;
+        roundRobin = (raw & 0x80u) != 0;
+    }
 };
 
 /** Gain-factor van de velocity-tracking; 1,0 als de zone hem uit heeft. */
@@ -352,10 +375,34 @@ public:
     /** Stem onmiddellijk stil en vrij (zonder release) — het bandje is op. */
     void kill() { reset(); }
 
+    /** Als `findZone`, maar wisselt af tussen de passende zones met de
+     *  round-robin-vlag. Zonder die vlag: de eerste passende zone. */
+    int pickZone(int midi, int velocity) const {
+        const int first = findZone(midi, velocity);
+        if (first < 0 || !zones_[first].roundRobin) return first;
+        int count = 0;
+        for (int i = first; i < numZones_; ++i) if (rrMatch(i, midi, velocity)) ++count;
+        int want = zones_[first].rrNext++ % count;
+        for (int i = first; i < numZones_; ++i) {
+            if (!rrMatch(i, midi, velocity)) continue;
+            if (want-- == 0) return i;
+        }
+        return first;
+    }
+
+    /** Afkapgroep van de klinkende zone; 0 als er niets klinkt of geen groep. */
+    int chokeGroup() const { return active_ && zone_ ? zone_->choke : 0; }
+    /** Demp deze stem als hij in afkapgroep `group` klinkt (ook een one-shot). */
+    void choke(int group) {
+        if (group <= 0 || !active_ || !zone_ || zone_->choke != group) return;
+        gate_ = false;
+        envState_ = ENV_RELEASE;
+    }
+
     void noteOn(int midi, int velocity) {
         if (velocity < 1) velocity = 1;
         if (velocity > 127) velocity = 127;
-        const int zi = findZone(midi, velocity);
+        const int zi = pickZone(midi, velocity);
         if (zi < 0) { active_ = false; return; }
         zone_ = &zones_[zi];
         slot_ = &slots_[zone_->slot];
@@ -513,6 +560,13 @@ public:
     }
 
 private:
+    bool rrMatch(int i, int midi, int velocity) const {
+        const Zone& z = zones_[i];
+        return z.roundRobin && midi >= z.lowKey && midi <= z.highKey
+            && velocity >= z.lowVel && velocity <= z.highVel
+            && z.slot < numSlots_ && slots_[z.slot].valid();
+    }
+
     enum EnvState : uint8_t { ENV_IDLE, ENV_ATTACK, ENV_SUSTAIN, ENV_RELEASE };
 
     void reset() {

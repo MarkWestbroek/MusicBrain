@@ -17,6 +17,14 @@ import type { WasmZone } from './runtime';
 
 /** Wat we schrijven; `parseBank` leest 1 (40-byte zones) en 2 (44) allebei. */
 export const kBankVersion = 2;
+/** Het veld `loopMode` van een zone: bits 0–3 de lusstand, bits 4–6 de
+ *  afkapgroep (0 = geen), bit 7 afwisseling (round-robin). Zie sample_bank.h. */
+export const kZoneRoundRobin = 0x80;
+export const zoneMode = (loop: number, opts: { roundRobin?: boolean; choke?: number } = {}): number =>
+  (loop & 0x0f) | ((Math.max(0, Math.min(7, opts.choke ?? 0)) & 7) << 4) | (opts.roundRobin ? kZoneRoundRobin : 0);
+export const zoneLoop = (mode: number): number => mode & 0x0f;
+export const zoneChoke = (mode: number): number => (mode >> 4) & 7;
+export const zoneRoundRobin = (mode: number): boolean => (mode & kZoneRoundRobin) !== 0;
 const kZoneRecord = 44;
 const kZoneRecordV1 = 40;
 

@@ -152,7 +152,7 @@ MMB_EXPORT(mmb_zone_set) void mmb_zone_set(
     z.lowKey = static_cast<uint8_t>(lowKey);   z.highKey = static_cast<uint8_t>(highKey);
     z.lowVel = static_cast<uint8_t>(lowVel);   z.highVel = static_cast<uint8_t>(highVel);
     z.root = root; z.tuneCents = tuneCents; z.gain = gain; z.pan = pan;
-    z.loopMode = static_cast<uint8_t>(loopMode);
+    z.setMode(static_cast<uint8_t>(loopMode));
     z.loopStart = loopStart; z.loopEnd = loopEnd;
     z.decay = decay; z.release = release;
     z.velTrack = static_cast<uint8_t>(velTrack < 0 ? 0 : (velTrack > 127 ? 127 : velTrack));
@@ -212,6 +212,9 @@ void mmb_process(int frames) {
             const int midi = static_cast<int>(std::lround(60.0f + 12.0f * (voct - bend)));
             g_voice[k].set_voct(voct);
             g_voice[k].noteOn(midi, static_cast<int>(velIn * 127.0f));
+            // Afkapgroep: dicht kapt open af (hihat).
+            if (const int group = g_voice[k].chokeGroup())
+                for (int j = 0; j < kVoices; ++j) if (j != k) g_voice[j].choke(group);
         } else if (!high && g_gate[k]) {
             g_voice[k].noteOff(-1);
         } else if (g_voice[k].active()) {

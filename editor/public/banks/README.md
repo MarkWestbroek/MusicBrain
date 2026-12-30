@@ -34,6 +34,26 @@ Mellotron MkII: echte dwarsfluiten, door de band blokfluitachtig. Alle zones
 in deze banken lussen tot note-off; de Tape strip maakt daar bandjes van
 Length seconden van.
 
+## Drumstel (bank 31)
+
+`muldjord-kit.mmbs` is een akoestisch drumstel op de General MIDI-noten, met
+aanslaglagen, afwisselende samples (round-robin) en een afkapgroep voor de
+hihat (fw 0.5.134). De samples zijn de **MuldjordKit** van Lars Muldjord
+(www.muldjord.com, DrumGizmo), in de stereomix die roberto@zenvoid.org voor
+FreePats maakte; licentie **Creative Commons Attribution 4.0**. De bank is een
+afgeleid werk onder dezelfde licentie: noem de makers als je hem doorgeeft.
+
+Hij is 40 MB en staat daarom niet in git maar in de release (`banks.json`).
+Opnieuw maken (ffmpeg op het pad):
+
+```sh
+# MuldjordKit-SFZ+FLAC van https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html uitpakken, dan:
+node tools/mmb-wasm/muldjord-to-mmbs.mjs "<map>/MuldjordKit SFZ+FLAC-20201018"
+node editor/scripts/bank-index.mjs
+```
+
+De patch "🥁 Drumstel (MuldjordKit)" (menu Poly) gebruikt deze bank.
+
 ## Niet in git
 
 Grote of niet-herverdeelbare banken blijven buiten git; `.gitignore` laat alleen de

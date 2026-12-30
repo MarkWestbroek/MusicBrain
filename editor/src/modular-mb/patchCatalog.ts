@@ -20,6 +20,7 @@ import { seedAxelFLeadPatch } from './seedAxelF';
 import { seedMartenotPolyPatch } from './seedMartenot';
 import { seedCzPolyPatch } from './seedCz';
 import { seedAyPatch } from './seedAy';
+import { seedDrumKitPatch } from './seedDrumKit';
 import { seedSid3Patch, seedSidPolyPatch } from './seedSid';
 import { seedMaterialBridgeDemo, seedReservoirDemo, seedTapeStripPolyPatch } from './seedModules';
 import { CRUSH_SOLO_FX, seedPitchFollowPatch, DRIVE_SOLO_FX, ENSEMBLE_SOLO_FX, TUBE_SOLO_FX, FOLDER_SOLO_FX, FREQSHIFT_SOLO_FX, WAH_SOLO_FX, seedAcidJamPatch, seedVl1Patch, seedCr8000Patch, seedComplexVoicePatch, seedEPianoPolyPatch, seedOrganPolyPatch, seedRunglerPatch, seedRatchetTrapPatch, seedFrenchPumpPatch, seedRhythmBoxPatch, seedSemSweepPatch, seedSynthexPolyPatch, seedWestCoastPatch } from './seedShowcase';
@@ -228,6 +229,7 @@ const RAW: Raw[] = [
   { menu: 'poly', label: "🕹️ SID 3-osc lead (mono)", title: "SID 3-osc lead: één SID met instellingen per stem, Stack — drie oscillatoren op één noot (pulse, saw 8 ct hoger, driehoek een octaaf lager) door een 6581-lowpass.", build: (p) => seedSid3Patch(p, 1) },
   { menu: 'poly', label: "🕹️ SID 3-osc ×4 (poly)", title: "SID 3-osc ×4: vier SID 3-osc's in een PolyGroup — elke noot een eigen chip met eigen filter, via een mixer.", build: (p) => seedSid3Patch(p, 4) },
   { menu: 'poly', label: "🎹 DX7 poly ×8", title: "8-stemmige DX7 (msfa/Dexed-kern): MidiIn -> 8x DX7 -> Mixer8 -> OUT, stereo uitgewaaierd. Bank-knop kiest een factory-ROM (1A..4B); USER = .syx via de Teensy-modal.", divider: true, build: (p) => seedDx7PolyPatch(p, 8) },
+  { menu: 'poly', label: "🥁 Drumstel (MuldjordKit)", title: "Een akoestisch drumstel op de General MIDI-noten, met aanslaglagen per trommel. SAMPLER ×8 met bank 31; samples van Lars Muldjord (CC BY 4.0).", build: (p) => seedDrumKitPatch(p) },
   { menu: 'poly', label: "🎧 Sampler ×8 (cellen)", title: "Multisampler als multi-module: één SAMPLER met acht stem-cellen als PolyGroup. MidiIn verdeelt de noten; de bank zit één keer in het geheugen. Laad een bank via 🎹 Multisample.", build: (p) => seedSamplerPolyPatch(p, 8) },
   { menu: 'poly', label: "📼 Tape strip ×8 (Mellotron)", title: "Mellotron-mechanica om de samplerbank: per toets een bandje van 8 s dat na loslaten terugspoelt, kopcontact, motorbelasting, wow/flutter en slijtage. Gebruikt de bank van de sampler (bankbalk in Simulatie).", build: (p) => seedTapeStripPolyPatch(p, 8) },
   { menu: 'poly', label: "🎹 Organ ×12 (tonewheel + Rotary)", title: "MidiIn → ORGAN (tonewheel-orgel, twaalf toetsen) → ROTARY → OUT. 888000000 met percussie en chorus; het mod-wiel schakelt de luidspreker.", build: (p) => seedOrganPolyPatch(p) },
