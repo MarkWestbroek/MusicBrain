@@ -283,6 +283,15 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   *bereik*). Terug op 🎹 krijgt de patch zijn eigen bereik terug. Eén noot
   tegelijk, zoals één manuaal; een tweede vinger neemt het over. Klinkt het
   best met MIXTUR op Dyn = Press. 🎹 brengt het klavier terug.
+- **Volumeduim** (👍 naast het lint): spelen zoals op de Ondes Martenot. Het
+  lint bepaalt alleen de toon; een strook links ervan laat hem klinken.
+  Leg je duim op de strook: hoger is luider (aftertouch), loslaten is stil.
+  Zonder duim is het lint stil, dus je kunt een toon opzoeken voor je hem
+  laat horen. Til je de vinger van het lint, dan blijft de toon staan tot de
+  duim loslaat. ⇄ zet de strook rechts, voor wie links op het lint speelt.
+  De luidheid volgt de duim alleen in een patch die de druk gebruikt
+  (Ondes Martenot, MIXTUR); in een andere patch is de duim aan en uit, met
+  de aanslag uit de hoogte.
 - **Patch kiezen**: de keuzelijst is de snelle keuze (je patches en de
   standaardset); **Meer…** onderaan opent de patchkiezer met vier
   tabbladen: Mijn patches (per map), Voorbeelden (standaardset, Poly, Solo),

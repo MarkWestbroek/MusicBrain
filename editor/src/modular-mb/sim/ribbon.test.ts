@@ -7,7 +7,7 @@ import { seedCs80BrassPatch } from '../seedBrass';
 import { getProject, updateProject } from '../store';
 import { seedInternals, seedSoloVoicePatch } from '../seedModules';
 import {
-  RIBBON_H, RIBBON_SEMI, RibbonPlayer, bendFor, needsNewAnchor, pitchAt, pressureAt, ribbonReady, ribbonWidth,
+  RIBBON_H, RIBBON_SEMI, RibbonPlayer, bendFor, needsNewAnchor, pitchAt, pressureAt, ribbonReady, ribbonWidth, thumbLevel,
 } from './ribbonLayout';
 import { ribbonMidiIn, restoreBendRange } from './ribbonSetup';
 
@@ -112,6 +112,105 @@ describe('lint: vingers → MIDI', () => {
     p.release();
     expect(ev.filter((e) => e[0] === 'off')).toEqual([['off', 53]]);
     expect(p.marker()).toBeNull();
+  });
+});
+
+describe('lint: volumeduim (Martenot)', () => {
+  type Ev = [string, ...number[]];
+  const make = (): { p: RibbonPlayer; ev: Ev[] } => {
+    const ev: Ev[] = [];
+    const cb = {
+      onNoteOn: (m: number, v: number) => ev.push(['on', m, Math.round(v * 100)]),
+      onNoteOff: (m: number) => ev.push(['off', m]),
+      onBend: (v: number) => ev.push(['bend', v]),
+      onAftertouch: (m: number, v: number) => ev.push(['at', m, v]),
+    };
+    return { p: new RibbonPlayer(() => cb, () => ({ startMidi: 48, octaves: 4, h: RIBBON_H, bendRange: 24, snap: 0, thumb: true })), ev };
+  };
+  const notes = (ev: Ev[]): Ev[] => ev.filter((e) => e[0] === 'on' || e[0] === 'off');
+
+  it('de strook: boven is hard, onder zacht maar niet stil', () => {
+    expect(thumbLevel(0, 100)).toBe(127);
+    expect(thumbLevel(50, 100)).toBe(64);
+    expect(thumbLevel(100, 100)).toBe(1);
+    expect(thumbLevel(-20, 100)).toBe(127);
+    expect(thumbLevel(140, 100)).toBe(1);
+  });
+
+  it('een vinger op het lint zonder duim is stil, maar de plek wordt onthouden', () => {
+    const { p, ev } = make();
+    p.down(1, xOf(12), 10);
+    p.move(1, xOf(14), 10);
+    expect(ev).toEqual([]);
+    expect(p.marker()).toEqual({ x: xOf(14), press: 0, silent: true });
+  });
+
+  it('de duim laat de toon klinken op de plek van de vinger, met de druk van de duim', () => {
+    const { p, ev } = make();
+    p.down(1, xOf(12), 10);
+    p.thumbDown(9, 100);
+    expect(notes(ev)).toEqual([['on', 60, 79]]);                 // 100/127
+    expect(ev).toContainEqual(['at', 60, 100]);
+    p.thumbMove(9, 40);
+    expect(ev.at(-1)).toEqual(['at', 60, 40]);
+    // De hoogte van de vinger op het lint doet er niet meer toe.
+    const n = ev.length;
+    p.move(1, xOf(12), RIBBON_H);
+    expect(ev.slice(n).filter((e) => e[0] === 'at')).toEqual([]);
+  });
+
+  it('glijden met de vinger buigt de toon terwijl de duim blijft liggen', () => {
+    const { p, ev } = make();
+    p.down(1, xOf(12), 10);
+    p.thumbDown(9, 90);
+    p.move(1, xOf(19), 10);
+    expect(ev.at(-1)).toEqual(['bend', bendFor(67, 60, 24)]);
+    expect(notes(ev)).toEqual([['on', 60, 71]]);                 // geen nieuwe aanslag
+  });
+
+  it('duim los is stil; duim weer neer speelt de plek waar de vinger nu is', () => {
+    const { p, ev } = make();
+    p.down(1, xOf(12), 10);
+    p.thumbDown(9, 90);
+    p.thumbUp(9);
+    expect(notes(ev)).toEqual([['on', 60, 71], ['off', 60]]);
+    expect(ev).toContainEqual(['at', 60, 0]);
+    p.move(1, xOf(16), 10);                                      // stil verschuiven
+    expect(notes(ev).length).toBe(2);
+    p.thumbDown(9, 127);
+    expect(notes(ev).at(-1)).toEqual(['on', 64, 100]);
+  });
+
+  it('de vinger loslaten houdt de toon vast, zoals de ring blijft staan', () => {
+    const { p, ev } = make();
+    p.down(1, xOf(12), 10);
+    p.thumbDown(9, 90);
+    p.up(1);
+    expect(notes(ev)).toEqual([['on', 60, 71]]);
+    p.thumbMove(9, 30);                                          // de duim blijft de druk bepalen
+    expect(ev.at(-1)).toEqual(['at', 60, 30]);
+    p.thumbUp(9);
+    expect(notes(ev).at(-1)).toEqual(['off', 60]);
+    // De duim alleen, later: dezelfde toon opnieuw.
+    p.thumbDown(9, 90);
+    expect(notes(ev).at(-1)).toEqual(['on', 60, 71]);
+  });
+
+  it('de duim zonder dat het lint ooit is aangeraakt doet niets', () => {
+    const { p, ev } = make();
+    p.thumbDown(9, 90);
+    p.thumbUp(9);
+    expect(ev).toEqual([]);
+  });
+
+  it('release laat alles los en vergeet de plek', () => {
+    const { p, ev } = make();
+    p.down(1, xOf(12), 10);
+    p.thumbDown(9, 90);
+    p.release();
+    expect(notes(ev).at(-1)).toEqual(['off', 60]);
+    expect(p.marker()).toBeNull();
+    expect(p.thumb()).toBeNull();
   });
 });
 

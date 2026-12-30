@@ -70,7 +70,20 @@ export interface RibbonCallbacks {
   onBend?: (value14: number) => void;
   onAftertouch?: (midi: number, value: number) => void;
 }
-export interface RibbonConfig { startMidi: number; octaves: number; h: number; bendRange: number; snap: number }
+export interface RibbonConfig {
+  startMidi: number; octaves: number; h: number; bendRange: number; snap: number;
+  /** Volumeduim (de toets van de Martenot): het lint bepaalt alleen de
+   *  toon, de duim op de strook ernaast laat hem klinken en bepaalt de
+   *  druk. Zonder duim is het lint stil. */
+  thumb?: boolean;
+}
+
+/** Stand van de volumeduim uit de hoogte op de strook: boven is hard,
+ *  helemaal onder is zacht maar niet stil (stil is loslaten). 1..127. */
+export function thumbLevel(y: number, h: number): number {
+  const v = 1 - Math.max(0, Math.min(1, y / h));
+  return Math.max(1, Math.round(127 * v));
+}
 
 /** De vingers op het lint → MIDI-gebeurtenissen. Monofoon: de nieuwste
  *  vinger speelt; tilt die op terwijl een andere nog ligt, dan neemt die
@@ -79,12 +92,34 @@ export class RibbonPlayer {
   private fingers = new Map<number, { x: number; y: number; p?: number }>();
   private anchor: number | null = null;
   private lastPress = 0;
+  // Volumeduim: de duimen op de strook (nieuwste telt) en de laatste plek op
+  // het lint. Die plek blijft staan als de vinger loslaat, zoals de ring van
+  // de Martenot blijft waar hij is.
+  private thumbs = new Map<number, number>();
+  private lastSpot: { x: number; y: number; p?: number } | null = null;
   constructor(private cb: () => RibbonCallbacks, private cfg: () => RibbonConfig) {}
 
   /** Plek van de spelende vinger (voor de markering), of null. */
-  marker(): { x: number; press: number } | null {
+  marker(): { x: number; press: number; silent?: boolean } | null {
+    if (this.cfg().thumb) {
+      const spot = [...this.fingers.values()].pop() ?? this.lastSpot;
+      if (!spot) return null;
+      return this.anchor !== null ? { x: spot.x, press: this.lastPress } : { x: spot.x, press: 0, silent: true };
+    }
     const last = [...this.fingers.values()].pop();
     return last && this.anchor !== null ? { x: last.x, press: this.lastPress } : null;
+  }
+  /** Stand van de volumeduim (1..127), of null als hij los is. */
+  thumb(): number | null { return [...this.thumbs.values()].pop() ?? null; }
+  thumbDown(id: number, level: number): void { this.thumbs.delete(id); this.thumbs.set(id, level); this.play(); }
+  thumbMove(id: number, level: number): void {
+    if (!this.thumbs.has(id)) return;
+    this.thumbs.set(id, level);
+    if ([...this.thumbs.keys()].pop() === id) this.play();
+  }
+  thumbUp(id: number): void {
+    if (!this.thumbs.delete(id)) return;
+    if (this.thumbs.size > 0) this.play(); else this.stop();
   }
   down(id: number, x: number, y: number, p?: number): void {
     this.fingers.delete(id);
@@ -100,18 +135,23 @@ export class RibbonPlayer {
   up(id: number): void {
     if (!this.fingers.delete(id)) return;
     if (this.fingers.size > 0) this.play();
-    else this.stop();
+    else if (!this.cfg().thumb) this.stop();   // met de volumeduim blijft de toon staan tot de duim loslaat
   }
   /** Alles los (paniek, of wisselen naar het klavier). */
-  release(): void { this.fingers.clear(); this.stop(); }
+  release(): void { this.fingers.clear(); this.thumbs.clear(); this.lastSpot = null; this.stop(); }
 
   private play(): void {
-    const last = [...this.fingers.values()].pop();
+    const { startMidi, octaves, h, bendRange, snap, thumb } = this.cfg();
+    const finger = [...this.fingers.values()].pop();
+    if (finger) this.lastSpot = { ...finger };
+    const last = thumb ? this.lastSpot : finger;
     if (!last) return;
-    const { startMidi, octaves, h, bendRange, snap } = this.cfg();
+    const level = this.thumb();
+    // Volumeduim los: het lint is stil, de plek wordt alleen onthouden.
+    if (thumb && level === null) { this.stop(); return; }
     const cb = this.cb();
     const pitch = pitchAt(last.x, startMidi, octaves, snap);
-    const press = pressureAt(last.y, h, last.p);
+    const press = thumb ? level! : pressureAt(last.y, h, last.p);
     if (this.anchor === null) {
       const a = Math.round(pitch);
       this.anchor = a;

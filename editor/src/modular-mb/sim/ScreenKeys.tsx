@@ -52,6 +52,7 @@ function PanicGlyph(): JSX.Element {
 type InputMode = 'keys' | 'ribbon';
 
 const INPUT_KEY = 'mb.keys.input', SNAP_KEY = 'mb.ribbon.snap', RANGE_KEY = 'mb.ribbon.range';
+const THUMB_KEY = 'mb.ribbon.thumb', THUMB_SIDE_KEY = 'mb.ribbon.thumbSide';
 function stored(key: string): string | null { try { return localStorage.getItem(key); } catch { return null; } }
 function store(key: string, value: string): void { try { localStorage.setItem(key, value); } catch { /* geen opslag */ } }
 
@@ -103,6 +104,11 @@ export function ScreenKeys({
   });
   const setRange = (v: number): void => { setRangeState(v); store(RANGE_KEY, String(v)); };
   const isRibbon = input === 'ribbon';
+  // Volumeduim (Martenot): het lint geeft de toon, de strook ernaast het geluid.
+  const [thumb, setThumbState] = useState<boolean>(() => stored(THUMB_KEY) === '1');
+  const setThumb = (v: boolean): void => { setThumbState(v); store(THUMB_KEY, v ? '1' : '0'); };
+  const [thumbSide, setThumbSideState] = useState<'left' | 'right'>(() => (stored(THUMB_SIDE_KEY) === 'right' ? 'right' : 'left'));
+  const setThumbSide = (v: 'left' | 'right'): void => { setThumbSideState(v); store(THUMB_SIDE_KEY, v); };
   // Een patch die de bend nergens voor gebruikt, buigt vanaf de eerste keer
   // dat je buigt (wiel, opzij schuiven): MIDI-IN `bendPitch` gaat dan aan.
   const onBend = sendBend && ((v: number): void => { if (v !== 8192 && !isRibbon) ribbon?.enableBend(); sendBend(v); });
@@ -299,6 +305,23 @@ export function ScreenKeys({
               </select>
             </label>
           )}
+          {isRibbon && (
+            <button type="button" data-tour="keys-thumb" onClick={() => { panic(); setThumb(!thumb); }}
+              style={{ ...btn, fontWeight: thumb ? 700 : 400, background: thumb ? '#fde68a' : undefined }}
+              title={thumb
+                ? nlen('Volumeduim uit: het lint klinkt weer zodra je het aanraakt', 'Volume thumb off: the ribbon sounds again as soon as you touch it')
+                : nlen('Volumeduim (Ondes Martenot): het lint bepaalt de toon, je duim op de strook ernaast laat hem klinken en bepaalt de luidheid', 'Volume thumb (Ondes Martenot): the ribbon sets the pitch, your thumb on the strip beside it sounds the note and sets the loudness')}
+              aria-pressed={thumb} aria-label={nlen('Volumeduim', 'Volume thumb')}>
+              👍
+            </button>
+          )}
+          {isRibbon && thumb && (
+            <button type="button" onClick={() => { panic(); setThumbSide(thumbSide === 'left' ? 'right' : 'left'); }} style={btn}
+              title={nlen('Volumeduim naar de andere kant', 'Move the volume thumb to the other side')}
+              aria-label={nlen('Volumeduim naar de andere kant', 'Move the volume thumb to the other side')}>
+              ⇄
+            </button>
+          )}
           {onSlide && !isRibbon && (
             <label data-tour="keys-slide" style={{ fontSize: 12, display: 'inline-flex', gap: 4, alignItems: 'center' }} title={nlen('Wat opzij schuiven over de toetsen doet; omhoog schuiven is altijd aftertouch', 'What sliding sideways across the keys does; sliding up is always aftertouch')}>
               {nlen('opzij:', 'slide:')}
@@ -331,7 +354,7 @@ export function ScreenKeys({
         {onOctave && <button type="button" onClick={() => onOctave(1)} style={oct} title={nlen('Octaaf omhoog', 'Octave up')} aria-label={nlen('Octaaf omhoog', 'Octave up')}>+</button>}
       </div>
       {isRibbon ? (
-        <ScreenRibbon startMidi={(octave + 1) * 12} octaves={octaves} tall={tall} bendRange={range} snap={snap}
+        <ScreenRibbon startMidi={(octave + 1) * 12} octaves={octaves} tall={tall} bendRange={range} snap={snap} thumb={thumb} thumbSide={thumbSide}
           onTouch={() => { if (ribbon?.present && !ribbon.ready(range)) ribbon.fix(range); }}
           onNoteOn={onNoteOn} onNoteOff={onNoteOff} onBend={onBend} onAftertouch={onAftertouch} />
       ) : (

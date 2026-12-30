@@ -17,6 +17,22 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-30 — editor: het lint met een volumeduim, zoals de Ondes Martenot
+<!-- EN: editor: the ribbon with a volume thumb, like the Ondes Martenot -->
+- **👍 naast het lint** (schermtoetsenbord, ook in de speelmodus op de
+  telefoon): het lint bepaalt alleen de toon, een strook links ervan laat
+  hem klinken. Hoger op de strook is luider, loslaten is stil. Zo articuleer
+  je met de duim en glijd of vibreer je met de andere hand.
+- Zonder duim is het lint stil: je zoekt een toon op en laat hem dan horen.
+  De toon blijft staan als je de vinger van het lint tilt, tot de duim
+  loslaat.
+- **⇄** zet de strook rechts, voor linkshandigen.
+- De luidheid volgt de duim in een patch die de druk gebruikt (Ondes
+  Martenot, MIXTUR). In een andere patch is de duim aan en uit.
+- Gemeten in Chrome op telefoonformaat met twee aanrakingen op de Ondes
+  Martenot: stil zonder duim, zacht met de duim laag, vijf keer zo hard met
+  de duim hoog, uitsterven na loslaten. Niet op een echte telefoon geprobeerd.
+
 ### 2026-12-30 — fw 0.5.133: Rings en Plaits krijgen de ingangen van het origineel
 <!-- EN: Rings and Plaits get the inputs of the original -->
 Nog niet geflasht; de firmware compileert, op de Teensy is niets gemeten.
