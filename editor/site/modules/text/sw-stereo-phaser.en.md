@@ -19,7 +19,7 @@ same C++ kernel runs on the Teensy and in the browser.
 ## Sources & licences
 
 - Classic all-pass phaser design; no third-party code.
-- Own kernels `mmb_dsp/stereo_phaser.h` and `mmb_dsp/phaser.h`, MIT
+- Own kernels `mmb_dsp/stereo_phaser.h` and `mmb_dsp/phaser.h`, EUPL-1.2
   licence.
 
 ## Versions

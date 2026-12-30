@@ -63,7 +63,7 @@ Editor: <https://editor.musicbrain.nl>
 
 ## Sources & licences
 
-- Own implementation (MIT licence), modelled on the Uni-Vibe circuit family
+- Own implementation (EUPL-1.2 licence), modelled on the Uni-Vibe circuit family
   (four phase stages with LDRs around one lamp), including modern clones
   such as the Mojo Vibe.
 

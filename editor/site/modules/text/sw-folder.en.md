@@ -31,7 +31,7 @@ two stay in phase. The same C++ kernel runs on the Teensy and in the browser.
   circuit by F. Esqueda, H. Pöntynen, J. D. Parker and S. Bilbao,
   "Virtual Analog Buchla 259 Wavefolder", Proc. DAFx-17, Edinburgh, 2017;
   our own implementation.
-- Own kernels `mmb_dsp/wavefolder.h` and `mmb_dsp/oversample.h`, MIT
+- Own kernels `mmb_dsp/wavefolder.h` and `mmb_dsp/oversample.h`, EUPL-1.2
   licence.
 
 ## Versions

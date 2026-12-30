@@ -33,7 +33,7 @@ on the Teensy. Amp sends the volume out as CV. The same C++ kernel
 
 ## Sources & licences
 
-- Own implementation (MIT licence), modelled by ear on descriptions of the
+- Own implementation (EUPL-1.2 licence), modelled by ear on descriptions of the
   Ondes Martenot; not a circuit simulation. The sine table follows the
   approach of `lut_sine` in Mutable Instruments' code; the table itself is
   computed at start-up.

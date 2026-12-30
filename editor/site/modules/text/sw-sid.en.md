@@ -46,7 +46,7 @@ nothing; a playing chip costs about 6 % of the Teensy (measured on
   from public documentation: the datasheet, the Commodore 64 Programmer's
   Reference Guide and published descriptions of the chip's behaviour.
 - It contains no code from reSID or reSIDfp, which are GPL. The MusicBrain
-  code is MIT licensed.
+  code is licensed under the EUPL-1.2.
 - The browser simulator runs the same C++ header as WebAssembly.
 
 ## Versions

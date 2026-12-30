@@ -71,7 +71,7 @@ Editor: <https://editor.musicbrain.nl>
 
 - Modelled on the behaviour of BBD chorus units of the CE-1 / Dimension
   family; no circuit simulation and no third-party code.
-- Own kernel `mmb_dsp/bbd_chorus.h`, MIT licence.
+- Own kernel `mmb_dsp/bbd_chorus.h`, EUPL-1.2 licence.
 
 ## Versions
 

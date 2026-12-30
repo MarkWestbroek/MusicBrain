@@ -31,7 +31,7 @@ Slope or use it as a clock.
 
 - Modelled on the classic West Coast building block: the Serge Dual
   Universal Slope Generator and, later, Make Noise Maths.
-- Our own code, MIT licence.
+- Our own code, EUPL-1.2 licence.
 
 ## Versions
 

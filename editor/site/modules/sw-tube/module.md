@@ -86,7 +86,7 @@ Editor: <https://editor.musicbrain.nl>
   J. D. Parker, V. Välimäki, "Antiderivative Antialiasing for Memoryless
   Nonlinearities", IEEE Signal Processing Letters 24(7), 2017.
 - Own kernel `mmb_dsp/tube.h` (with `oversample.h`, `adaa.h` and
-  `biquad.h`), MIT licence.
+  `biquad.h`), EUPL-1.2 licence.
 
 ## Versions
 

@@ -92,7 +92,7 @@ Editor: <https://editor.musicbrain.nl>
 
 ## Sources & licences
 
-- Own code, MIT licence (`mmb_dsp/hall.h`), shared by the Brain and the
+- Own code, EUPL-1.2 licence (`mmb_dsp/hall.h`), shared by the Brain and the
   browser simulator. No Lexicon or Bricasti algorithms are copied; theirs are
   not published.
 - Techniques: M. R. Schroeder, "Natural Sounding Artificial Reverberation"

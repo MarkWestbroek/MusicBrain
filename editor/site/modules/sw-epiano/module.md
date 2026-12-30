@@ -111,10 +111,10 @@ Editor: <https://editor.musicbrain.nl>
 
 ## Sources & licences
 
-- Own implementation (MIT licence), modelled on measurements of tine and
+- Own implementation (EUPL-1.2 licence), modelled on measurements of tine and
   reed electric pianos; not a copy of any particular instrument.
 - The output stage uses the shared limiter and anti-aliasing helpers of the
-  MusicBrain DSP library (`limiter.h`, `adaa.h`), also MIT.
+  MusicBrain DSP library (`limiter.h`, `adaa.h`), also EUPL-1.2.
 
 ## Versions
 

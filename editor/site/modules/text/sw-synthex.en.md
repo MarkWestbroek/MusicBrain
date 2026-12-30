@@ -30,7 +30,7 @@ the original are not included.
 
 ## Sources & licences
 
-- Own implementation (MIT licence), built from the topology in the Elka
+- Own implementation (EUPL-1.2 licence), built from the topology in the Elka
   Synthex schematic diagrams (dated 1-6-83: sheet 1 block diagram, sheet 4
   voice card 410CST5800) and the oscillator calibration instructions; not a
   component-level simulation.

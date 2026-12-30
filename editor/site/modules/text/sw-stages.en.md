@@ -30,7 +30,7 @@ code to WebAssembly.
 
 - Based on Mutable Instruments Stages by Émilie Gillet, open source under
   the MIT licence (vendored in `firmware/lib/mi-stages`).
-- The MusicBrain wrapper is MIT licensed as well. This is a software port,
+- The MusicBrain wrapper is licensed under the EUPL-1.2. This is a software port,
   not the Mutable Instruments hardware.
 
 ## Versions

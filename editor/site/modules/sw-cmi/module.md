@@ -74,7 +74,7 @@ Editor: <https://editor.musicbrain.nl>
 
 ## Sources & licences
 
-- Own implementation (MIT licence), modelled on the waveform synthesis of
+- Own implementation (EUPL-1.2 licence), modelled on the waveform synthesis of
   the Fairlight CMI Series II.
 - Behaviour checked against the CMI *Operation Manual* v3.09 (Page 7,
   Level/Filter) and Greg Holmes' pages on the CMI Series II

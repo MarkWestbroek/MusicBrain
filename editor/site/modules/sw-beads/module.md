@@ -90,7 +90,7 @@ Editor: <https://editor.musicbrain.nl>
   2026 (pichenettes/eurorack, commit d8f4739; vendored in
   `firmware/lib/mi-beads`). This is a software port, not the Mutable
   Instruments hardware.
-- The MusicBrain wrapper (`beads_host.h`) is MIT licensed as well and is
+- The MusicBrain wrapper (`beads_host.h`) is licensed under the EUPL-1.2 and is
   shared by the Brain and the browser simulator.
 
 ## Versions

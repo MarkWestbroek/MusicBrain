@@ -35,8 +35,8 @@ code compiled to WebAssembly.
   the MIT licence (vendored in `firmware/lib/mi-elements`). This is a
   software port, not the Mutable Instruments hardware.
 - The CV and attenuverter handling follows the original `cv_scaler.cc`
-  (shared table in `mmb_dsp/elements_cv.h`). The MusicBrain wrapper is MIT
-  licensed as well.
+  (shared table in `mmb_dsp/elements_cv.h`). The MusicBrain wrapper is licensed
+  under the EUPL-1.2.
 
 ## Versions
 

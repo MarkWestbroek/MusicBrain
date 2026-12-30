@@ -89,7 +89,7 @@ Editor: <https://editor.musicbrain.nl>
 
 ## Sources & licences
 
-- Own implementation (MIT licence), modelled by ear on descriptions of the
+- Own implementation (EUPL-1.2 licence), modelled by ear on descriptions of the
   Mixtur-Trautonium; not a circuit simulation.
 
 ## Versions

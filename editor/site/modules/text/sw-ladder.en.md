@@ -32,7 +32,7 @@ with a sawtooth at drive 4; now −115 dB).
   Analog Synthesis", Computer Music Journal 30(2), 2006.
 - The arithmetic follows `AudioFilterLadder` by Richard van Hoesel (2021) in
   the Teensy Audio Library by PJRC (MIT licence). The MusicBrain kernel is
-  MIT licensed as well.
+  licensed under the EUPL-1.2.
 
 ## Versions
 

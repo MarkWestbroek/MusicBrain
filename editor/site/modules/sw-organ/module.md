@@ -100,7 +100,7 @@ Editor: <https://editor.musicbrain.nl>
 
 ## Sources & licences
 
-- Own implementation (MIT licence), modelled on the tonewheel generator of
+- Own implementation (EUPL-1.2 licence), modelled on the tonewheel generator of
   electromechanical drawbar organs in the style of the Hammond.
 
 ## Versions

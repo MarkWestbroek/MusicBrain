@@ -42,7 +42,8 @@ had them.
 - **Editor** — free browser-based patch editor & scope
 
 ### Open source banner
-**MIT-licensed, top to bottom.** Firmware, editor, schematics, protocols.
+**Open source, top to bottom.** Firmware, editor and protocols under the
+EUPL-1.2, schematics under MIT.
 Your rig will never be orphaned. → github.com/…
 
 ### Status strip `[status]`
@@ -78,7 +79,7 @@ last-note priority. A polysynth built from *your* modules.
 - Built-in digital modules: oscillators, filters (incl. MS-20-style),
   physical modelling, effects — plus ports of open-source classics
 - Browser editor with live scope; patches as open JSON
-- Open source: MIT firmware, documented protocols, module SDK
+- Open source: EUPL-1.2 firmware, documented protocols, module SDK
 
 `[status]` In development — firmware 0.5.x running on hardware. Join the
 beta list.
@@ -104,7 +105,7 @@ darkness and stage lights alike.
 - MIDI program change in/out; footswitch up/down
 - WiFi + browser editor (no app to install), USB-C
 - Programs stored on the device — works without any computer
-- Open source firmware & schematics (MIT)
+- Open source firmware (EUPL-1.2) & schematics (MIT)
 
 `[status]` Working prototype (ESP32 & RP2040). Beta list open.
 
@@ -155,8 +156,8 @@ tires, design your dream rig, then build it.
 
 **Gear you can trust is gear you can read.**
 
-Everything — firmware, editor, schematics, wire protocols — is MIT-licensed
-on GitHub. That means: no vendor lock-in, no orphaned hardware when a
+Everything is open on GitHub: firmware, editor and wire protocols under the
+EUPL-1.2, schematics under MIT. That means: no vendor lock-in, no orphaned hardware when a
 company folds, and a platform you can extend. Write your own module, port a
 classic, fix your own bug at 2 a.m. The MI ports (Rings, Plaits) exist
 because the platform is open; yours could be next.

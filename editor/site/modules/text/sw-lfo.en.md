@@ -27,7 +27,7 @@ changes once per cycle.
 
 ## Sources & licences
 
-- Our own code, MIT licence.
+- Our own code, EUPL-1.2 licence.
 
 ## Versions
 

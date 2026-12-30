@@ -68,7 +68,7 @@ Editor: <https://editor.musicbrain.nl>
 - The plate follows the reverb tank topology in
   J. Dattorro, "Effect Design, Part 1: Reverberator and Other Filters", J. Audio Eng. Soc. 45(9), 1997;
   the spring is our own dispersive all-pass model. No third-party code.
-- Own kernel `mmb_dsp/reverb.h`, MIT licence.
+- Own kernel `mmb_dsp/reverb.h`, EUPL-1.2 licence.
 
 ## Versions
 

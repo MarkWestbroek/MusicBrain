@@ -73,7 +73,7 @@ Editor: <https://editor.musicbrain.nl>
 
 ## Sources & licences
 
-- Own implementation (MIT licence), modelled on the rotating horn and drum
+- Own implementation (EUPL-1.2 licence), modelled on the rotating horn and drum
   speaker cabinets in the style of the Leslie; adjustable slow and fast
   speeds as on ELKA cabinets.
 

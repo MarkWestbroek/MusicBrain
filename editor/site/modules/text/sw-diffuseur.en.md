@@ -30,7 +30,7 @@ simulation.
 
 - Modelled on descriptions of the Ondes Martenot diffuseurs (Principal,
   Palme, Métallique); no third-party code.
-- Own kernel `mmb_dsp/diffuseur.h`, MIT licence.
+- Own kernel `mmb_dsp/diffuseur.h`, EUPL-1.2 licence.
 
 ## Versions
 

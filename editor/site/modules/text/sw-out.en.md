@@ -21,7 +21,7 @@ channel; the editor reads it from the Brain to show the output level.
 - The gain stages, the peak meter and the USB output are the
   `AudioAmplifier`, `AudioAnalyzePeak` and `AudioOutputUSB` objects of the
   Teensy Audio Library by PJRC (MIT licence).
-- The MusicBrain module code is MIT licensed.
+- The MusicBrain module code is licensed under the EUPL-1.2.
 
 ## Versions
 

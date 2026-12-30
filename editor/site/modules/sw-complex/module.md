@@ -72,8 +72,8 @@ Editor: <https://editor.musicbrain.nl>
 - The five folding cells follow the piecewise-linear model of the Buchla 259
   timbre circuit by F. Esqueda, H. Pöntynen, J. D. Parker and S. Bilbao,
   "Virtual Analog Buchla 259 Wavefolder", Proc. DAFx-17, Edinburgh, 2017.
-- Our own code (`mmb_dsp/complex_osc.h`, `mmb_dsp/wavefolder.h`), MIT
-  licensed. Buchla is the name of its owner; this module is modelled on the
+- Our own code (`mmb_dsp/complex_osc.h`, `mmb_dsp/wavefolder.h`), licensed
+  under the EUPL-1.2. Buchla is the name of its owner; this module is modelled on the
   259, not a copy of it.
 
 ## Versions

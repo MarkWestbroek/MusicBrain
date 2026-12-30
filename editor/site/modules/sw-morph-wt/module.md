@@ -62,7 +62,7 @@ Editor: <https://editor.musicbrain.nl>
 
 ## Sources & licences
 
-- Our own code (`MorphWtModule.h`), MIT licensed. The browser simulator runs
+- Our own code (`MorphWtModule.h`), licensed under the EUPL-1.2. The browser simulator runs
   a WebAssembly copy of the same oscillator.
 
 ## Versions

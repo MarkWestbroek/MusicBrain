@@ -10,7 +10,7 @@
 
 ## 1. Wat is MusicBrain? (feitelijke basis)
 
-Eén gedeeld firmware + editor-platform (C++17 core, React/TS editor, MIT-licentie)
+Eén gedeeld firmware + editor-platform (C++17 core, React/TS editor, EUPL-1.2)
 met drie concrete producten en een ecosysteem eromheen:
 
 | Onderdeel | Wat het is | Status (juli 2026) |
@@ -40,7 +40,7 @@ zonder hardware.
 - **Belangrijkste differentiator vs. concurrentie** (Boss ES-8, Morningstar,
   GigRig — switchers; Expert Sleepers, Ornament & Crime, Nerdseq — CV):
   1. Eén platform over drie productcategorieën heen (niemand doet dat).
-  2. Volledig open source (MIT) — geen vendor lock-in, community-uitbreidbaar.
+  2. Volledig open source (software EUPL-1.2, hardware voorlopig MIT) — geen vendor lock-in, community-uitbreidbaar.
   3. Browser-editor + hardware-loze simulator — proberen vóór je iets bouwt/koopt.
   4. Patch-opslag voor modulair: "save & recall your modular patch" is een
      bekende heilige graal in Eurorack.
@@ -70,7 +70,7 @@ zonder hardware.
 - **Portfolio-volgorde:** Reflex eerst als instapproduct (laag risico, grote
   doelgroep gitaristen, laag prijspunt), Cortex als vlaggenschip/haloproduct,
   Relay als nichevervolg. Synapse/Axon verkopen mee met Cortex.
-- **Verdienmodel bij MIT-licentie:** hardware (kits + assembled), panels/PCB's,
+- **Verdienmodel bij een open licentie (EUPL-1.2):** hardware (kits + assembled), panels/PCB's,
   eventueel gehoste diensten (patch-cloud) later. Software gratis houden —
   dat ís het merk.
 - **Roadmap-communicatie:** publieke roadmap op de site, gevoed door
@@ -149,7 +149,7 @@ Drie persona's, drie boodschappen:
   - Alternatieven: "Total recall for analog." / "Your rig, remembered." /
     "Analog sound. Digital brain."
 - **Tone of voice:** kort, concreet, technisch eerlijk. Specificaties zijn
-  marketing (≤ 5 ms latency, 16-bit pitch-CV, MIT-licentie). Geen superlatieven
+  marketing (≤ 5 ms latency, 16-bit pitch-CV, EUPL-1.2). Geen superlatieven
   zonder getal erachter. Engels als hoofdtaal (internationale markt), NL als
   tweede.
 

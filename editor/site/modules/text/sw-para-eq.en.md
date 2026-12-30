@@ -28,7 +28,7 @@ and the filters are only recalculated while something moves.
 - In the spirit of the SSL E/G channel EQ, with the proportional Q of the
   API 550 as a switchable mode; no circuit simulation.
 - Filter coefficients after the RBJ Audio EQ Cookbook (`mmb_dsp/biquad.h`).
-- Own kernel `mmb_dsp/param_eq.h`, MIT licence.
+- Own kernel `mmb_dsp/param_eq.h`, EUPL-1.2 licence.
 
 ## Versions
 

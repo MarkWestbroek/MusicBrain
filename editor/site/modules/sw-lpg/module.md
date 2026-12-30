@@ -63,7 +63,7 @@ Editor: <https://editor.musicbrain.nl>
 
 - Modelled on the behaviour of the Buchla 292 low-pass gate; our own model,
   not a circuit simulation.
-- Own kernel `mmb_dsp/lpg.h`, shared by the Brain and the browser, MIT
+- Own kernel `mmb_dsp/lpg.h`, shared by the Brain and the browser, EUPL-1.2
   licence.
 
 ## Versions

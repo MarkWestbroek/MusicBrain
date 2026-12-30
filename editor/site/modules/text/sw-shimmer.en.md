@@ -29,7 +29,7 @@ the Teensy and in the browser.
 - The plate follows the reverb tank topology in
   J. Dattorro, "Effect Design, Part 1: Reverberator and Other Filters", J. Audio Eng. Soc. 45(9), 1997 (see the Reverb module); no third-party code.
 - Own kernels `mmb_dsp/shimmer.h`, `mmb_dsp/reverb.h` and
-  `mmb_dsp/pitch_shift.h`, MIT licence.
+  `mmb_dsp/pitch_shift.h`, EUPL-1.2 licence.
 
 ## Versions
 

@@ -23,7 +23,7 @@ every control tick (1 kHz).
 
 ## Sources & licences
 
-- Our own code, MIT licence.
+- Our own code, EUPL-1.2 licence.
 
 ## Versions
 

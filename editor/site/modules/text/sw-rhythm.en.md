@@ -39,7 +39,7 @@ reliably in the available scan; the fill-ins are missing too.
 - Sounds: our own model of the Roland CompuRhythm CR-78 (`mmb_dsp/cr78.h`),
   shared with the CR-78 module.
 - Own kernel `mmb_dsp/rhythm_box.h`, shared by the Brain and the browser,
-  MIT licence.
+  EUPL-1.2 licence.
 
 ## Versions
 

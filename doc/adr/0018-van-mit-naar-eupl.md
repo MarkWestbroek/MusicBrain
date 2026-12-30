@@ -42,9 +42,10 @@ iets te werken, niet als grondstof voor een gesloten product van een ander.
 - Een bijdragersverklaring (CLA), zodat bijdragen van anderen het uitgeven
   onder andere voorwaarden niet blokkeren. Advies: voeg tot die er is geen
   bijdragen van anderen samen.
-- De regel "MIT licence" op de modulepagina's van de site
-  (`editor/site/modules/*/module.md`) en in het marketingmateriaal
-  (`doc/marketing/`) is nog niet bijgewerkt.
+- De licentieregel op de modulepagina's (`editor/site/modules/`) en in het
+  marketingmateriaal (`doc/marketing/`) is bijgewerkt in de repo
+  (2026-12-30); de pagina's op musicbrain.nl moeten nog opnieuw
+  gepubliceerd worden.
 - Merkregistratie van de naam MusicBrain.
 
 ## Gevolgen

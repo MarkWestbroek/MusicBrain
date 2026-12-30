@@ -97,7 +97,7 @@ Editor: <https://editor.musicbrain.nl>
 ## Sources & licences
 
 - Modelled on the tape mechanism of the Mellotron; no third-party code.
-- Own kernel `mmb_dsp/tape_strip.h` on the shared sampler kernel, MIT
+- Own kernel `mmb_dsp/tape_strip.h` on the shared sampler kernel, EUPL-1.2
   licence.
 - The flute, recorder, strings and choir banks come from GeneralUser GS 2.0.3
   by S. Christian Collins, whose licence allows derived banks with credit.

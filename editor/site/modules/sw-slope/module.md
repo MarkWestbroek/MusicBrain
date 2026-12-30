@@ -67,7 +67,7 @@ Editor: <https://editor.musicbrain.nl>
 
 - Modelled on the classic West Coast building block: the Serge Dual
   Universal Slope Generator and, later, Make Noise Maths.
-- Our own code, MIT licence.
+- Our own code, EUPL-1.2 licence.
 
 ## Versions
 

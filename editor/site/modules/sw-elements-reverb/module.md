@@ -62,7 +62,7 @@ Editor: <https://editor.musicbrain.nl>
   open source under the MIT licence (vendored in `mi-elements`).
 - The topology is the one described in
   J. Dattorro, "Effect Design, Part 1: Reverberator and Other Filters", J. Audio Eng. Soc. 45(9), 1997.
-- The MusicBrain wrapper is MIT licensed as well. This is a software port,
+- The MusicBrain wrapper is licensed under the EUPL-1.2. This is a software port,
   not the Mutable Instruments hardware.
 
 ## Versions

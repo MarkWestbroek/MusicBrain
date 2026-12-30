@@ -33,7 +33,7 @@ on.
 
 - Its features follow the useful part of the arpeggiator in Mutable
   Instruments Yarns; the code is our own.
-- MIT licence.
+- EUPL-1.2 licence.
 
 ## Versions
 

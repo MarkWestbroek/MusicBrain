@@ -61,7 +61,7 @@ Editor: <https://editor.musicbrain.nl>
 - `AudioSynthKarplusStrong` and `AudioAmplifier` from the Teensy Audio
   Library by Paul Stoffregen, PJRC (MIT licence). The browser version is a
   copy of that arithmetic under the same licence.
-- The MusicBrain wrapper is MIT licensed.
+- The MusicBrain wrapper is licensed under the EUPL-1.2.
 
 ## Versions
 

@@ -28,7 +28,7 @@ reconstruction filter on Band smooths the output. Echo times run from 5 ms to
 
 - Modelled on the behaviour of early-eighties digital rack delays; no
   circuit simulation and no third-party code.
-- Own kernel `mmb_dsp/digital_echo.h`, MIT licence.
+- Own kernel `mmb_dsp/digital_echo.h`, EUPL-1.2 licence.
 
 ## Versions
 

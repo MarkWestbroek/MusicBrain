@@ -52,7 +52,7 @@ Editor: <https://editor.musicbrain.nl>
 
 - The multiplier is `AudioEffectMultiply`, with an `AudioSynthWaveformDc`
   carrying the level, from the Teensy Audio Library by PJRC (MIT licence).
-- The MusicBrain module code is MIT licensed.
+- The MusicBrain module code is licensed under the EUPL-1.2.
 
 ## Versions
 

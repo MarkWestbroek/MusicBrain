@@ -27,7 +27,8 @@ touch it. MusicBrain gives them memory.
 **Free browser editor + simulator.** Design and test patches on your laptop
 before any hardware exists. Live scope included.
 
-**100% open source (MIT).** Firmware, editor, schematics, protocols. Your
+**100% open source.** Firmware, editor and protocols under the EUPL-1.2,
+schematics under MIT. Your
 rig will never be orphaned.
 
 **Status:** in active development — working prototypes, firmware 0.5.
@@ -52,7 +53,7 @@ products, with a React editor that runs in the browser and a full host-side
 simulator — you can design and test patches before the hardware even
 exists. Audio stays 100% analog; the brain only speaks relays, CV and gate.
 
-Everything is MIT-licensed: firmware, schematics, protocols, the lot.
+Everything is open: firmware and protocols under the EUPL-1.2, schematics under MIT.
 
 We're at firmware 0.5 with working prototypes. If you're into synths,
 pedals, or embedded audio engineering — I'd love your eyes on it.
@@ -76,7 +77,7 @@ In development — link in bio for the simulator, GitHub and beta list.
 
 ## Forum-post (ModWiggler / lines / r/synthdiy — EN)
 
-**MusicBrain — open-source (MIT) patch memory + polyphony for modular
+**MusicBrain — open-source (EUPL-1.2) patch memory + polyphony for modular
 (and a pedal switcher from the same core)**
 
 Hi all — sharing a project I've been building in the open. MusicBrain is a
@@ -92,7 +93,8 @@ and ports of Rings/Plaits, since it's all open.
 
 Same core also runs a relay pedalboard switcher (working ESP32 prototype).
 
-Everything is MIT: firmware, editor, schematics, protocols, ADRs. It's
+Everything is open: firmware, editor, protocols and ADRs under the EUPL-1.2,
+schematics under MIT. It's
 pre-1.0 and I'm looking for feedback, testers and contributors.
 
 [GitHub] · [site] — happy to answer anything technical in the thread.
@@ -108,7 +110,7 @@ Pedalboards, amp-racks en modulaire synths vergeten alles. MusicBrain geeft
 ze geheugen: patches opslaan en terugroepen, je hele pedalboard in één tap
 omschakelen, elke amp naar elke speaker vanaf je bureau. Polyfoon spelen op
 je eigen analoge oscillators (tot 16 stemmen, ≤ 5 ms). Audio blijft 100%
-analoog; alles is open source (MIT). Gratis browser-editor + simulator —
+analoog; alles is open source (software EUPL-1.2, schema's MIT). Gratis browser-editor + simulator —
 proberen kan zonder hardware. In ontwikkeling (fw 0.5) — bouw mee.
 
 → [site] · [GitHub] · [Discord]

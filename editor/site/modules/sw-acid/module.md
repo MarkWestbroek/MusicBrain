@@ -77,7 +77,7 @@ Editor: <https://editor.musicbrain.nl>
 ## Sources & licences
 
 - Modelled on the Roland TB-303 Bass Line.
-- Own kernel `mmb_dsp/acid.h`, shared by the Brain and the browser, MIT
+- Own kernel `mmb_dsp/acid.h`, shared by the Brain and the browser, EUPL-1.2
   licence.
 
 ## Versions

@@ -34,7 +34,7 @@ bend. The browser simulator runs the same msfa core compiled to WebAssembly.
   © Yamaha), included for compatibility. DX7 is a trademark of Yamaha
   Corporation; this module is modelled on the instrument and is not a
   Yamaha product.
-- The MusicBrain wrapper is MIT licensed.
+- The MusicBrain wrapper is licensed under the EUPL-1.2.
 
 ## Versions
 

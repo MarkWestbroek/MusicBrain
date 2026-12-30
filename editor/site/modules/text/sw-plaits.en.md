@@ -33,7 +33,7 @@ WebAssembly.
 
 - Based on Mutable Instruments Plaits (firmware 1.2) by Émilie Gillet, open
   source under the MIT licence (vendored in `firmware/lib/mi-plaits`).
-- The MusicBrain wrapper is MIT licensed as well. This is a software port,
+- The MusicBrain wrapper is licensed under the EUPL-1.2. This is a software port,
   not the Mutable Instruments hardware.
 
 ## Versions
