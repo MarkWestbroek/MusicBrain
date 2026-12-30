@@ -1,6 +1,6 @@
 {
   "$comment": "GEGENEREERD door tools/contract_dump.py — niet met de hand bewerken. Poort-ids zijn letterlijk wat de firmware accepteert (aliassen als out/out_l en naam/naam_cv staan er dus allebei in).",
-  "firmwareVersion": "0.5.132",
+  "firmwareVersion": "0.5.133",
   "modules": {
     "...": {
       "typeId": "...",
@@ -2134,6 +2134,8 @@
       "source": "firmware/app-modular-brain/src/PlaitsModule.h",
       "ports": [
         "aux",
+        "engine_cv",
+        "fm",
         "gate",
         "harmonics",
         "harmonics_cv",
@@ -2154,6 +2156,7 @@
         "decay",
         "engine",
         "fine",
+        "fm",
         "harmonics",
         "level",
         "lpg",
@@ -2414,6 +2417,7 @@
         "brightness_cv",
         "damping",
         "damping_cv",
+        "fm",
         "gate",
         "out",
         "out_l",
@@ -2430,6 +2434,7 @@
         "coarse",
         "damping",
         "fine",
+        "fm",
         "level",
         "model",
         "polyphony",

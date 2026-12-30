@@ -241,6 +241,7 @@ export const MODULE_HELP: Readonly<Record<string, ModuleHelp>> = {
       brightness: ['Helderheid.', 'Brightness.'],
       damping: ['Hoe snel hij uitsterft.', 'How quickly it dies away.'],
       position: ['Waar je hem aanslaat: midden = hol, rand = helder.', 'Where you strike it: middle = hollow, edge = bright.'],
+      fm: ['Hoeveel de FM-ingang de toonhoogte verschuift: midden = uit, rechts omhoog, links omlaag.', 'How much the FM input shifts the pitch: centre = off, right up, left down.'],
     },
   },
   tp_mmb_shimmer: {
@@ -258,6 +259,7 @@ export const MODULE_HELP: Readonly<Record<string, ModuleHelp>> = {
       timbre: ['Tweede macroknop: vaak de helderheid.', 'Second macro: often the brightness.'],
       morph: ['Derde macroknop: vaak de vorm of de mengverhouding.', 'Third macro: often the shape or the blend.'],
       decay: ['Hoe lang een aangeslagen noot uitklinkt.', 'How long a struck note rings on.'],
+      fm: ['Hoeveel de FM-ingang de toonhoogte verschuift (midden = uit). Zonder kabel: een toonhoogte-tik per aanslag.', 'How much the FM input shifts the pitch (centre = off). Without a cable: a pitch sweep on every trigger.'],
     },
   },
   tp_mmb_stereo_phaser: {

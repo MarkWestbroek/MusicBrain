@@ -86,11 +86,44 @@ Verschil met de editor: daar gaan de gewichten om de 25 ms en glijdt de gain
 in 20 ms; hier per quantum (2,9 ms) zonder glijden. Een morph met sturing is
 dus niet bit-gelijk aan een opname uit de browser.
 
+## Een hele song per spoor
+
+`song-bounce.mts` neemt een songbestand uit ≣ Sporen (`.mmbsong.zip`, of de
+uitgepakte map) en schrijft per spoor een wav:
+
+```powershell
+node tools/mmb-mcp/node_modules/tsx/dist/cli.mjs tools/mmb-wasm/song-bounce.mts lied.mmbsong.zip --out stems --mix
+```
+
+| Optie | Betekenis |
+|---|---|
+| `--out <map>` | waar de wavs komen: `<n>-<naam>.wav` per spoor |
+| `--mix` | ook `<naam>-mix.wav`, met volume, pan en mute zoals ≣ Sporen |
+| `--only 1,3` | alleen deze sporen |
+| `--sr`, `--tail`, `--format` | als bij de bounce van één patch; `--tail` telt vanaf het eind van de song |
+| `--lyric`, `--dx7-user`, `--bank` | gelden voor elk spoor dat ze nodig heeft |
+
+Elk spoor wordt opnieuw gerenderd uit wat het zelf bewaart: de patch, de
+MIDI en de knopbewegingen. De sporen zijn even lang en beginnen gelijk, dus
+ze passen zo onder elkaar in een DAW. Volume, pan en mute van het spoor
+zitten niet in de losse wavs, alleen in de mix.
+
+Een spoor zonder patch of zonder noten (een microfoonopname, of een song
+uit `song-pack.mts` zonder `patch`) kan niet opnieuw gerenderd worden. Daar
+gaat de opname zelf mee; een FLAC-opname vraagt ffmpeg. Het antwoord noemt
+per spoor of het een `bounce` of de `opname` is. Wijkt de samplerate van
+zo'n opname af van `--sr`, dan wordt hij los geschreven en niet gemixt; er
+wordt niets omgerekend.
+
+De bounce is een schone render, niet de opname van toen: een noot valt op
+een heel blok van 2,7 ms en niet waar je hem precies speelde.
+
 ## Als MCP-tool
 
 De MusicBrain-MCP (`tools/mmb-mcp`) heeft de tool `render_patch` met dezelfde
 opties. Zonder `patch` rendert hij de actieve patch van het werkproject.
 Noten kunnen ook zonder .mid, als lijst `notes` met begin, noot en duur.
+`render_song` doet de bounce per spoor van een songbestand.
 
 ## Wat er niet in zit
 
@@ -104,7 +137,6 @@ Noten kunnen ook zonder .mid, als lijst `notes` met begin, noot en duur.
   patch vraagt (`simBanks`) en anders de standaardindeling in
   `banks/index.json`. Gebruik `--bank` of `--set sampler.bank=…` als je een
   andere wilt.
-- Het songbestand van ≣ Sporen.
 - `dx7/roms.bin` staat niet in git. Zonder dat bestand speelt de DX7 zijn
   ingebouwde klank; de bounce meldt dat.
 
@@ -112,6 +144,7 @@ Noten kunnen ook zonder .mid, als lijst `notes` met begin, noot en duur.
 
 ```powershell
 node tools/mmb-mcp/node_modules/tsx/dist/cli.mjs --test tools/mmb-wasm/bounce.test.mts
+node tools/mmb-mcp/node_modules/tsx/dist/cli.mjs --test tools/mmb-wasm/song-bounce.test.mts
 cd tools/mmb-mcp; node smoke.mjs     # ook render_patch
 ```
 

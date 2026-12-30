@@ -28,6 +28,7 @@
  * | in  | `brightness` | Cv    | (ook `brightness_cv`)                      |
  * | in  | `damping`    | Cv    | (ook `damping_cv`)                         |
  * | in  | `position`   | Cv    | (ook `position_cv`)                        |
+ * | in  | `fm`         | Cv    | FREQUENCY-ingang, via de `fm`-attenuverter |
  * | out | `out_l`      | Audio | Odd-uitgang (even/odd stem-split)          |
  * | out | `out_r`      | Audio | Even-uitgang                               |
  * | out | `out`        | Audio | Mix van odd + even (één kabel, fw 0.5.120) |
@@ -39,7 +40,8 @@
  * Controls: `structure` `brightness` `damping` `position` (0..1),
  * `model` (0..5: modal, sympathetic, string, fm, quantized, string+verb),
  * `polyphony` (0..2 → 1/2/4 stemmen), `coarse` (semitonen), `fine` (centen),
- * `level` (0..1).
+ * `level` (0..1), `fm` (0..1, attenuverter van de FM-ingang, midden = uit;
+ * helemaal open is 1 eenheid CV één octaaf, fw 0.5.133).
  */
 
 #include "AudioModule.h"
@@ -106,6 +108,7 @@ public:
     }
 
     void setNote(float midiNote) { ps_.note = midiNote; }
+    void setFm(float semitones)  { ps_.fm = semitones; }
     void strum()                 { strumPending_ = true; }
 
     rings::Patch& patch() { return patch_; }
@@ -251,7 +254,7 @@ public:
                    ? PortKind::Audio : PortKind::None;
     }
     PortKind inputPortKind(std::string_view portId) const override {
-        if (portId == "voct") return PortKind::Cv;
+        if (portId == "voct" || portId == "fm") return PortKind::Cv;
         if (portId == "gate" || portId == "strum") return PortKind::Gate;
         if (cvPortIs(portId, "structure") || cvPortIs(portId, "brightness") ||
             cvPortIs(portId, "damping")   || cvPortIs(portId, "position"))
@@ -263,6 +266,9 @@ public:
         if (portId == "voct") {
             voct_ = value;
             applyPitch();
+        } else if (portId == "fm") {
+            fmCv_ = value;
+            voice_.setFm(fmSemitones(fmKnob_, fmCv_));
         } else if (portId == "gate" || portId == "strum") {
             const bool high = value >= 0.5f;
             if (high && !lastGateHigh_) {
@@ -306,6 +312,11 @@ public:
         else if (controlId == "coarse") { coarse_ = asFloat(0.0f); applyPitch(); }
         else if (controlId == "fine")   { fine_   = asFloat(0.0f); applyPitch(); }
         else if (controlId == "level")  voice_.setLevel(clamp01(asFloat(0.8f)));
+        else if (controlId == "fm") {
+            // Attenuverter van de FM-ingang (midden = uit), zoals het origineel.
+            fmKnob_ = clamp01(asFloat(0.5f));
+            voice_.setFm(fmSemitones(fmKnob_, fmCv_));
+        }
     }
 
     static void registerFactory() {
@@ -325,6 +336,12 @@ private:
     static float clamp01(float v) {
         return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v;
     }
+    /// FM: attenuverter (0..1, midden = uit) × CV, in halve tonen; helemaal
+    /// open is 1 eenheid CV één octaaf (zelfde regel als Elements).
+    static float fmSemitones(float knob, float cv) {
+        const float m = (knob * 2.0f - 1.0f) * 12.0f * cv;
+        return m < -60.0f ? -60.0f : (m > 60.0f ? 60.0f : m);
+    }
     /// V/Oct + coarse/fine → MIDI-noot. Rings-pitch = tonic + note; wij
     /// houden tonic 0 en sturen de absolute noot (MIDI 60 = 0 V).
     void applyPitch() {
@@ -335,6 +352,8 @@ private:
     float voct_         = 0.0f;
     float coarse_       = 0.0f;
     float fine_         = 0.0f;
+    float fmKnob_       = 0.5f;
+    float fmCv_         = 0.0f;
     bool  lastGateHigh_ = false;
 };
 

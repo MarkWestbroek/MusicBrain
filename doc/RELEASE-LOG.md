@@ -17,6 +17,43 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-30 — fw 0.5.133: Rings en Plaits krijgen de ingangen van het origineel
+<!-- EN: Rings and Plaits get the inputs of the original -->
+Nog niet geflasht; de firmware compileert, op de Teensy is niets gemeten.
+Niet beluisterd.
+- **Rings: FM-ingang** met een eigen attenuverter (knop FM). Midden = uit,
+  rechts omhoog, links omlaag; helemaal open is 1 eenheid CV een octaaf.
+  In de simulator gemeten: een octaaf via FM is hetzelfde als een octaaf via
+  Coarse.
+- **Plaits: FM-ingang** met attenuverter, zoals het origineel. Met een kabel
+  schaalt de knop de CV. Zonder kabel stuurt hij de ingebouwde envelope naar
+  de toonhoogte: een dalende of stijgende tik per trigger (handig voor een
+  kick). In het midden doet hij niets, dus bestaande patches klinken gelijk.
+- **Plaits: Model-ingang**: telt op bij de Engine-knop, 1 eenheid CV loopt
+  over alle 24 engines. De keuze wordt bij de trigger genomen, niet tijdens
+  de noot, zoals het origineel.
+- **Panelen**: Rings heeft op de onderste rijen vijf kolommen (FM-knop en
+  FM-jack in het midden), Plaits zes jacks op de onderste rij en de FM-knop
+  naast Fine. Beide panelen zijn in Chrome bekeken: niets overlapt.
+- **Nagelopen**: het paneel toont elke ingang die de firmware heeft (0
+  ontbrekend). Clouds heeft alle ingangen van het origineel. Nog niet: de
+  audio-ingang van Rings (resonator op een extern signaal). De wasm kan het,
+  de firmware nog niet; daarom staat de jack niet op het paneel.
+
+### 2026-12-30 — bounce: een hele song per spoor
+<!-- EN: bounce: a whole song, one wav per track -->
+- **`tools/mmb-wasm/song-bounce.mts`**: neemt een songbestand uit ≣ Sporen
+  (`.mmbsong.zip` of de uitgepakte map) en schrijft per spoor een wav,
+  opnieuw gerenderd uit de patch, de MIDI en de knopbewegingen van dat
+  spoor. De sporen zijn even lang en beginnen gelijk. Met `--mix` komt er
+  een mix bij met volume, pan en mute zoals ≣ Sporen; `--only 1,3` rendert
+  een deel. Zie [README-bounce](../tools/mmb-wasm/README-bounce.md).
+- **Spoor zonder patch of zonder noten**: daarvan gaat de opname zelf mee
+  (FLAC via ffmpeg), en het antwoord zegt dat erbij.
+- **MCP**: de tool `render_song` doet hetzelfde.
+- Geprobeerd op een song met vier sporen met patch (Harp, CMI, CS-80, DX7:
+  36 s in 8 s) en op een song van drie FLAC-sporen zonder patch.
+
 ### 2026-12-29 — fw 0.5.132: AY, de geluidschip AY-3-8910 / YM2149
 <!-- EN: AY, the AY-3-8910 / YM2149 sound chip -->
 Nog niet geflasht; rekentijd op de Teensy niet gemeten. Niet beluisterd, en

@@ -20,6 +20,7 @@ import { RecipeError } from '../../../editor/src/modular-mb/recipe/types';
 import { emptyModularProject, migrateProject, type ModularProject } from '../../../editor/src/modular-mb/types';
 import { seedInternals } from '../../../editor/src/modular-mb/seedModules';
 import { renderPatch, type NoteSpec, type WavFormat } from '../../mmb-wasm/bounce.mts';
+import { bounceSong } from '../../mmb-wasm/song-bounce.mts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const argIdx = process.argv.indexOf('--project');
@@ -66,6 +67,18 @@ const EXTRA = [
       lyric: { type: 'array', items: { type: 'string' }, description: 'Lyricbanken van ZANG (.mmbl), die in de browser staan en niet in de patch: "pad.mmbl" of "3=pad.mmbl" voor banknummer 3. Zonder nummer: de bank die de patch vraagt.' },
       dx7User: { type: 'string', description: 'De USER-bank van de DX7 (bank 8): pad naar een .syx met 32 voices.' },
       format: { type: 'string', enum: ['f32', 'i24', 'i16'], description: 'Standaard f32 (zonder clipping).' } } } },
+  { name: 'render_song', description: 'Bounce per spoor: een songbestand uit ≣ Sporen (.mmbsong.zip, of een uitgepakte map met song.json) in één keer naar losse stereo wavs, één per spoor, allemaal even lang en vanaf hetzelfde begin (tools/mmb-wasm/song-bounce.mts). Elk spoor wordt opnieuw gerenderd uit zijn eigen patch, MIDI en knopbewegingen, zonder volume, pan en mute. Een spoor zonder patch of zonder noten kan niet opnieuw gerenderd worden: daarvan gaat de opname zelf mee. Met `mix` komt er ook een mix bij, met volume, pan en mute zoals ≣ Sporen. Het antwoord noemt per spoor de bron (bounce, opname of overgeslagen), de piek en de waarschuwingen.',
+    inputSchema: { type: 'object', required: ['song', 'out'], properties: {
+      song: { type: 'string', description: 'Pad naar een .mmbsong.zip of naar een map met song.json en de opnames.' },
+      out: { type: 'string', description: 'Map voor de wavs (wordt gemaakt): <n>-<naam>.wav per spoor.' },
+      sample_rate: { type: 'number', description: 'Standaard 48000.' },
+      tail: { type: 'number', description: 'Seconden uitklank na het eind van de song (standaard 3).' },
+      only: { type: 'array', items: { type: 'number' }, description: 'Spoornummers vanaf 1; weggelaten: alle sporen.' },
+      mix: { type: 'boolean', description: 'Ook <naam>-mix.wav schrijven.' },
+      bank: { type: 'string', description: 'Bankbestand uit editor/public/banks in plaats van wat de patches vragen.' },
+      lyric: { type: 'array', items: { type: 'string' }, description: 'Lyricbanken van ZANG: "pad.mmbl" of "3=pad.mmbl".' },
+      dx7User: { type: 'string', description: 'De USER-bank van de DX7 (bank 8): pad naar een .syx.' },
+      format: { type: 'string', enum: ['f32', 'i24', 'i16'], description: 'Standaard f32 (zonder clipping).' } } } },
 ];
 
 const server = new Server({ name: 'mmb', version: '0.1.0' }, { capabilities: { tools: {} } });
@@ -108,6 +121,20 @@ server.setRequestHandler(CallToolRequestSchema, async (req) => {
           sampleRate: typeof args.sample_rate === 'number' ? args.sample_rate : undefined,
           tail: typeof args.tail === 'number' ? args.tail : undefined, seconds: typeof args.seconds === 'number' ? args.seconds : undefined,
           set: Array.isArray(args.set) ? args.set.map(String) : undefined, bank: typeof args.bank === 'string' ? args.bank : undefined,
+          lyric: Array.isArray(args.lyric) ? args.lyric.map((x) => { const m = /^(\d{1,2})=(.+)$/.exec(String(x)); return m ? `${m[1]}=${path.resolve(m[2]!)}` : path.resolve(String(x)); }) : undefined,
+          dx7User: typeof args.dx7User === 'string' && args.dx7User.trim() ? path.resolve(args.dx7User) : undefined,
+          format: typeof args.format === 'string' ? args.format as WavFormat : undefined,
+        }));
+      }
+      case 'render_song': {
+        if (typeof args.song !== 'string' || !args.song.trim()) throw new RecipeError('Geef `song`: een .mmbsong.zip of een map met song.json.');
+        if (typeof args.out !== 'string' || !args.out.trim()) throw new RecipeError('Geef `out`: de map voor de wavs.');
+        return text(bounceSong({
+          song: path.resolve(args.song), out: path.resolve(args.out),
+          sampleRate: typeof args.sample_rate === 'number' ? args.sample_rate : undefined,
+          tail: typeof args.tail === 'number' ? args.tail : undefined,
+          only: Array.isArray(args.only) ? args.only.map(Number).filter((n) => Number.isFinite(n)) : undefined,
+          mix: args.mix === true, bank: typeof args.bank === 'string' ? args.bank : undefined,
           lyric: Array.isArray(args.lyric) ? args.lyric.map((x) => { const m = /^(\d{1,2})=(.+)$/.exec(String(x)); return m ? `${m[1]}=${path.resolve(m[2]!)}` : path.resolve(String(x)); }) : undefined,
           dx7User: typeof args.dx7User === 'string' && args.dx7User.trim() ? path.resolve(args.dx7User) : undefined,
           format: typeof args.format === 'string' ? args.format as WavFormat : undefined,

@@ -33,12 +33,21 @@
  * | in  | `timbre`    | Cv    | (ook `timbre_cv`) macro 2                    |
  * | in  | `morph`     | Cv    | (ook `morph_cv`) macro 3                     |
  * | in  | `level`     | Cv    | (ook `level_cv`) interne LPG-level           |
+ * | in  | `fm`        | Cv    | FM-ingang, via de `fm`-attenuverter          |
+ * | in  | `engine_cv` | Cv    | MODEL-ingang: telt op bij `engine`           |
  * | out | `out_l`     | Audio | Hoofd-uitgang (OUT)                          |
  * | out | `out_r`     | Audio | AUX-uitgang (variant/sub)                    |
  *
  * Controls: `engine` (0..23), `harmonics` `timbre` `morph` (0..1),
  * `decay` (0..1, interne LPG), `lpg` (0..1, LPG-kleur), `coarse` (semitonen),
- * `fine` (centen), `level` (0..1 uitgang).
+ * `fine` (centen), `level` (0..1 uitgang), `fm` (0..1, attenuverter van de
+ * FM-ingang, midden = uit; fw 0.5.133).
+ *
+ * FM zoals het origineel: met een kabel schaalt de attenuverter de CV
+ * (helemaal open is 1 eenheid CV ongeveer één octaaf); zonder kabel stuurt
+ * hij de ingebouwde decay-envelope naar de toonhoogte (een dalende of
+ * stijgende tik per trigger). `engine_cv`: 1 eenheid CV loopt over alle 24
+ * engines; de keuze wordt bij de trigger genomen, niet tijdens de noot.
  */
 
 #include "AudioModule.h"
@@ -134,6 +143,9 @@ public:
     void setNote(float midiNote) { patch_.note = midiNote; }
     void trigger(bool high)      { mods_.trigger = high ? 1.0f : 0.0f; }
     void setLevelCv(float v)     { mods_.level = v; mods_.level_patched = true; }
+    /// FM-ingang in halve tonen; `patched` = er zit een kabel in.
+    void setFmCv(float semitones, bool patched) { mods_.frequency = semitones; mods_.frequency_patched = patched; }
+    void setEngineCv(float v)    { mods_.engine = v; }
     void setLevel(float l)       { level_ = l; }
 
     bool  dspReady() const { return ready_; }
@@ -254,7 +266,7 @@ public:
                    ? PortKind::Audio : PortKind::None;
     }
     PortKind inputPortKind(std::string_view portId) const override {
-        if (portId == "voct") return PortKind::Cv;
+        if (portId == "voct" || portId == "fm" || portId == "engine_cv") return PortKind::Cv;
         if (portId == "gate" || portId == "trig") return PortKind::Gate;
         if (cvPortIs(portId, "harmonics") || cvPortIs(portId, "timbre") ||
             cvPortIs(portId, "morph")     || cvPortIs(portId, "level"))
@@ -276,7 +288,17 @@ public:
             morphKc_.cv = value; voice_.patch().morph = morphKc_.value(0.0f, 1.0f);
         } else if (cvPortIs(portId, "level")) {
             voice_.setLevelCv(clamp01(value));
+        } else if (portId == "fm") {
+            voice_.setFmCv(12.0f * value, true);
+        } else if (portId == "engine_cv") {
+            voice_.setEngineCv(value < -1.0f ? -1.0f : (value > 1.0f ? 1.0f : value));
         }
+    }
+
+    /// Kabel uit FM: de attenuverter stuurt weer de ingebouwde envelope.
+    void onCvDisconnected(std::string_view portId) override {
+        if (portId == "fm") voice_.setFmCv(0.0f, false);
+        else writeCvPort(portId, 0.0f);
     }
 
     void setControl(std::string_view controlId,
@@ -291,6 +313,7 @@ public:
         else if (controlId == "morph")     { morphKc_.knob = clamp01(asFloat(0.5f)); voice_.patch().morph = morphKc_.value(0.0f, 1.0f); }
         else if (controlId == "decay")     voice_.patch().decay     = clamp01(asFloat(0.5f));
         else if (controlId == "lpg")       voice_.patch().lpg_colour = clamp01(asFloat(0.5f));
+        else if (controlId == "fm")        voice_.patch().frequency_modulation_amount = clamp01(asFloat(0.5f)) * 2.0f - 1.0f;
         else if (controlId == "engine") {
             int e = static_cast<int>(asFloat(0.0f));
             if (e < 0) e = 0;

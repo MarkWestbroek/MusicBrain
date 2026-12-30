@@ -2882,6 +2882,7 @@ function mmbElements() {
 function mmbRings() {
   const w = W(14);
   const col = (i: number): number => w * (0.14 + i * 0.24);   // 4 kolommen
+  const c5 = (i: number): number => w * (0.1 + i * 0.2);       // 5 kolommen (onderste rijen)
   return assemble({
     typeId: 'tp_mmb_rings',
     categoryId: 'vco',
@@ -2901,23 +2902,26 @@ function mmbRings() {
       // Model: de 3 hoofdmodellen + de 3 "bonus"-modellen van de hardware.
       sw  ('model',     'Model', w*0.30, 62, ['Modal','Sympath','String','FM','Quant','Str+Rev'], 0),
       sw  ('polyphony', 'Poly',  w*0.72, 62, ['1','2','4'], 1),
-      knob('coarse', 'Coarse', col(0), 88, { size: 'small', min: -36, max: 36, def: 0, unit: 'semi', color: '#f9fafb' }),
-      knob('fine',   'Fine',   col(1), 88, { size: 'small', min: -100, max: 100, def: 0, unit: 'ct', color: '#f9fafb' }),
-      knob('level',  'Level',  col(3), 88, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
+      knob('coarse', 'Coarse', c5(0), 88, { size: 'small', min: -36, max: 36, def: 0, unit: 'semi', color: '#f9fafb' }),
+      knob('fine',   'Fine',   c5(1), 88, { size: 'small', min: -100, max: 100, def: 0, unit: 'ct', color: '#f9fafb' }),
+      // Attenuverter van de FM-ingang eronder: midden = uit, zoals het origineel (fw 0.5.133).
+      knob('fm',     'FM',     c5(2), 88, { size: 'small', min: 0, max: 1, def: 0.5, color: '#f9fafb' }),
+      knob('level',  'Level',  c5(4), 88, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
 
-      inPort ('voct',  'V/Oct', 'cv',    col(0), 108),
-      inPort ('gate',  'Strum', 'gate',  col(1), 108),
-      outPort('out_l', 'Odd',   'audio', col(2), 108),
-      outPort('out_r', 'Even',  'audio', col(3), 108),
+      inPort ('voct',  'V/Oct', 'cv',    c5(0), 108),
+      inPort ('gate',  'Strum', 'gate',  c5(1), 108),
+      inPort ('fm',    'FM',    'cv',    c5(2), 108),
+      outPort('out_l', 'Odd',   'audio', c5(3), 108),
+      outPort('out_r', 'Even',  'audio', c5(4), 108),
       // Mix = odd + even, wat ODD op de hardware geeft zonder kabel in EVEN:
       // één kabel naar een mono-effect hoort zo elke noot (fw 0.5.120).
-      outPort('out',   'Mix',   'audio', col(2), 88),
+      outPort('out',   'Mix',   'audio', c5(3), 88),
       inPort ('structure_cv',  'S+', 'cv', col(0), 120),
       inPort ('brightness_cv', 'B+', 'cv', col(1), 120),
       inPort ('damping_cv',    'D+', 'cv', col(2), 120),
       inPort ('position_cv',   'P+', 'cv', col(3), 120),
     ],
-    notes: 'Mutable Instruments Rings resonator (firmware tp_mmb_rings, FW-AU-11). Elke stijgende flank op Strum plukt de resonator op de huidige V/Oct-toonhoogte; Poly 2/4 laat strums over stemmen roteren (odd op L, even op R; Mix = beide samen). Modellen: modal (klokken/marimba), sympathetic strings, string (Karplus-achtig), plus de FM/quantized/string+reverb bonus-modellen. Structure = inharmoniciteit/snaarkoppeling, Position = excitatiepunt.',
+    notes: 'Mutable Instruments Rings resonator (firmware tp_mmb_rings, FW-AU-11). Elke stijgende flank op Strum plukt de resonator op de huidige V/Oct-toonhoogte; Poly 2/4 laat strums over stemmen roteren (odd op L, even op R; Mix = beide samen). Modellen: modal (klokken/marimba), sympathetic strings, string (Karplus-achtig), plus de FM/quantized/string+reverb bonus-modellen. Structure = inharmoniciteit/snaarkoppeling, Position = excitatiepunt. FM-ingang met eigen attenuverter (midden = uit; helemaal open is 1 eenheid CV een octaaf, fw 0.5.133).',
   });
 }
 
@@ -2965,6 +2969,9 @@ function mmbPlaits() {
       knob('level', 'Level', col(2), 80, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
       knob('coarse', 'Coarse', col(0), 96, { size: 'small', min: -36, max: 36, def: 0, unit: 'semi', color: '#f9fafb' }),
       knob('fine',   'Fine',   col(1), 96, { size: 'small', min: -100, max: 100, def: 0, unit: 'ct', color: '#f9fafb' }),
+      // Attenuverter van de FM-ingang: midden = uit. Zonder kabel stuurt hij de
+      // ingebouwde envelope naar de toonhoogte, zoals het origineel (fw 0.5.133).
+      knob('fm',     'FM',     col(2), 96, { size: 'small', min: 0, max: 1, def: 0.5, color: '#f9fafb' }),
 
       inPort ('harmonics_cv', 'H+', 'cv', w*0.14, 106),
       inPort ('timbre_cv',    'T+', 'cv', w*0.38, 106),
@@ -2972,12 +2979,15 @@ function mmbPlaits() {
       // Level: zoals op de echte Plaits. Met een kabel is dit het niveau van
       // de ingebouwde LPG (een envelope erop = een VCA zonder losse VCA).
       inPort ('level_cv',     'Level', 'cv', w*0.86, 106),
-      inPort ('voct', 'V/Oct', 'cv',    w*0.14, 118),
-      inPort ('gate', 'Trig',  'gate',  w*0.38, 118),
-      outPort('out',  'Out',   'audio', w*0.62, 118),
-      outPort('aux',  'Aux',   'audio', w*0.86, 118),
+      // Onderste rij in zes: de FM- en MODEL-ingang van het origineel erbij.
+      inPort ('voct', 'V/Oct', 'cv',    w*0.09, 118),
+      inPort ('gate', 'Trig',  'gate',  w*0.25, 118),
+      inPort ('fm',   'FM',    'cv',    w*0.41, 118),
+      inPort ('engine_cv', 'Model', 'cv', w*0.57, 118),
+      outPort('out',  'Out',   'audio', w*0.74, 118),
+      outPort('aux',  'Aux',   'audio', w*0.91, 118),
     ],
-    notes: 'Mutable Instruments Plaits macro-oscillator (firmware tp_mmb_plaits, FW-AU-12). Eén knop kiest uit 24 engines (Plaits 1.2): 0 VA+VCF · 1 Phase distortion · 2/3/4 6-op FM A/B/C · 5 Wave terrain · 6 String machine · 7 Chiptune · 8 VA · 9 Waveshape · 10 FM · 11 Grain · 12 Additive · 13 Wavetable · 14 Chord · 15 Speech · 16 Swarm · 17 Noise · 18 Particle · 19 String · 20 Modal · 21 BassDrum · 22 Snare · 23 HiHat. Speech (15): Trig moet gepatcht zijn; Harmonics kiest het model (0–0,33 klinkers formant→SAM→LPC, 0,33–0,45 LPC-fonemen, daarboven vijf woordbanken), Morph de klinker of het woord, Timbre de formantverschuiving. Harmonics/Timbre/Morph zijn de drie macro-parameters (per engine anders). De interne low-pass-gate (Decay/LPG) vuurt per Trig; Aux draagt de engine-variant. CV-ingangen: harmonics_cv/timbre_cv/morph_cv/level_cv (alias zonder _cv werkt ook).',
+    notes: 'Mutable Instruments Plaits macro-oscillator (firmware tp_mmb_plaits, FW-AU-12). Eén knop kiest uit 24 engines (Plaits 1.2): 0 VA+VCF · 1 Phase distortion · 2/3/4 6-op FM A/B/C · 5 Wave terrain · 6 String machine · 7 Chiptune · 8 VA · 9 Waveshape · 10 FM · 11 Grain · 12 Additive · 13 Wavetable · 14 Chord · 15 Speech · 16 Swarm · 17 Noise · 18 Particle · 19 String · 20 Modal · 21 BassDrum · 22 Snare · 23 HiHat. Speech (15): Trig moet gepatcht zijn; Harmonics kiest het model (0–0,33 klinkers formant→SAM→LPC, 0,33–0,45 LPC-fonemen, daarboven vijf woordbanken), Morph de klinker of het woord, Timbre de formantverschuiving. Harmonics/Timbre/Morph zijn de drie macro-parameters (per engine anders). De interne low-pass-gate (Decay/LPG) vuurt per Trig; Aux draagt de engine-variant. CV-ingangen: harmonics_cv/timbre_cv/morph_cv/level_cv (alias zonder _cv werkt ook). Sinds fw 0.5.133 ook FM en Model, zoals het origineel: de FM-knop is de attenuverter (midden = uit; zonder kabel stuurt hij de ingebouwde envelope naar de toonhoogte), Model telt op bij de Engine-knop (1 eenheid CV = alle 24 engines) en wordt bij de trigger genomen.',
   });
 }
 

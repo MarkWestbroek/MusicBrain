@@ -11,24 +11,25 @@ const char* const MMB_TYPE_ID     = "tp_mmb_rings";
 const float       MMB_NATIVE_RATE = 48000.0f;
 const int         MMB_BLOCK       = static_cast<int>(rings::kMaxBlockSize);
 
-enum { IN_VOCT, IN_GATE, IN_STRUCTURE, IN_BRIGHTNESS, IN_DAMPING, IN_POSITION, IN_AUDIO };
+enum { IN_VOCT, IN_GATE, IN_STRUCTURE, IN_BRIGHTNESS, IN_DAMPING, IN_POSITION, IN_AUDIO, IN_FM };
 MmbPort MMB_INPUTS[] = {
     { "voct", MMB_CV, 0, {} }, { "gate", MMB_GATE, 0, {} },
     { "structure_cv", MMB_CV, 0, {} }, { "brightness_cv", MMB_CV, 0, {} },
     { "damping_cv", MMB_CV, 0, {} }, { "position_cv", MMB_CV, 0, {} },
-    { "in", MMB_AUDIO, 0, {} },
+    { "in", MMB_AUDIO, 0, {} }, { "fm", MMB_CV, 0, {} },
 };
-const int MMB_NUM_INPUTS = 7;
+const int MMB_NUM_INPUTS = 8;
 // out = odd + even: wat ODD op de hardware geeft zonder kabel in EVEN (fw 0.5.120).
 MmbPort MMB_OUTPUTS[] = { { "out_l", MMB_AUDIO, 0, {} }, { "out_r", MMB_AUDIO, 0, {} }, { "out", MMB_AUDIO, 0, {} } };
 const int MMB_NUM_OUTPUTS = 3;
 
-enum { C_STRUCTURE, C_BRIGHTNESS, C_DAMPING, C_POSITION, C_MODEL, C_POLYPHONY, C_COARSE, C_FINE, C_LEVEL };
+enum { C_STRUCTURE, C_BRIGHTNESS, C_DAMPING, C_POSITION, C_MODEL, C_POLYPHONY, C_COARSE, C_FINE, C_LEVEL, C_FM };
 MmbControl MMB_CONTROLS[] = {
     { "structure", 0.4f }, { "brightness", 0.6f }, { "damping", 0.6f }, { "position", 0.3f },
     { "model", 0.0f }, { "polyphony", 0.0f }, { "coarse", 0.0f }, { "fine", 0.0f }, { "level", 0.8f },
+    { "fm", 0.5f },
 };
-const int MMB_NUM_CONTROLS = 9;
+const int MMB_NUM_CONTROLS = 10;
 
 namespace {
 uint16_t                g_reverb[32768];
@@ -37,7 +38,7 @@ rings::Strummer         g_strummer;
 rings::PerformanceState g_ps;
 rings::Patch            g_patch;
 float g_knob[4] = { 0.4f, 0.6f, 0.6f, 0.3f };
-float g_coarse = 0.f, g_fine = 0.f, g_level = 0.8f;
+float g_coarse = 0.f, g_fine = 0.f, g_level = 0.8f, g_fmKnob = 0.5f;
 bool  g_gate = false, g_strumPending = false;
 float g_silence[rings::kMaxBlockSize];
 
@@ -72,6 +73,7 @@ void mmb_on_control(int idx, float v) {
         case C_COARSE: g_coarse = v; break;
         case C_FINE:   g_fine = v; break;
         case C_LEVEL:  g_level = mmb_clamp01(v); break;
+        case C_FM:     g_fmKnob = mmb_clamp01(v); break;   // attenuverter van de FM-ingang
     }
 }
 
@@ -80,6 +82,11 @@ void mmb_process(int frames) {
     if (high && !g_gate) g_strumPending = true;
     g_gate = high;
     applyPitch();
+    // FM: attenuverter (midden = uit) × CV; helemaal open is 1 eenheid CV één octaaf.
+    {
+        const float m = (g_fmKnob * 2.f - 1.f) * 12.f * (mmb_connected(IN_FM) ? mmb_in0(IN_FM) : 0.f);
+        g_ps.fm = m < -60.f ? -60.f : (m > 60.f ? 60.f : m);
+    }
     // Parameter-CV's vervangen de knop zolang de poort verbonden is (firmware).
     g_patch.structure  = mmb_knob_cv(g_knob[0], IN_STRUCTURE, 0.f, 1.f);
     g_patch.brightness = mmb_knob_cv(g_knob[1], IN_BRIGHTNESS, 0.f, 1.f);

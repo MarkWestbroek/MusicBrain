@@ -319,6 +319,8 @@ Binnenkijken blijft Nederlands; een eigen patch houdt zijn eigen tekst.
   `?song=<url>` opent een songbestand (`.mmbsong.zip`) in ≣ Sporen; zo'n
   bestand maak je met 💾 bestand, of uit losse wavs, mids en patches met
   `tools/mmb-wasm/song-pack.mts`. De opnames erin mogen wav of FLAC zijn.
+  Andersom maakt `tools/mmb-wasm/song-bounce.mts` van een songbestand een
+  wav per spoor, opnieuw gerenderd uit patch en MIDI.
 - **Patchcontrole**: bij het laden, importeren of binnenhalen van een patch
   (pool, SysEx, take) wordt hij gecontroleerd tegen de modules van nu. Wat
   zeker is wordt hersteld (een kabel naar een poort die niet meer bestaat,
