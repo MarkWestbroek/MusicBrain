@@ -9,7 +9,8 @@
 // bouwen, langs de patchcontrole, en dezelfde bestanden maken als de knop
 // ⤴ Voorstellen in de editor: de momentopname (.patch.json), de SysEx en de
 // front-hoes (SVG), met de versie-eisen (`requires`). Licentie CC0, labels
-// `basisset` en `mmb-<id>`.
+// `basisset` en `mmb-<id>`, plus de zoektermen (`as/woord`) en de map uit
+// poolMeta.ts.
 //
 // De API kan niets in `centraal` zetten (besluit Imprint 2026-10-11): een
 // token stuurt voorstellen in, en Mark zet ze in de admin op `centraal`.
@@ -44,6 +45,7 @@ import React from '../../editor/node_modules/react/index.js';
 
 import { resolveBuildInfo } from '../../editor/build-info';
 import { contentHash } from './contentHash';
+import { BASISSET_META } from './poolMeta';
 import { frontForPool, frontSvg } from '../../editor/src/modular-mb/frontSvg';
 import { catalogMenu, type CatalogEntry } from '../../editor/src/modular-mb/patchCatalog';
 import { checkPatch } from '../../editor/src/modular-mb/patchCheck';
@@ -130,7 +132,10 @@ async function main(): Promise<void> {
     const snap = patchSnapshot(p, patch);
     const requires = patchRequires(snap, info);
     const vtag = `mmb-v-${contentHash(snap)}`;
-    const tags = ['basisset', tag, vtag];
+    // Zoektermen en map uit poolMeta.ts; ze tellen niet mee in de vingerafdruk.
+    const pm = BASISSET_META[tag.replace(/^mmb-/, '')];
+    if (!pm) console.log(`! ${title} [${tag}]: geen tags en map in poolMeta.ts`);
+    const tags = ['basisset', tag, vtag, ...(pm?.tags ?? [])];
     const json = JSON.stringify(snap, null, 1);
     const syx = joinSysex([
       ...await encodePatchSysex(SYSEX_CMD.firmwareConfig, buildConfigPayload(snap).json),
@@ -160,7 +165,7 @@ async function main(): Promise<void> {
     try {
       if (!old) {
         const item = await proposePatch(
-          { kind: 'proposal', title, description: e.title ?? '', tags, license: 'CC0', requires },
+          { kind: 'proposal', title, description: e.title ?? '', tags, folder: pm?.folder, license: 'CC0', requires },
           { group: `${tag}-basisset`, patchJson: new Blob([json], { type: 'application/json' }), syx: new Blob([syx], { type: 'application/octet-stream' }),
             front: new Blob([front], { type: 'image/svg+xml' }) },
           [], lib,
@@ -176,7 +181,7 @@ async function main(): Promise<void> {
       const res = await fetch(`${patchesUrl(lib)}/${encodeURIComponent(old.slug)}`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, description: e.title ?? '', tags, requires, file: assetRef(file), syx: assetRef(syxA), front: assetRef(frontA) }),
+        body: JSON.stringify({ title, description: e.title ?? '', tags, ...(pm?.folder ? { folder: pm.folder } : {}), requires, file: assetRef(file), syx: assetRef(syxA), front: assetRef(frontA) }),
       });
       const body = await res.json().catch(() => ({})) as { error?: string; changed?: string[]; requeued?: boolean; pool?: string };
       if (!res.ok) throw new Error(`HTTP ${res.status}${body.error ? `: ${body.error}` : ''}`);

@@ -6,6 +6,7 @@
 //   MMB_POOL_TOKEN=… node … rename.mts --send --only <slug>[,<slug>]                               # een deel
 //   MMB_POOL_TOKEN=… node … rename.mts --send                                                      # alles
 //   … --folders                                                                                     # ook de map (na PR #203)
+//   … --normalize <slug,slug>                                                                       # losse tagwoorden → as/woord
 //   … --titles | --tags                                                                             # alleen titels of alleen tags
 //
 // Imprint laat een beheerder titel, beschrijving en tags wijzigen zonder de
@@ -19,9 +20,10 @@
 // MMB_POOL_TOKEN en wordt nooit getoond.
 
 import { DEFAULT_LIBRARY, type LibrarySettings } from '../../editor/src/modular-mb/sim/mediaLibrary';
-import { listPool, patchesUrl, type Pool, type PoolItem } from '../../editor/src/modular-mb/sim/patchPool';
+import { axisTag, listPool, patchesUrl, type Pool, type PoolItem } from '../../editor/src/modular-mb/sim/patchPool';
+import { BASISSET_META } from '../pool-basisset/poolMeta';
 
-interface Rename { slug: string; title?: string; description?: string; tags?: string[]; folder?: string }
+interface Rename { slug: string; title?: string; description?: string; tags?: string[]; folder?: string; /** Alleen de losse woorden omzetten naar as/woord (lead → klank/lead); niets erbij verzinnen. */ normalize?: boolean }
 
 /** Tags langs de vijf assen die Mark op 2026-12-30 goedkeurde (geen genre):
  *  k = klank, t = techniek, s = stemmen, f = sfeer, e = tijdperk. */
@@ -52,6 +54,7 @@ const RENAMES: Rename[] = [
   { slug: 'cr-78-groove-grids-zelfspelend', title: 'CR-78-groove', folder: 'Drums', tags: tg('drums', '', 'zelfspelend', 'rustig', 'jaren-70') },
   { slug: 'ms-20-ed-hammond-w-tape-delay-lesley', title: 'Hammond door MS-20 en Leslie', folder: 'Sampling', tags: tg('orgel', 'sampler', 'poly', 'fel', 'jaren-60') },
   { slug: 'samp-vibraphone-chorus-comp', title: 'Vibrafoon met chorus', folder: 'Sampling', tags: tg('keys', 'sampler', 'poly', 'dromerig') },
+  { slug: 'aged-and-a-bit-tired-mellotron', folder: 'Klassiekers', tags: tg('keys', 'sampler', 'poly', 'donker', 'jaren-60') },   // titel blijft
   // de 21 voorstellen van 2026-12-29: alleen tags en map
   { slug: 'oxygene-strijkers', folder: 'Klassiekers', tags: tg('strijkers pad', 'subtractief', 'poly', 'dromerig', 'jaren-70') },
   { slug: 'voorbijvliegende-vogeltjes', folder: 'Klassiekers', tags: tg('fx', 'subtractief', 'zelfspelend', 'speels', 'jaren-70') },
@@ -76,8 +79,13 @@ const RENAMES: Rename[] = [
   { slug: 'bas-met-octaver', folder: 'Effect', tags: tg('bas', 'subtractief', 'mono', 'donker', 'jaren-80') },
 ];
 
+// De basisset: tags en map uit de code (tools/pool-basisset/poolMeta.ts); de slug is de id.
+for (const [slug, m] of Object.entries(BASISSET_META)) RENAMES.push({ slug, tags: m.tags, folder: m.folder });
+
 const args = process.argv.slice(2);
 const send = args.includes('--send');
+// --normalize <slug,slug>: op die patches alleen de losse tagwoorden omzetten naar as/woord.
+if (args.includes('--normalize')) for (const slug of (args[args.indexOf('--normalize') + 1] ?? '').split(',').filter(Boolean)) RENAMES.push({ slug, normalize: true });
 /** --titles: alleen de titels; --tags: alleen de tags. Zonder een van beide: allebei. */
 const doTitles = !args.includes('--tags');
 const doTags = !args.includes('--titles');
@@ -102,12 +110,13 @@ async function main(): Promise<void> {
   let done = 0, unchanged = 0, failed = 0;
   for (const r of todo) {
     const it = bySlug.get(r.slug);
+    if (!it && r.slug in BASISSET_META) { console.log(`- ${r.slug}: staat (nog) niet in de pool; komt mee bij de volgende publicatie van de basisset`); unchanged++; continue; }
     if (!it) { console.log(`✕ ${r.slug}: niet gevonden in ${pools.join(', ')}`); failed++; continue; }
     const body: Record<string, unknown> = {};
     if (doTitles && r.title !== undefined && r.title !== it.title) body.title = r.title;
     if (r.description !== undefined && r.description !== (it.description ?? '')) body.description = r.description;
     // Technische labels (basisset, mmb-<id>, mmb-v-<hash>) blijven staan: het basisset-script herkent er een patch aan.
-    const tags = r.tags === undefined || !doTags ? undefined : [...(it.tags ?? []).filter((t) => t === 'basisset' || t.startsWith('mmb-')), ...r.tags];
+    const tags = r.normalize && doTags ? [...new Set((it.tags ?? []).map(axisTag))] : r.tags === undefined || !doTags ? undefined : [...(it.tags ?? []).filter((t) => t === 'basisset' || t.startsWith('mmb-')), ...r.tags];
     if (tags !== undefined && !same(tags, it.tags ?? [])) body.tags = tags;
     if (doFolders && r.folder !== undefined && r.folder !== (it.folder ?? '')) body.folder = r.folder;
     const what = Object.keys(body).join(', ');

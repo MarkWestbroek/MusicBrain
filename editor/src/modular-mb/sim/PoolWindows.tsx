@@ -67,6 +67,14 @@ export async function openFromPool(slug: string, s: LibrarySettings = loadLibrar
   }
   const [item] = await listPool({ slug }, s);
   if (!item) throw new Error(`Patch "${slug}" niet gevonden in de pool.`);
+  // Een afgewezen dubbele verwijst door: de pool geeft dan de patch die blijft,
+  // met zijn eigen slug (en `replaces`). Staat die al in het project, dan
+  // wordt hij actief in plaats van nog een kopie te maken.
+  const same = item.slug === slug ? undefined : getProject().patches.find((p) => originOf(p.id) === item.slug);
+  if (same) {
+    updateProject((p) => ({ ...p, activePatchId: same.id }));
+    return same.name;
+  }
   const json = await fetchPatchFile(item, s);
   loadOffered({ name: item.title, json, source: `musicbrain.nl (${item.title})`, pool: { slug: item.slug, missing: item.requires ? missingTypes(item.requires, getProject(), editorModuleTypes()) : [] } });
   return item.title;
