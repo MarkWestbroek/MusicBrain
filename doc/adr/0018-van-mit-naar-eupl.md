@@ -23,6 +23,11 @@ iets te werken, niet als grondstof voor een gesloten product van een ander.
 - **Code van anderen houdt haar eigen licentie**: de ports van Mutable
   Instruments (MIT), de STK, de Teensy-bibliotheken en de overige
   meegeleverde onderdelen. Hun copyright- en licentieregels blijven staan.
+- **Onze wijzigingen in de code van Mutable Instruments blijven MIT**, ook na
+  dit besluit, zodat anderen die de originele code gebruiken ze kunnen
+  overnemen (zoals de stabiliteitsfix in de Elements-resonator). Het gaat om
+  wijzigingen in de gevendorde bestanden zelf. Eigen bestanden eromheen, zoals
+  de modulewrappers en `beads_host.h`, vallen onder de EUPL-1.2.
 - **Hardware** blijft voorlopig onder MIT
   ([hardware/LICENSE.md](../../hardware/LICENSE.md)).
 - **Rechthebbende** is Mark Westbroek. Hij kan zijn eigen code daarnaast

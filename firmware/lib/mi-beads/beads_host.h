@@ -2,7 +2,7 @@
 // BeadsHost — Mutable Instruments Beads (Émilie Gillet, MIT; vendored in
 // beads/, commit d8f4739 van 2026-10-11) als MusicBrain-module. Gedeeld door
 // de Teensy (BeadsModule.h) en de simulator (tools/mmb-wasm/beads_wasm.cc).
-// Plan: doc/plans/beads.md. Eigen code (MIT).
+// Plan: doc/plans/beads.md. Eigen code (EUPL-1.2).
 //
 // Wat hier gebeurt, zoals beads/beads.cc het op de hardware doet:
 //  - knoppen en CV → beads::Parameters (Time/Size/Shape/Pitch met

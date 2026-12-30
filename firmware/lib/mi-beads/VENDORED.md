@@ -10,7 +10,7 @@
   byte-identieke kopie), mi-stages en mi-clouds.
 - `ref-beads.cc.txt`: `beads/beads.cc` van dezelfde commit, alleen als
   naslag (hoe de hardware knoppen en CV inleest); wordt niet gebouwd.
-- `beads_host.h`: eigen code (MIT), gedeeld door de Teensy-module en de
+- `beads_host.h`: eigen code (EUPL-1.2), gedeeld door de Teensy-module en de
   simulator.
 
 README van Émilie bij Beads: "Code provided as is, builds on a Desktop

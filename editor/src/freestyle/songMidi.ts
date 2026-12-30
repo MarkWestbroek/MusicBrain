@@ -50,7 +50,7 @@ export const DRUM_NOTES = { kick: 36, snare: 38, hat: 42 } as const;
 export const TRACKS = ['KICK', 'SNARE', 'HATS', 'BASS', 'KEYS', 'PAD'] as const;
 export type SongTrack = (typeof TRACKS)[number];
 
-// ── Grids-kaart (port van GridsModule.h; eigen patroondata, MIT) ──────────
+// ── Grids-kaart (port van GridsModule.h; eigen patroondata, EUPL-1.2) ──────────
 const G_BASE = [
   [255,10,20,30, 96,12,36,20, 208,10,24,40, 88,12,60,22, 232,10,20,30, 92,12,44,20, 216,10,28,36, 84,14,70,26],
   [12,8,20,10, 30,12,40,16, 255,12,24,18, 40,14,60,24, 16,10,24,12, 36,12,50,20, 248,16,40,24, 70,20,90,40],
