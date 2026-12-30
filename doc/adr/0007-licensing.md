@@ -1,5 +1,10 @@
 # ADR 0007 – Open source by default
 
+> **Actueel (2026-12-30):** de licentiekeuze in dit document is ingehaald.
+> Eigen code valt nu onder de EUPL-1.2 en de hardware blijft voorlopig MIT;
+> zie [ADR 0018](0018-van-mit-naar-eupl.md). De rest van dit ADR (open source
+> als uitgangspunt, licenties van afhankelijkheden bijhouden) geldt nog.
+
 ## Status
 Accepted (2026-05-17)
 

@@ -225,7 +225,20 @@ Website maintainers: see the [Imprint content update brief](doc/imprint-website-
 
 ## License
 
-MusicBrain's own code is MIT-licensed; see [LICENSE](LICENSE). Third-party
-libraries and assets retain their respective licenses and notices; the
-root license does not replace them. Check those terms before redistributing
-firmware, sample banks or other bundled material.
+Copyright (c) 2026 Mark Westbroek. Licensed under the EUPL.
+
+MusicBrain's own code is licensed under the European Union Public Licence
+1.2 (EUPL-1.2); see [LICENSE](LICENSE). You may use, change and share it; if
+you distribute a changed version, or offer it as a service, you share your
+changes under the same licence.
+
+- Everything published up to and including commit `9f29360a` (2026-12-30) was
+  released under the MIT licence and stays available under MIT for those
+  versions; see [LICENSES/MIT.txt](LICENSES/MIT.txt).
+- The hardware designs are not covered by the EUPL; see
+  [hardware/LICENSE.md](hardware/LICENSE.md).
+- Third-party libraries and assets retain their respective licenses and
+  notices; the root license does not replace them. Check those terms before
+  redistributing firmware, sample banks or other bundled material.
+
+Background: [ADR 0018](doc/adr/0018-van-mit-naar-eupl.md).
