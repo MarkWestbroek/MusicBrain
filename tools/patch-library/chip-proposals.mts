@@ -4,7 +4,8 @@
 //
 // Schrijft per patch <slug>.patch.json, .mid en .wav (offline gerenderd met
 // tools/mmb-wasm/bounce.mts) plus index.json, in de vorm die submit.mts
-// instuurt. Dit script stuurt zelf niets naar de server.
+// instuurt. Dit script stuurt zelf niets naar de server. Tags hebben de vorm
+// as/woord (TAG_AXES in editor/src/modular-mb/sim/patchPool.ts).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -127,7 +128,7 @@ const POLY_IN: [string, string][] = [['mi.pitch', 'cz.voct'], ['mi.gate', 'cz.ga
 const NB = ' Nog niet vergeleken met een echt apparaat.';
 
 const SPECS: Spec[] = [
-  { title: 'CZ: koper met chorus', tags: ['brass', 'keys', 'poly'],
+  { title: 'CZ: koper met chorus', tags: ['klank/koper', 'klank/keys', 'stemmen/poly', 'sfeer/helder', 'tijdperk/jaren-80'],
     description: 'Vier CZ-stemmen als koperblazers: twee zaagtanden per stem die bij de aanzet open gaan (de DCW-envelope doet wat bij een analoge synth het filter doet), door een BBD-chorus en een plaatgalm. Speel akkoorden en houd ze aan; harder aanslaan verandert hier niets, de aanzet zit in de envelope.' + NB,
     voices: 4,
     mods: [
@@ -141,7 +142,7 @@ const SPECS: Spec[] = [
     hits: [[0, [53, 57, 60, 65], 1.4], [1.5, [53, 57, 60, 65], 0.4], [2, [55, 58, 62, 67], 1.9], [4, [56, 60, 63, 68], 1.4], [5.5, [56, 60, 63, 68], 0.4], [6, [58, 62, 65, 70], 1.9],
       [8, [53, 57, 60, 65], 0.4], [9, [53, 57, 60, 65], 0.4], [10, [51, 55, 58, 63], 1.9], [12, [53, 57, 60, 65], 3.5]] },
 
-  { title: 'CZ: resonantiebas', tags: ['bass', 'mono'],
+  { title: 'CZ: resonantiebas', tags: ['klank/bas', 'stemmen/mono', 'sfeer/fel', 'tijdperk/jaren-80'],
     description: 'De resonantiegolf van de CZ als bas: een sinus die binnen elke periode een paar keer sneller trilt, zodat het klinkt als een filter met resonantie dat dichtgaat, terwijl er geen filter is. Een octaaf lager gestemd, met een beetje bandecho. Draai aan DCW voor meer of minder "filter" en aan W decay voor de lengte van de veeg.' + NB,
     mods: [
       { k: 'mi', t: 'midiin' }, { k: 'cz', t: 'cz', ctl: CZ.resobas },
@@ -153,7 +154,7 @@ const SPECS: Spec[] = [
     hits: [...run(0, 0.5, 0.4, [45, 45, 57, 45, null, 45, 55, 57, 43, 43, 55, 43, null, 43, 52, 55]),
       ...run(8, 0.5, 0.4, [41, 41, 53, 41, null, 41, 52, 53, 43, 43, 55, 43, 47, 50, 55, 59])] },
 
-  { title: 'CZ: e-piano met phaser', tags: ['keys', 'poly'],
+  { title: 'CZ: e-piano met phaser', tags: ['klank/keys', 'stemmen/poly', 'sfeer/dromerig', 'tijdperk/jaren-80'],
     description: 'De dubbele sinus van de CZ als elektrische piano: helder bij de aanslag en daarna snel rond, een octaaf hoger gestemd met een tweede lijn eronder. Vier stemmen door een stereo phaser en een korte galm.' + NB,
     voices: 4,
     mods: [
@@ -167,7 +168,7 @@ const SPECS: Spec[] = [
     hits: [[0, [50, 57, 60, 65], 1.8], ...run(2, 0.5, 0.45, [69, 72, 77, 72]), [4, [48, 55, 59, 64], 1.8], ...run(6, 0.5, 0.45, [67, 71, 76, 71]),
       [8, [46, 53, 57, 62], 1.8], ...run(10, 0.5, 0.45, [65, 69, 74, 69]), [12, [45, 52, 55, 61], 3.5]] },
 
-  { title: 'CZ: glazen klok', tags: ['bell', 'keys', 'poly'],
+  { title: 'CZ: glazen klok', tags: ['klank/klokken', 'klank/keys', 'stemmen/poly', 'sfeer/helder', 'tijdperk/jaren-80'],
     description: 'Ringmodulatie tussen de twee lijnen van de CZ, de tweede een kwint hoger: dat geeft de onharmonische boventonen van een klok. Lange uitklank, vier stemmen, ruime galm. Speel losse noten en laat ze door elkaar klinken; Interval bepaalt hoe vals of hoe zuiver de klok is.' + NB,
     voices: 4,
     mods: [
@@ -179,7 +180,7 @@ const SPECS: Spec[] = [
     bpm: 72, tail: 6,
     hits: [[0, 72, 1.5], [1.5, 79, 1.5], [3, 76, 1], [4, 84, 2], [6, 67, 1.5], [7.5, 74, 1.5], [9, 72, 1], [10, [60, 79], 3]] },
 
-  { title: 'CRUSH: strijkers op een oude sampler', tags: ['pad', 'fx', 'poly'],
+  { title: 'CRUSH: strijkers op een oude sampler', tags: ['klank/strijkers', 'klank/pad', 'klank/fx', 'stemmen/poly', 'sfeer/donker', 'tijdperk/jaren-80'],
     description: 'CZ-strijkers door de bitcrusher: acht bits en een samplefrequentie die een LFO langzaam op en neer schuift, zodat de spiegeltonen door het akkoord heen bewegen. Daarna een galm die de randen weer zacht maakt. Rate en Bits op CRUSH bepalen hoe ver terug in de tijd; Smooth haalt de trapjes eraf.',
     voices: 4,
     mods: [
@@ -193,7 +194,7 @@ const SPECS: Spec[] = [
     bpm: 60, tail: 5,
     hits: [[0, [50, 57, 62, 65], 3.8, 90], [4, [48, 55, 60, 64], 3.8, 90], [8, [46, 53, 58, 62], 3.8, 90], [12, [45, 52, 57, 61], 4, 90]] },
 
-  { title: 'AY: chiptune met echo', tags: ['chip', 'lead', 'poly'],
+  { title: 'AY: chiptune met echo', tags: ['klank/lead', 'stemmen/poly', 'sfeer/speels', 'tijdperk/jaren-80'],
     description: 'De geluidschip van de ZX Spectrum 128 en de Atari ST, drie blokgolven over links, midden en rechts. Het volume zakt na de aanslag in de zestien stappen van de chip. Door een digitale echo met kruiskoppeling. Speel snelle gebroken akkoorden, zoals een tracker deed om met drie stemmen meer te laten horen.' + NB,
     voices: 3,
     mods: [
@@ -210,7 +211,7 @@ const SPECS: Spec[] = [
       ...run(8, 0.25, 0.22, [55, 59, 62, 67, 71, 67, 62, 59, 55, 59, 62, 67, 71, 74, 71, 67]),
       ...run(12, 0.25, 0.22, [52, 56, 59, 64, 68, 64, 59, 56]), [14, [52, 64, 68], 2]] },
 
-  { title: 'AY: buzzer-bas van de Atari ST', tags: ['chip', 'bass', 'mono'],
+  { title: 'AY: buzzer-bas van de Atari ST', tags: ['klank/bas', 'stemmen/mono', 'sfeer/fel', 'tijdperk/jaren-80'],
     description: 'De truc van de Atari ST-demo\'s: de envelope van de chip op hoorbare snelheid laten lopen en hem de toonhoogte van kanaal A laten volgen. Dat geeft een zaagtand die de chip eigenlijk niet heeft, hier een octaaf onder de gespeelde noot. Eenstemmig; Buzz oct kiest het octaaf en Shape de golfvorm (zaag of driehoek).' + NB,
     mods: [
       { k: 'mi', t: 'midiin' },
@@ -223,7 +224,7 @@ const SPECS: Spec[] = [
     hits: [...run(0, 0.5, 0.4, [45, 45, 57, 45, 48, 45, 55, 52, 43, 43, 55, 43, 47, 43, 50, 47]),
       ...run(8, 0.5, 0.4, [41, 41, 53, 41, 45, 41, 52, 48, 40, 40, 52, 40, 44, 47, 52, 56])] },
 
-  { title: 'PITCH: viooltje met een bas eronder', tags: ['lead', 'bass', 'mono'],
+  { title: 'PITCH: viooltje met een bas eronder', tags: ['klank/lead', 'klank/bas', 'stemmen/mono', 'sfeer/speels', 'tijdperk/modern'],
     description: 'De toonhoogtevolger aan het werk: de vioolklank van de VL-1 gaat PITCH in, en wat PITCH hoort stuurt een CZ-resonantiebas die twee octaven lager meespeelt. De bas komt een fractie later dan de viool, want PITCH moet eerst een paar perioden horen. Vervang de VL-TONE door AUDIO IN en zing of speel er zelf in.',
     mods: [
       { k: 'mi', t: 'midiin' },

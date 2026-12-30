@@ -4,7 +4,8 @@
 //
 // Schrijft per patch <slug>.patch.json, .mid en .wav (offline gerenderd met
 // tools/mmb-wasm/bounce.mts) plus index.json, in de vorm die submit.mts
-// instuurt. Dit script stuurt zelf niets naar de server.
+// instuurt. Dit script stuurt zelf niets naar de server. Tags hebben de vorm
+// as/woord (TAG_AXES in editor/src/modular-mb/sim/patchPool.ts).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -119,7 +120,7 @@ const adsr = (code: string, extra: Ctl = {}): Ctl => {
 const BRON = ' Gebouwd met VL-TONE en VL-RHYTHM, nagebouwd naar de VL1-emulatie van PolyValens; nog niet geijkt tegen een echt apparaat.';
 
 const SPECS: Spec[] = [
-  { title: 'VL-1: piano met Rock 1', tags: ['keys', 'drums', 'mono'],
+  { title: 'VL-1: piano met Rock 1', tags: ['klank/keys', 'klank/drums', 'stemmen/mono', 'sfeer/speels', 'tijdperk/jaren-80'],
     description: 'De Casio VL-1 zoals hij uit de doos kwam: de pianoklank (ADSR 00453200) boven het ritme Rock 1, droog en zonder effecten. Dit is de combinatie die begin jaren tachtig op de hitlijsten te horen was. Kies een ander ritme met Rhythm en een andere klank met Sound; het tempo staat op de ritmebox.' + BRON,
     mods: [
       { k: 'mi', t: 'midiin' },
@@ -133,7 +134,7 @@ const SPECS: Spec[] = [
     hits: [...run(8, 1, 0.45, [60, 60, 60, null, 60, 60, 60, null, 64, 64, 64, null, 62, 62, 60, null]),
       ...run(24, 1, 0.45, [60, 60, 60, null, 60, 60, 60, null, 65, 65, 65, null, 67, 64, 60, null])] },
 
-  { title: 'VL-1: Fantasy in de ruimte', tags: ['lead', 'fx', 'mono'],
+  { title: 'VL-1: Fantasy in de ruimte', tags: ['klank/lead', 'klank/fx', 'stemmen/mono', 'sfeer/dromerig', 'tijdperk/jaren-80'],
     description: 'De klank Fantasy (ADSR 10099630): een blokgolf een octaaf hoger met trage vibrato en lange uitklank, hier door een BBD-chorus en een plaatgalm. Het trapsgewijze uitsterven van de envelope blijft hoorbaar; dat is het karakter van de chip. Speel langzame melodieën.' + BRON,
     mods: [
       { k: 'mi', t: 'midiin' },
@@ -146,7 +147,7 @@ const SPECS: Spec[] = [
     bpm: 72, tail: 5,
     hits: [[0, 57, 1.8], [2, 60, 0.9], [3, 64, 0.9], [4, 62, 2.8], [7, 59, 0.9], [8, 60, 1.8], [10, 64, 0.9], [11, 67, 0.9], [12, 69, 3.5]] },
 
-  { title: 'VL-1: viool met bandecho', tags: ['lead', 'fx', 'mono'],
+  { title: 'VL-1: viool met bandecho', tags: ['klank/lead', 'klank/fx', 'stemmen/mono', 'sfeer/dromerig', 'tijdperk/jaren-80'],
     description: 'De vioolklank (ADSR 23099130): een rijtje pulsen van afnemende breedte, met trage aanzet en vibrato, door een bandecho en een beetje veergalm. Houd de noten lang aan; de echo vult de rusten.' + BRON,
     mods: [
       { k: 'mi', t: 'midiin' },
@@ -159,7 +160,7 @@ const SPECS: Spec[] = [
     bpm: 80, tail: 5,
     hits: [[0, 62, 1.9], [2, 65, 0.9], [3, 69, 2.9], [6, 67, 0.9], [7, 65, 0.9], [8, 64, 1.9], [10, 60, 1.9], [12, 62, 3.6]] },
 
-  { title: 'VL-1: fluitkwartet', tags: ['pad', 'keys', 'poly'],
+  { title: 'VL-1: fluitkwartet', tags: ['klank/pad', 'klank/keys', 'stemmen/poly', 'sfeer/rustig', 'tijdperk/jaren-80'],
     description: 'Vier VL-1-stemmen naast elkaar, wat het origineel niet kon: de fluitklank (ADSR 33099130, een blokgolf met trage aanzet en vibrato) vierstemmig, door een ensemble-chorus en een plaatgalm. Elke stem heeft een eigen vibrato, dus akkoorden zweven vanzelf.' + BRON,
     voices: 4,
     mods: [
@@ -176,7 +177,7 @@ const SPECS: Spec[] = [
     bpm: 66, tail: 4,
     hits: [[0, [60, 64, 67], 3.6, 90], [4, [57, 60, 64, 69], 3.6, 90], [8, [53, 60, 65, 69], 3.6, 90], [12, [55, 59, 62, 67], 4, 90]] },
 
-  { title: 'VL-1: sirene van de toekomst', tags: ['lead', 'fx', 'mono'],
+  { title: 'VL-1: sirene van de toekomst', tags: ['klank/lead', 'klank/fx', 'stemmen/mono', 'sfeer/fel', 'tijdperk/jaren-80'],
     description: 'Electro 3 met de langste uitklank en tremolo (ADSR 90099924): de vioolgolf die tientallen keren per seconde een octaaf heen en weer springt. Door een digitale echo met kruiskoppeling en een plaatgalm. Korte noten laten een lange staart achter.' + BRON,
     mods: [
       { k: 'mi', t: 'midiin' },
@@ -189,7 +190,7 @@ const SPECS: Spec[] = [
     bpm: 100, tail: 6,
     hits: [[0, 48, 0.4], [2, 60, 0.4], [4, 55, 0.4], [6, 67, 1.5], [10, 72, 0.4], [12, 60, 2]] },
 
-  { title: 'VL-1: bossa nova met echo (zelfspelend)', tags: ['drums', 'fx', 'mono'],
+  { title: 'VL-1: bossa nova met echo (zelfspelend)', tags: ['klank/drums', 'klank/fx', 'stemmen/zelfspelend', 'sfeer/speels', 'tijdperk/jaren-80'],
     description: 'Alleen de ritmebox: Po, Pi en Sha in het ritme Bossa nova, door een bandecho op driekwart tel en een korte plaatgalm. Speelt vanzelf; kies een ander ritme met Rhythm en draai aan Tempo. De drie klanken zijn blokgolfstoten en ruis uit een schuifregister, geen samples.' + BRON,
     mods: [
       { k: 'box', t: 'vlrhythm', ctl: { rhythm: 6, tempo: 124, run: 1, extclock: 0, level: 0.8 } },

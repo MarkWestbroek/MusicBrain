@@ -77,6 +77,18 @@ const RENAMES: Rename[] = [
   { slug: 'kwakende-e-piano', folder: 'Effect', tags: tg('keys', 'fm', 'poly', 'speels', 'jaren-70') },
   { slug: 'metalen-klokken', folder: 'Effect', tags: tg('klokken', 'subtractief', 'poly', 'donker', 'modern') },
   { slug: 'bas-met-octaver', folder: 'Effect', tags: tg('bas', 'subtractief', 'mono', 'donker', 'jaren-80') },
+  // de voorstellen van MODULES (VL-1, CZ, CRUSH, AY, PITCH; 2026-12-29/30): alleen tags en map.
+  // Phase distortion en de chipklank hebben geen woord op de as techniek; die blijft leeg.
+  { slug: 'vl-1-bossa-nova-met-echo-zelfspelend', folder: 'Klassiekers', tags: tg('drums fx', '', 'zelfspelend', 'speels', 'jaren-80') },
+  { slug: 'vl-1-sirene-van-de-toekomst', folder: 'Klassiekers', tags: tg('lead fx', '', 'mono', 'fel', 'jaren-80') },
+  { slug: 'cz-koper-met-chorus', folder: 'Klassiekers', tags: tg('koper keys', '', 'poly', 'helder', 'jaren-80') },
+  { slug: 'cz-resonantiebas', folder: 'Klassiekers', tags: tg('bas', '', 'mono', 'fel', 'jaren-80') },
+  { slug: 'cz-e-piano-met-phaser', folder: 'Klassiekers', tags: tg('keys', '', 'poly', 'dromerig', 'jaren-80') },
+  { slug: 'cz-glazen-klok', folder: 'Klassiekers', tags: tg('klokken keys', '', 'poly', 'helder', 'jaren-80') },
+  { slug: 'crush-strijkers-op-een-oude-sampler', folder: 'Effect', tags: tg('strijkers pad fx', '', 'poly', 'donker', 'jaren-80') },
+  { slug: 'ay-chiptune-met-echo', folder: 'Klassiekers', tags: tg('lead', '', 'poly', 'speels', 'jaren-80') },
+  { slug: 'ay-buzzer-bas-van-de-atari-st', folder: 'Klassiekers', tags: tg('bas', '', 'mono', 'fel', 'jaren-80') },
+  { slug: 'pitch-viooltje-met-een-bas-eronder', folder: 'Effect', tags: tg('lead bas', '', 'mono', 'speels', 'modern') },
 ];
 
 // De basisset: tags en map uit de code (tools/pool-basisset/poolMeta.ts); de slug is de id.
