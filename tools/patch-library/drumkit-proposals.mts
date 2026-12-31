@@ -1,5 +1,6 @@
 // Voorstellen voor de patch-pool: de drumstellen in de sampler (akoestisch,
-// bank 31; elektronisch, bank 32) en de wereldpercussie (banken 33 en 34),
+// bank 31; CR-8000, bank 32; CR-78, bank 35; VL-1, bank 36) en de
+// wereldpercussie (banken 33 en 34),
 // elk met een demo.
 //
 //   node tools/mmb-mcp/node_modules/tsx/dist/cli.mjs tools/patch-library/drumkit-proposals.mts <uit>
@@ -15,7 +16,7 @@ import path from 'node:path';
 import { emptyModularProject, type ModularProject } from '../../editor/src/modular-mb/types';
 import { patchSnapshot, encodeSmf } from '../../editor/src/modular-mb/sim/midiRecorder';
 import { slugName } from '../../editor/src/modular-mb/sim/mediaLibrary';
-import { seedDrumKitPatch, seedElectronicKitPatch, seedHandDrumsPatch, seedWorldPercussionPatch } from '../../editor/src/modular-mb/seedDrumKit';
+import { seedCr78KitPatch, seedDrumKitPatch, seedElectronicKitPatch, seedHandDrumsPatch, seedVl1KitPatch, seedWorldPercussionPatch } from '../../editor/src/modular-mb/seedDrumKit';
 import { checkPatch } from '../../editor/src/modular-mb/patchCheck';
 import { bouncePatch, loadPatchJson, writeWav, type MidiEvent } from '../mmb-wasm/bounce.mts';
 
@@ -107,6 +108,35 @@ function hands(): Hit[] {
   return h;
 }
 
+/** Vier maten in de stijl van een ritmebox uit 1978: bossa op de CR-78. */
+function cr78(): Hit[] {
+  const h: Hit[] = [];
+  for (let bar = 0; bar < 4; bar++) {
+    const b = bar * 4;
+    h.push([b, 36, 110], [b + 1.5, 36, 80], [b + 2, 36, 100], [b + 3.5, 36, 80]);
+    for (const t of bar % 2 === 0 ? [0, 1.5, 3] : [1, 2.5]) h.push([b + t, 37, 104]);
+    for (let e = 0; e < 8; e++) h.push([b + e / 2, e === 7 ? 46 : 42, e % 2 === 0 ? 100 : 60]);
+    for (let s = 0; s < 16; s++) if (s % 2 === 1) h.push([b + s / 4, 70, 56]);
+    if (bar >= 1) h.push([b + 0.5, 63, 100], [b + 1, 64, 108], [b + 2.5, 62, 80], [b + 3, 63, 104], [b + 3.25, 64, 90]);
+    if (bar >= 2) h.push([b, 56, 100], [b + 2, 56, 80], [b + 1.5, 60, 100], [b + 1.75, 61, 104], [b + 3, 54, 100]);
+    if (bar === 3) h.push([b + 2, 73, 100], [b + 3, 74, 110], [b + 3.5, 38, 100], [b + 3.75, 38, 116]);
+  }
+  h.push([16, 36, 120], [16, 49, 116], [16, 75, 100]);
+  return h;
+}
+/** Vier maten Rock 2 van de VL-1 (P.I.S.IPP.P.S.I.), met de aanslag als enige dynamiek. */
+function vl1(): Hit[] {
+  const row = 'P.I.S.IPP.P.S.I.';
+  const note: Record<string, number> = { P: 36, I: 42, S: 38 };
+  const h: Hit[] = [];
+  for (let bar = 0; bar < 4; bar++) {
+    [...row].forEach((c, i) => { if (c !== '.') h.push([bar * 4 + i / 4, note[c]!, i % 4 === 0 ? 116 : 60 + 10 * bar]); });
+    if (bar === 3) h.push([bar * 4 + 3.25, 38, 90], [bar * 4 + 3.75, 38, 110]);
+  }
+  h.push([16, 36, 124]);
+  return h;
+}
+
 const SPECS: Spec[] = [
   { title: 'Drumstel: akoestisch, met aanslaglagen', bpm: 104, seed: seedDrumKitPatch, hits: rock(),
     tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/helder', 'tijdperk/modern'],
@@ -117,6 +147,14 @@ const SPECS: Spec[] = [
     tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/fel', 'tijdperk/jaren-80'],
     description: 'De veertien stemmen van de CR-8000 op de General MIDI-noten: basdrum 35/36, rimshot 37, snare 38/40, handclap 39, toms 41 tot 50, hihat 42/44 dicht en 46 open, bekken 49/51/57, koebel 56, conga 62/63/64 en claves 75. '
       + 'Vanaf velocity 96 klinkt een slag met accent. De dichte hihat dempt de open. De samples komen uit de eigen CR-8000-module van MusicBrain.' },
+  { title: 'Drumstel: de CR-78 op noten', bpm: 112, seed: seedCr78KitPatch, hits: cr78(),
+    tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/speels', 'tijdperk/jaren-70'],
+    description: 'De klanken van de CR-78 op de General MIDI-noten: basdrum 35/36, rimshot 37, snare 38 en 40, hihat 42/44 en 46 open, bekken 49/57 en 51 kort, tamboerijn 54, koebel 56, bongo 60/61, conga 62 tot 64, maracas 70, guiro 73/74 en claves 75. '
+      + 'Vanaf velocity 96 klinkt een slag met accent. De dichte hihat dempt de open. De samples komen uit de eigen CR-78-module van MusicBrain.' },
+  { title: 'Drumstel: de Casio VL-1 op noten', bpm: 120, seed: seedVl1KitPatch, hits: vl1(),
+    tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/speels', 'tijdperk/jaren-80'],
+    description: 'Po, Pi en Sha, de drie klanken van de ritmebox in de Casio VL-1, op de General MIDI-noten: Po op 35/36, Sha op 38/40 en Pi op 37, 42, 44 en 46. '
+      + 'De chip kent geen accent; hier regelt de aanslag het volume. De samples komen uit de eigen VL-RHYTHM-module van MusicBrain.' },
   { title: 'Wereldpercussie: conga, bongo en klein slagwerk', bpm: 100, seed: seedWorldPercussionPatch, hits: latin(),
     tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/speels', 'tijdperk/modern'],
     description: 'Latijnse en kleine percussie op de General MIDI-noten: handklap 39, tamboerijn 54, koebel 56, vibraslap 58, bongo 60/61, quinto 62 gedempt en 63 open, tumba 64, agogo 67/68, cabasa 69, maracas 70, guiro 73/74, claves 75, houtblok 76/77, shaker 82 en castagnetten 85. '

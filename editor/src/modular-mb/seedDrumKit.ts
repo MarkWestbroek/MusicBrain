@@ -1,5 +1,6 @@
 // Drumstel: een drumstel als samplerbank op de General MIDI-noten, akoestisch
-// (bank 31) of elektronisch (bank 32), en wereldpercussie (banken 33 en 34).
+// (bank 31) of elektronisch (bank 32: CR-8000, 35: CR-78, 36: VL-1), en
+// wereldpercussie (banken 33 en 34).
 // MidiIn → SAMPLER (acht stem-cellen als PolyGroup, bank 31) → OUT (stereo).
 //
 // De bank is de MuldjordKit (Lars Muldjord, FreePats-versie, CC BY 4.0),
@@ -48,9 +49,25 @@ const WORLD_HAND: KitText = {
     + 'De bobobo heeft vier aanslaglagen met drie opnames per laag, de andere trommels twee of drie lagen; de tabla heeft er geen. '
     + 'Samples: Versilian Community Sample Library, Karoryfer Gogodze Phu Vol I, FreePats World Percussion en de tabla uit Sonic Pi, alle CC0.',
 };
+/** Bank-knoppen voor de CR-78 en de VL-1 (tools/mmb-wasm/drumbox-to-mmbs.mjs). */
+export const CR78_KIT_BANK = 35;
+export const VL1_KIT_BANK = 36;
+const CR78_KIT: KitText = {
+  bank: CR78_KIT_BANK, rack: 'Drumstel CR-78', name: 'Drumstel CR-78',
+  description: 'De klanken van de CR-78 op de General MIDI-noten: basdrum 35/36, rimshot 37, snare 38 en 40 (helderder), hihat 42/44 en 46 open, bekken 49/57 en 51 kort, tamboerijn 54, koebel 56, bongo 60/61, conga 62 gedempt, 63 hoog en 64 laag, maracas 70, guiro 73 kort en 74 lang, claves 75. '
+    + 'Vanaf velocity 96 klinkt een slag met accent: harder en met meer toonbuiging. De dichte hihat dempt de open. Toms heeft de CR-78 niet. '
+    + 'De samples komen uit de eigen CR-78-module; wie aan Tone en Decay wil draaien neemt die module zelf.',
+};
+const VL1_KIT: KitText = {
+  bank: VL1_KIT_BANK, rack: 'Drumstel VL-1', name: 'Drumstel VL-1',
+  description: 'De drie klanken van de ritmebox van de Casio VL-1 op de General MIDI-noten: Po (de lage piep) op 35/36, Sha (de ruis) op 38/40 en Pi (de hoge piep) op 37, 42, 44 en 46. '
+    + 'De chip kent geen accent; de aanslag regelt alleen het volume. De samples komen uit de eigen VL-RHYTHM-module.',
+};
 
 export const seedDrumKitPatch = (project: ModularProject): ModularProject => seedKit(project, ACOUSTIC);
 export const seedElectronicKitPatch = (project: ModularProject): ModularProject => seedKit(project, ELECTRONIC);
+export const seedCr78KitPatch = (project: ModularProject): ModularProject => seedKit(project, CR78_KIT);
+export const seedVl1KitPatch = (project: ModularProject): ModularProject => seedKit(project, VL1_KIT);
 export const seedWorldPercussionPatch = (project: ModularProject): ModularProject => seedKit(project, WORLD_PERC);
 export const seedHandDrumsPatch = (project: ModularProject): ModularProject => seedKit(project, WORLD_HAND);
 

@@ -7,6 +7,12 @@
       "size": 2712
     },
     {
+      "file": "cr78-kit.mmbs",
+      "name": "CR-78 drums",
+      "title": "Drumstel CR-78",
+      "size": 3102300
+    },
+    {
       "file": "cr8000-kit.mmbs",
       "name": "CR-8000 drums",
       "title": "Elektronisch drumstel (CR-8000)",
@@ -163,6 +169,12 @@
       "size": 7033956
     },
     {
+      "file": "vl1-kit.mmbs",
+      "name": "VL-1 drums",
+      "title": "Drumstel VL-1",
+      "size": 46566
+    },
+    {
       "file": "world-handdrums.mmbs",
       "name": "Handtrommels",
       "title": "Handtrommels",
@@ -220,6 +232,8 @@
     "31": "muldjord-kit.mmbs",
     "32": "cr8000-kit.mmbs",
     "33": "world-percussion.mmbs",
-    "34": "world-handdrums.mmbs"
+    "34": "world-handdrums.mmbs",
+    "35": "cr78-kit.mmbs",
+    "36": "vl1-kit.mmbs"
   }
 }

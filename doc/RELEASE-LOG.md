@@ -17,6 +17,25 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-31 — editor: de CR-78 en de VL-1 op MIDI-noten (banken 35 en 36)
+<!-- EN: editor: the CR-78 and the VL-1 on MIDI notes (banks 35 and 36) -->
+- **Drumstel CR-78** (bank 35, `cr78-kit.mmbs`, 3 MB): basdrum 35/36,
+  rimshot 37, snare 38 en 40 (helderder), hihat 42/44 en 46 open, bekken
+  49/57 en 51 kort, tamboerijn 54, koebel 56, bongo 60/61, conga 62 gedempt,
+  63 hoog en 64 laag, maracas 70, guiro 73 kort en 74 lang, claves 75. Vanaf
+  velocity 96 klinkt de slag met accent. Dicht dempt open. Toms heeft de
+  CR-78 niet.
+- **Drumstel VL-1** (bank 36, `vl1-kit.mmbs`, 40 KB): Po op 35/36, Sha op
+  38/40, Pi op 37, 42, 44 en 46. De chip kent geen accent: één laag, de
+  aanslag regelt het volume.
+- De samples komen uit de eigen modules (`tp_mmb_cr78`, `tp_mmb_vlrhythm`):
+  `tools/mmb-wasm/drumbox-to-mmbs.mjs`. Een paar noten van de CR-78 zijn
+  dezelfde klank met een andere stand van Tone, Decay of V/Oct. Beide banken
+  staan in git. Patches "🥁 Drumstel CR-78" en "🥁 Drumstel VL-1" (menu Poly).
+- Gemeten met de bounce: elke noot op velocity 40, 80 en 120 klinkt en loopt
+  op; Po staat op 780 Hz en Pi op 1559 Hz. Niet beluisterd. Voor de Teensy:
+  de banken als `35.mmbs` en `36.mmbs` op de SD-kaart.
+
 ### 2026-12-31 — editor: wereldpercussie in de sampler (banken 33 en 34)
 <!-- EN: editor: world percussion in the sampler (banks 33 and 34) -->
 - **Wereldpercussie** (bank 33, `world-percussion.mmbs`, 19 MB): conga's,

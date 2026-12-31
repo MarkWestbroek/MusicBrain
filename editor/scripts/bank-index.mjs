@@ -33,6 +33,8 @@ const TITLES = {
   'elements.mmbs': 'Elements (test)',
   'muldjord-kit.mmbs': 'Drumstel (MuldjordKit)',
   'cr8000-kit.mmbs': 'Elektronisch drumstel (CR-8000)',
+  'cr78-kit.mmbs': 'Drumstel CR-78',
+  'vl1-kit.mmbs': 'Drumstel VL-1',
   'world-percussion.mmbs': 'Wereldpercussie',
   'world-handdrums.mmbs': 'Handtrommels',
   'handdrum 2 velocities normalised v2.mmbs': 'Hand Drum (2 lagen)',
@@ -95,6 +97,9 @@ const SD_BANKS = {
   // 33 en 34: wereldpercussie uit vier CC0-sets (tools/mmb-wasm/world-to-mmbs.mjs), 19 en 33 MB, uit de release.
   33: 'world-percussion.mmbs',
   34: 'world-handdrums.mmbs',
+  // 35 en 36: de CR-78 en de VL-1 op de GM-noten, gerenderd uit onze eigen modules (tools/mmb-wasm/drumbox-to-mmbs.mjs), in git.
+  35: 'cr78-kit.mmbs',
+  36: 'vl1-kit.mmbs',
 };
 const defaults = {};
 for (const [nn, file] of Object.entries(SD_BANKS)) {

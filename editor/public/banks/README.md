@@ -68,6 +68,20 @@ node editor/scripts/bank-index.mjs
 
 De patch "🥁 Elektronisch drumstel (CR-8000)" (menu Poly) gebruikt deze bank.
 
+## CR-78 en VL-1 (banken 35 en 36)
+
+`cr78-kit.mmbs` en `vl1-kit.mmbs` zijn de klanken van onze eigen CR-78- en
+VL-RHYTHM-module op de General MIDI-noten, net als bank 32 gerenderd uit de
+wasm. De CR-78 heeft een zachte en een accentlaag (vanaf velocity 96); de
+VL-1 heeft één laag. Geen samples van derden; beide staan in git.
+
+```sh
+node tools/mmb-wasm/drumbox-to-mmbs.mjs
+node editor/scripts/bank-index.mjs
+```
+
+De patches "🥁 Drumstel CR-78" en "🥁 Drumstel VL-1" (menu Poly) gebruiken ze.
+
 ## Wereldpercussie (banken 33 en 34)
 
 `world-percussion.mmbs` (bank 33) is Latijnse en kleine percussie op de
