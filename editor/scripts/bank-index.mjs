@@ -32,6 +32,7 @@ async function headerName(file) {
 const TITLES = {
   'elements.mmbs': 'Elements (test)',
   'muldjord-kit.mmbs': 'Drumstel (MuldjordKit)',
+  'cr8000-kit.mmbs': 'Elektronisch drumstel (CR-8000)',
   'handdrum 2 velocities normalised v2.mmbs': 'Hand Drum (2 lagen)',
   'small bells trimmed normalised v3 looped.mmbs': 'Small Bells (lus)',
   'small bells trimmed normalised v3.mmbs': 'Small Bells',
@@ -87,6 +88,8 @@ const SD_BANKS = {
   30: 'small bells trimmed normalised v3.mmbs',
   // 31: akoestisch drumstel op de GM-noten (tools/mmb-wasm/muldjord-to-mmbs.mjs), 29 MB, uit de release.
   31: 'muldjord-kit.mmbs',
+  // 32: elektronisch drumstel op de GM-noten, gerenderd uit onze CR-8000 (tools/mmb-wasm/cr8000-to-mmbs.mjs), 2 MB, in git.
+  32: 'cr8000-kit.mmbs',
 };
 const defaults = {};
 for (const [nn, file] of Object.entries(SD_BANKS)) {

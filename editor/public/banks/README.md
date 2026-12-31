@@ -54,6 +54,20 @@ node editor/scripts/bank-index.mjs
 
 De patch "🥁 Drumstel (MuldjordKit)" (menu Poly) gebruikt deze bank.
 
+## Elektronisch drumstel (bank 32)
+
+`cr8000-kit.mmbs` zijn de veertien stemmen van onze eigen CR-8000-module op
+de General MIDI-noten: elke stem los aangeslagen, één keer zonder en één keer
+met accent (de accentlaag speelt vanaf velocity 96). De hihats delen een
+afkapgroep. Geen samples van derden; de bank is 2 MB en staat in git.
+
+```sh
+node tools/mmb-wasm/cr8000-to-mmbs.mjs
+node editor/scripts/bank-index.mjs
+```
+
+De patch "🥁 Elektronisch drumstel (CR-8000)" (menu Poly) gebruikt deze bank.
+
 ## Niet in git
 
 Grote of niet-herverdeelbare banken blijven buiten git; `.gitignore` laat alleen de

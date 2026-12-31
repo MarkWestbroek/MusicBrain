@@ -135,7 +135,10 @@ void mmb_process(int frames) {
         g_voct[k] = mmb_in0(IN_VOCT(k)) + bend;
         const bool high = mmb_gate_in(IN_GATE(k));
         if (high && !g_gate[k]) {
-            const float velIn = mmb_connected(IN_VEL(k)) ? mmb_in0(IN_VEL(k)) : 0.8f;
+            // Noot en velocity van het eind van het blok (mmb_in_last): een sprong
+            // die met de gate meekomt is op het eerste sample nog onderweg.
+            g_voct[k] = mmb_in_last(IN_VOCT(k), frames) + bend;
+            const float velIn = mmb_connected(IN_VEL(k)) ? mmb_in_last(IN_VEL(k), frames) : 0.8f;
             const int velocity = static_cast<int>(velIn * 127.0f);
             const int midi = static_cast<int>(std::lround(60.0f + 12.0f * (g_voct[k] - bend)));
             const float startSeconds = g_strip.noteOn(k, midi);

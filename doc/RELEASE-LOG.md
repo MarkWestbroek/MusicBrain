@@ -17,6 +17,32 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-31 — editor: een elektronisch drumstel (bank 32), en de sampler kiest de goede trommel
+<!-- EN: editor: an electronic drum kit (bank 32), and the sampler picks the right drum -->
+- **Elektronisch drumstel** (bank 32, `cr8000-kit.mmbs`, 2 MB): de veertien
+  stemmen van de CR-8000 op de General MIDI-noten. Basdrum 35/36, rimshot 37,
+  snare 38/40, handclap 39, toms 41/43/45 en 47/48/50, hihat 42/44 dicht en
+  46 open, bekken 49/51/57, koebel 56, conga 62/63/64, claves 75. Twee
+  aanslaglagen: vanaf velocity 96 klinkt de slag met accent. Dicht dempt
+  open. Patch: "🥁 Elektronisch drumstel (CR-8000)" (menu Poly).
+- De samples komen uit de eigen CR-8000-module (`tp_mmb_cr8000`), los
+  aangeslagen zonder en met accent: `tools/mmb-wasm/cr8000-to-mmbs.mjs`. Geen
+  samples van derden. De bank staat in git.
+- **Hersteld: de sampler speelde in de simulator soms een verkeerde zone.**
+  Een kabel wordt lineair geresampled, dus een sprong in V/Oct die samen met
+  de gate aankomt is op het eerste sample van een blok nog onderweg. Viel de
+  gate-flank daar, dan koos de sampler de zone van een tussenwaarde: bij een
+  drumstel een andere trommel (op de nieuwe toonhoogte) of stilte, bij een
+  gewone bank een sample uit een ander toetsgebied. SAMPLER en TAPE STRIP
+  lezen noot en velocity nu aan het eind van het blok (`mmb_in_last` in
+  `mmb_abi.h`). Alleen de wasm-kant; op de Teensy speelt dit niet (geen
+  resampling tussen MIDI-In en sampler).
+- Gemeten met de bounce: alle 23 noten op velocity 60 en 120 achter elkaar,
+  46 slagen, elk de goede stem (voor het herstel viel er in die reeks één per
+  ronde weg). De test `wasmSamplerDrums` legt het vast: hij faalt op de oude
+  sampler. Niet beluisterd. Voor de Teensy: de bank als `32.mmbs` op de
+  SD-kaart zetten.
+
 ### 2026-12-30 — editor: het lint met een volumeduim, zoals de Ondes Martenot
 <!-- EN: editor: the ribbon with a volume thumb, like the Ondes Martenot -->
 - **👍 naast het lint** (schermtoetsenbord, ook in de speelmodus op de

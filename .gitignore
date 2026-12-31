@@ -87,6 +87,7 @@ editor/public/banks/*
 !editor/public/banks/gu-*.mmbs
 !editor/public/banks/elements.mmbs
 !editor/public/banks/church-organ.mmbs
+!editor/public/banks/cr8000-kit.mmbs
 !editor/public/banks/handdrum*.mmbs
 !editor/public/banks/small bells*.mmbs
 # DX7-banken onder public/dx7/ komen uit de release (banks.json), niet uit git.

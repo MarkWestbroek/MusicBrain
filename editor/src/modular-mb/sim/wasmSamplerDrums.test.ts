@@ -153,6 +153,20 @@ describe('sampler voor drums: afwisseling en afkappen', () => {
     expect(after).toBeLessThan(before * 0.02);
   });
 
+  it('een sprong in V/Oct die met de gate meekomt kiest de nieuwe noot, niet een tussenwaarde', async () => {
+    // Een kabel wordt lineair geresampled: de sprong is op het eerste sample van
+    // het blok nog onderweg. Hier nagebootst met een korte glijtijd (10 samples).
+    const r = await rig([saw(110), saw(440)], [zone(0, 48, 1), zone(1, 60, 1)]);
+    r.hit(1, 48);
+    r.step(0.1);
+    r.lift(1);
+    r.step(1.2);
+    r.p.port.send({ t: 'in', id: 'voct_1', v: 0, slew: 4410 });
+    r.p.port.send({ t: 'in', id: 'vel_1', v: 0.9 });
+    r.p.port.send({ t: 'in', id: 'gate_1', v: 1 });
+    expect(Math.round(fundamental(r.step(0.2).subarray(QUANTUM * 4)) / 110)).toBe(4);
+  });
+
   it('zonder afkapgroep klinkt de eerste stem door', async () => {
     const silent = new Int16Array(4410);
     const r = await rig([saw(110), silent], [zone(0, 46, 1), zone(1, 42, 1)]);

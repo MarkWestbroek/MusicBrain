@@ -207,10 +207,14 @@ void mmb_process(int frames) {
         const float voct = mmb_in0(IN_VOCT(k)) + bend;
         const bool high = mmb_gate_in(IN_GATE(k));
         if (high && !g_gate[k]) {
-            const float velIn = mmb_connected(IN_VEL(k)) ? mmb_in0(IN_VEL(k)) : 0.8f;
+            // Noot en velocity van het eind van het blok: op het eerste sample
+            // kan een sprong die met de gate meekomt nog onderweg zijn
+            // (mmb_in_last), en dan klinkt een andere zone (een andere trommel).
+            const float settled = mmb_in_last(IN_VOCT(k), frames);
+            const float velIn = mmb_connected(IN_VEL(k)) ? mmb_in_last(IN_VEL(k), frames) : 0.8f;
             // nootkeuze op de kale V/Oct: bend is modulatie, geen andere zone
-            const int midi = static_cast<int>(std::lround(60.0f + 12.0f * (voct - bend)));
-            g_voice[k].set_voct(voct);
+            const int midi = static_cast<int>(std::lround(60.0f + 12.0f * settled));
+            g_voice[k].set_voct(settled + bend);
             g_voice[k].noteOn(midi, static_cast<int>(velIn * 127.0f));
             // Afkapgroep: dicht kapt open af (hihat).
             if (const int group = g_voice[k].chokeGroup())

@@ -120,6 +120,11 @@ static inline float mmb_rate() { return g_mmb_rate > 0.f ? g_mmb_rate : MMB_NATI
 static inline float mmb_clamp01(float v) { return v < 0.f ? 0.f : (v > 1.f ? 1.f : v); }
 static inline float mmb_in0(int i)       { return MMB_INPUTS[i].buf[0]; }
 static inline bool  mmb_gate_in(int i)   { return MMB_INPUTS[i].buf[0] >= 0.5f; }
+/** Laatste sample van het blok. Voor wat bij een gate-flank één keer wordt
+ *  gelezen (noot, velocity): de worklet resamplet een kabel lineair, dus een
+ *  sprong in V/Oct die samenvalt met de gate is op het eerste sample nog
+ *  onderweg. Aan het eind van het blok staat hij vast. */
+static inline float mmb_in_last(int i, int frames) { return MMB_INPUTS[i].buf[frames > 0 ? frames - 1 : 0]; }
 static inline bool  mmb_connected(int i) { return MMB_INPUTS[i].connected != 0; }
 /** Knop + CV op een "+"-ingang (zoals `KnobCv` in AudioModule.h): CV ±1 is het
  *  hele knopbereik, begrensd. Zonder kabel alleen de knop. */

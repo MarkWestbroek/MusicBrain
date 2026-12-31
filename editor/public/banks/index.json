@@ -7,6 +7,12 @@
       "size": 2712
     },
     {
+      "file": "cr8000-kit.mmbs",
+      "name": "CR-8000 drums",
+      "title": "Elektronisch drumstel (CR-8000)",
+      "size": 2334992
+    },
+    {
       "file": "elements.mmbs",
       "name": "elements-test",
       "title": "Elements (test)",
@@ -199,6 +205,7 @@
     "28": "gu-taiko.mmbs",
     "29": "handdrum 2 velocities normalised v2.mmbs",
     "30": "small bells trimmed normalised v3.mmbs",
-    "31": "muldjord-kit.mmbs"
+    "31": "muldjord-kit.mmbs",
+    "32": "cr8000-kit.mmbs"
   }
 }
