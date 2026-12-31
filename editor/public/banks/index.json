@@ -163,6 +163,18 @@
       "size": 7033956
     },
     {
+      "file": "world-handdrums.mmbs",
+      "name": "Handtrommels",
+      "title": "Handtrommels",
+      "size": 34311708
+    },
+    {
+      "file": "world-percussion.mmbs",
+      "name": "Wereldpercussie",
+      "title": "Wereldpercussie",
+      "size": 19883068
+    },
+    {
       "file": "ydp-grand-2laags.mmbs",
       "name": "Grand Piano",
       "size": 62475754
@@ -206,6 +218,8 @@
     "29": "handdrum 2 velocities normalised v2.mmbs",
     "30": "small bells trimmed normalised v3.mmbs",
     "31": "muldjord-kit.mmbs",
-    "32": "cr8000-kit.mmbs"
+    "32": "cr8000-kit.mmbs",
+    "33": "world-percussion.mmbs",
+    "34": "world-handdrums.mmbs"
   }
 }

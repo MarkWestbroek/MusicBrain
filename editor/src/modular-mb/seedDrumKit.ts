@@ -1,5 +1,5 @@
 // Drumstel: een drumstel als samplerbank op de General MIDI-noten, akoestisch
-// (bank 31) of elektronisch (bank 32).
+// (bank 31) of elektronisch (bank 32), en wereldpercussie (banken 33 en 34).
 // MidiIn → SAMPLER (acht stem-cellen als PolyGroup, bank 31) → OUT (stereo).
 //
 // De bank is de MuldjordKit (Lars Muldjord, FreePats-versie, CC BY 4.0),
@@ -32,9 +32,27 @@ const ELECTRONIC: KitText = {
     + 'Twee aanslaglagen: vanaf velocity 96 klinkt de slag met accent. Dicht dempt open. Acht klappen tegelijk. '
     + 'De samples komen uit de eigen CR-8000-module; wie aan de klank wil draaien neemt die module zelf.',
 };
+/** Bank-knoppen voor de wereldpercussie (tools/mmb-wasm/world-to-mmbs.mjs). */
+export const WORLD_PERC_BANK = 33;
+export const WORLD_HAND_BANK = 34;
+const WORLD_PERC: KitText = {
+  bank: WORLD_PERC_BANK, rack: 'Wereldpercussie', name: 'Wereldpercussie',
+  description: 'Latijnse en kleine percussie op de General MIDI-noten: handklap 39, tamboerijn 54, koebel 56, vibraslap 58, bongo 60/61, quinto 62 gedempt en 63 open, tumba 64, agogo 67/68, cabasa 69, maracas 70, guiro 73/74, claves 75, houtblok 76/77, shaker 82 en castagnetten 85. '
+    + 'Vanaf noot 86 de rest: conga open en gedempt, gedempte tumba en bongo, meer koebellen, tamboerijn schudden, maracas terug, cabasa wrijven, shakers, snelle guiro, tweede claves, klappende groep en vingerbekkens (tot 104). '
+    + 'Trommels en bellen hebben twee tot vier aanslaglagen; waar er meerdere opnames zijn wisselen die af. '
+    + 'Samples: Versilian Community Sample Library en FreePats World Percussion, beide CC0.',
+};
+const WORLD_HAND: KitText = {
+  bank: WORLD_HAND_BANK, rack: 'Handtrommels', name: 'Handtrommels',
+  description: 'Handtrommels van overal: darbuka 36 tot 40 (vijf slagen) en 41 doom, 42 tak, 43 pa; lijsttrommel groot 44 tot 46 en klein 47 tot 49 (open, gedempt, hand); cajon 50 tot 52; bobobo uit Ghana 53 tot 61 (bas, tenor en treble, groot en klein, elk twee slagen); spleettrommel 62/63; tabla 64 tot 83 (acht ghe-slagen, ke, dhec, re, na, tas, te, tun). '
+    + 'De bobobo heeft vier aanslaglagen met drie opnames per laag, de andere trommels twee of drie lagen; de tabla heeft er geen. '
+    + 'Samples: Versilian Community Sample Library, Karoryfer Gogodze Phu Vol I, FreePats World Percussion en de tabla uit Sonic Pi, alle CC0.',
+};
 
 export const seedDrumKitPatch = (project: ModularProject): ModularProject => seedKit(project, ACOUSTIC);
 export const seedElectronicKitPatch = (project: ModularProject): ModularProject => seedKit(project, ELECTRONIC);
+export const seedWorldPercussionPatch = (project: ModularProject): ModularProject => seedKit(project, WORLD_PERC);
+export const seedHandDrumsPatch = (project: ModularProject): ModularProject => seedKit(project, WORLD_HAND);
 
 function seedKit(project: ModularProject, kit: KitText): ModularProject {
   const p = seedInternals(project);

@@ -68,6 +68,34 @@ node editor/scripts/bank-index.mjs
 
 De patch "🥁 Elektronisch drumstel (CR-8000)" (menu Poly) gebruikt deze bank.
 
+## Wereldpercussie (banken 33 en 34)
+
+`world-percussion.mmbs` (bank 33) is Latijnse en kleine percussie op de
+General MIDI-noten; `world-handdrums.mmbs` (bank 34) zijn handtrommels:
+darbuka, lijsttrommels, cajon, bobobo, spleettrommel en tabla. Met
+aanslaglagen en afwisselende opnames waar de bron die heeft. De notenlijst
+staat in het omzetscript en in de beschrijving van de patches
+"🪘 Wereldpercussie" en "🪘 Handtrommels" (menu Poly).
+
+De samples komen uit vier sets die alle onder **CC0** staan (geen
+naamsvermelding verplicht; we noemen ze toch):
+
+| Map | Bron |
+|---|---|
+| `vcsl/` | Versilian Community Sample Library, Versilian Studios: <https://github.com/sgossner/VCSL> |
+| `gogodze/` | Gogodze Phu Vol I, Karoryfer Lecolds: <https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i> |
+| `freepats/` | World Percussion 2020-09-05, FreePats (Xavimart, Gonzalo, Roberto): <https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html> |
+| `sonicpi/` | de `tabla_*.flac` uit Sonic Pi (`etc/samples`), van Freesound: <https://github.com/sonic-pi-net/sonic-pi> |
+
+Ze zijn 19 en 33 MB en staan daarom niet in git maar in de release
+(`banks.json`). Opnieuw maken (ffmpeg op het pad), met de vier sets in de
+submappen hierboven:
+
+```sh
+node tools/mmb-wasm/world-to-mmbs.mjs <bronmap>
+node editor/scripts/bank-index.mjs
+```
+
 ## Niet in git
 
 Grote of niet-herverdeelbare banken blijven buiten git; `.gitignore` laat alleen de

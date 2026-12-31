@@ -9,6 +9,18 @@
       "size": 42288456
     },
     {
+      "path": "banks/world-handdrums.mmbs",
+      "asset": "banks--world-handdrums.mmbs",
+      "sha256": "b07ec9cab660de08a59eae085fe3eb8d8bb41fff77ba27a61ff40a5d3d940d6a",
+      "size": 34311708
+    },
+    {
+      "path": "banks/world-percussion.mmbs",
+      "asset": "banks--world-percussion.mmbs",
+      "sha256": "45c536be43e9c02d1eb38b5f83f45d460fb71f163f49390b12ce30cecf9227fb",
+      "size": 19883068
+    },
+    {
       "path": "banks/ydp-grand-2laags.mmbs",
       "asset": "banks--ydp-grand-2laags.mmbs",
       "sha256": "a377053cdc23336b9d2978deed259460000fbc404608d33bbd8a2f5d66915ac3",

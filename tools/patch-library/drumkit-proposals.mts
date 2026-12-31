@@ -1,5 +1,6 @@
-// Voorstellen voor de patch-pool: de twee drumstellen in de sampler
-// (akoestisch, bank 31; elektronisch, bank 32), elk met een demo.
+// Voorstellen voor de patch-pool: de drumstellen in de sampler (akoestisch,
+// bank 31; elektronisch, bank 32) en de wereldpercussie (banken 33 en 34),
+// elk met een demo.
 //
 //   node tools/mmb-mcp/node_modules/tsx/dist/cli.mjs tools/patch-library/drumkit-proposals.mts <uit>
 //
@@ -14,7 +15,7 @@ import path from 'node:path';
 import { emptyModularProject, type ModularProject } from '../../editor/src/modular-mb/types';
 import { patchSnapshot, encodeSmf } from '../../editor/src/modular-mb/sim/midiRecorder';
 import { slugName } from '../../editor/src/modular-mb/sim/mediaLibrary';
-import { seedDrumKitPatch, seedElectronicKitPatch } from '../../editor/src/modular-mb/seedDrumKit';
+import { seedDrumKitPatch, seedElectronicKitPatch, seedHandDrumsPatch, seedWorldPercussionPatch } from '../../editor/src/modular-mb/seedDrumKit';
 import { checkPatch } from '../../editor/src/modular-mb/patchCheck';
 import { bouncePatch, loadPatchJson, writeWav, type MidiEvent } from '../mmb-wasm/bounce.mts';
 
@@ -62,6 +63,50 @@ function electro(): Hit[] {
   return h;
 }
 
+/** Vier maten Latijns: clave 3-2, koebel op de tel, conga-tumbao, shaker in achtsten. */
+function latin(): Hit[] {
+  const h: Hit[] = [];
+  for (let bar = 0; bar < 4; bar++) {
+    const b = bar * 4;
+    const clave = bar % 2 === 0 ? [0, 1.5, 3] : [1, 2];
+    for (const t of clave) h.push([b + t, 75, 104]);
+    for (let q = 0; q < 4; q++) h.push([b + q, 56, q % 2 === 0 ? 100 : 70]);
+    for (let e = 0; e < 8; e++) h.push([b + e / 2, 82, e % 2 === 0 ? 80 : 50]);
+    // tumbao: gedempt, klap, gedempt, open open
+    h.push([b, 62, 60], [b + 0.5, 62, 50], [b + 1, 63, 112], [b + 1.5, 62, 55], [b + 2, 62, 60], [b + 2.5, 62, 50], [b + 3, 64, 104], [b + 3.5, 64, 96]);
+    if (bar >= 2) h.push([b + 0.5, 60, 96], [b + 1.5, 61, 100], [b + 2.25, 60, 70], [b + 2.75, 60, 108], [b + 3.5, 67, 92], [b + 3.75, 68, 100]);
+    if (bar % 2 === 1) h.push([b + 2, 73, 90], [b + 3, 74, 100]);
+  }
+  h.push([16, 64, 120], [16, 54, 110], [16, 39, 110]);
+  return h;
+}
+/** Een rondje langs de handtrommels: darbuka (maqsum), bobobo, cajon, lijsttrommel, tabla. */
+function hands(): Hit[] {
+  const h: Hit[] = [];
+  // twee maten maqsum: doom tak . tak doom . tak .
+  for (let bar = 0; bar < 2; bar++) {
+    const b = bar * 4;
+    h.push([b, 41, 112], [b + 0.5, 42, 100], [b + 1.5, 42, 96], [b + 2, 41, 108], [b + 3, 42, 104], [b + 3.5, 43, 70], [b + 1, 43, 48], [b + 2.5, 43, 52]);
+  }
+  // twee maten bobobo: bas op de tel, tenor en treble erdoor, oplopend in sterkte
+  for (let bar = 2; bar < 4; bar++) {
+    const b = bar * 4;
+    for (let q = 0; q < 4; q++) h.push([b + q, 53, 96 + 6 * q]);
+    [[0.5, 54], [1, 56], [1.5, 55], [2.25, 58], [2.5, 60], [2.75, 59], [3.25, 57], [3.5, 61], [3.75, 60]].forEach(([t, n], i) => h.push([b + t!, n!, 60 + 7 * i]));
+  }
+  // twee maten cajon en lijsttrommel
+  for (let bar = 4; bar < 6; bar++) {
+    const b = bar * 4;
+    h.push([b, 50, 112], [b + 1, 51, 100], [b + 1.5, 52, 60], [b + 2, 50, 90], [b + 2.5, 50, 100], [b + 3, 51, 108], [b + 3.5, 52, 72], [b + 3.75, 52, 84]);
+    h.push([b, 44, 100], [b + 2, 47, 96], [b + 3, 48, 90]);
+  }
+  // twee maten tabla
+  const tabla: [number, number][] = [[0, 65], [0.5, 75], [1, 79], [1.5, 80], [2, 78], [2.5, 72], [3, 83], [3.5, 75], [4, 68], [4.5, 77], [5, 81], [5.5, 82], [6, 78], [6.5, 79], [7, 80], [7.5, 73]];
+  tabla.forEach(([t, n], i) => h.push([24 + t, n, 84 + (i % 4 === 0 ? 24 : 0)]));
+  h.push([32, 65, 120], [32, 83, 112], [32, 62, 100]);
+  return h;
+}
+
 const SPECS: Spec[] = [
   { title: 'Drumstel: akoestisch, met aanslaglagen', bpm: 104, seed: seedDrumKitPatch, hits: rock(),
     tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/helder', 'tijdperk/modern'],
@@ -72,6 +117,16 @@ const SPECS: Spec[] = [
     tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/fel', 'tijdperk/jaren-80'],
     description: 'De veertien stemmen van de CR-8000 op de General MIDI-noten: basdrum 35/36, rimshot 37, snare 38/40, handclap 39, toms 41 tot 50, hihat 42/44 dicht en 46 open, bekken 49/51/57, koebel 56, conga 62/63/64 en claves 75. '
       + 'Vanaf velocity 96 klinkt een slag met accent. De dichte hihat dempt de open. De samples komen uit de eigen CR-8000-module van MusicBrain.' },
+  { title: 'Wereldpercussie: conga, bongo en klein slagwerk', bpm: 100, seed: seedWorldPercussionPatch, hits: latin(),
+    tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/speels', 'tijdperk/modern'],
+    description: 'Latijnse en kleine percussie op de General MIDI-noten: handklap 39, tamboerijn 54, koebel 56, vibraslap 58, bongo 60/61, quinto 62 gedempt en 63 open, tumba 64, agogo 67/68, cabasa 69, maracas 70, guiro 73/74, claves 75, houtblok 76/77, shaker 82 en castagnetten 85. '
+      + 'Vanaf noot 86 nog negentien klanken: conga open en gedempt, gedempte tumba en bongo, meer koebellen, shakers, klappende groep en vingerbekkens. '
+      + 'Twee tot vier aanslaglagen, en waar er meerdere opnames zijn wisselen die af. Samples: Versilian Community Sample Library en FreePats, CC0.' },
+  { title: 'Handtrommels: darbuka, bobobo, cajon en tabla', bpm: 96, seed: seedHandDrumsPatch, hits: hands(),
+    tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/rustig', 'tijdperk/modern'],
+    description: 'Handtrommels van overal: darbuka 36 tot 40 (vijf slagen) en 41 doom, 42 tak, 43 pa; lijsttrommel groot 44 tot 46 en klein 47 tot 49; cajon 50 tot 52; bobobo uit Ghana 53 tot 61 (bas, tenor en treble); spleettrommel 62/63; tabla 64 tot 83. '
+      + 'De bobobo heeft vier aanslaglagen met drie opnames per laag, de andere trommels twee of drie lagen; de tabla heeft er geen. '
+      + 'Samples: Versilian Community Sample Library, Karoryfer Gogodze Phu Vol I, FreePats en de tabla uit Sonic Pi, alle CC0.' },
 ];
 
 fs.mkdirSync(outDir, { recursive: true });

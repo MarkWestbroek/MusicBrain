@@ -17,6 +17,32 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-31 — editor: wereldpercussie in de sampler (banken 33 en 34)
+<!-- EN: editor: world percussion in the sampler (banks 33 and 34) -->
+- **Wereldpercussie** (bank 33, `world-percussion.mmbs`, 19 MB): conga's,
+  bongo's, koebellen, agogo, cabasa, maracas, guiro, claves, houtblok,
+  shakers, tamboerijn, castagnetten, handklap en vibraslap. Op de General
+  MIDI-noten waar die bestaan (39, 54 tot 85), de rest op 86 tot 104. Patch:
+  "🪘 Wereldpercussie" (menu Poly).
+- **Handtrommels** (bank 34, `world-handdrums.mmbs`, 33 MB): darbuka 36 tot
+  43, lijsttrommels 44 tot 49, cajon 50 tot 52, bobobo uit Ghana 53 tot 61,
+  spleettrommel 62/63 en tabla 64 tot 83. Patch: "🪘 Handtrommels".
+- Trommels en bellen hebben twee tot vier aanslaglagen en waar er meerdere
+  opnames zijn wisselen die af (de bobobo: vier lagen met drie opnames). De
+  tabla heeft geen lagen; de acht ghe-slagen staan elk op een eigen noot.
+- Bronnen, alle vier **CC0**: Versilian Community Sample Library, Karoryfer
+  Gogodze Phu Vol I (bobobo), FreePats World Percussion (darbuka doom/tak/pa,
+  maracas, castagnetten) en de tabla uit Sonic Pi. Omzetten:
+  `tools/mmb-wasm/world-to-mmbs.mjs`. Twee banken omdat één bank 256 samples
+  aankan. De banken staan niet in git maar in de release (`banks.json`).
+- Per instrument staat de hardste opname op -3 dBFS; de afstand tussen de
+  lagen is in dB gehalveerd, anders is een zachte aanslag op een klavier
+  bijna niet te horen. Opnames binnen één laag verschillen onderling tot
+  5 dB: dat is hoe ze zijn opgenomen.
+- Gemeten met de bounce: elke noot van beide banken op velocity 40, 80 en
+  120 klinkt. Niet beluisterd. Niet gevonden met een vrije licentie: djembe,
+  taiko, talking drum, udu, timbales, surdo, cuica, pandeiro.
+
 ### 2026-12-31 — editor: een elektronisch drumstel (bank 32), en de sampler kiest de goede trommel
 <!-- EN: editor: an electronic drum kit (bank 32), and the sampler picks the right drum -->
 - **Elektronisch drumstel** (bank 32, `cr8000-kit.mmbs`, 2 MB): de veertien
