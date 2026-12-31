@@ -1,8 +1,9 @@
 #pragma once
 /**
  * @file StringModule.h
- * @brief Plucked-string VCO (typeId `tp_mmb_string`): wraps the Teensy Audio
- *        library's `AudioSynthKarplusStrong` (FW-AU-8).
+ * @brief Plucked-string VCO (typeId `tp_mmb_string`): Karplus-Strong, de
+ *        rekenkunde van `AudioSynthKarplusStrong` met een langere lijn
+ *        (KarplusStream.h: tot 20 Hz in plaats van 82 Hz; FW-AU-8).
  *
  * @details
  * Karplus-Strong is the classic short-delay-line physical model of a plucked
@@ -31,6 +32,7 @@
  */
 
 #include "AudioModule.h"
+#include "KarplusStream.h"
 #include "mb/runtime/Registry.h"
 #include <Audio.h>
 #include <cmath>
@@ -127,7 +129,7 @@ public:
     }
 
 private:
-    mutable AudioSynthKarplusStrong ks_;
+    mutable KarplusStream           ks_;
     mutable AudioAmplifier          level_;
     AudioConnection patch_{ ks_, 0, level_, 0 };
 

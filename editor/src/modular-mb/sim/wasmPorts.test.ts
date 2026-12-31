@@ -1082,9 +1082,9 @@ describe('tp_mmb_string (AudioSynthKarplusStrong overgeschreven)', () => {
     expect(rms(out, 36000, 44100)).toBeLessThan(rms(out, 5000, 13000) * 0.5);
   });
 
-  it('gaat niet lager dan 536 samples (~82 Hz), zoals de Teensy-buffer', async () => {
-    const out = await pluck(-2);                        // C2 zou 674 samples zijn
-    expect([536, 537]).toContain(period(out, 6000, 400, 800));
+  it('gaat lager dan de oude Teensy-buffer van 536 samples (~82 Hz; fw 0.5.135: 2205)', async () => {
+    const out = await pluck(-2);                        // C2 is 674 samples
+    expect([674, 675]).toContain(period(out, 6000, 400, 800));
   });
 
   it('level 0 is stil', async () => {

@@ -17,6 +17,25 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-31 — fw 0.5.135: de snaar (STRING) gaat tot 20 Hz en pakt de goede noot
+
+Twee fouten in de Karplus-Strong-snaar (`tp_mmb_string`), gemeld door LIEDJE.
+
+- **Ondergrens.** Alles onder de lage E van een gitaar (noot 40, 82 Hz) klonk
+  als 82 Hz: de snaar uit de Teensy Audio Library heeft een vertragingslijn van
+  536 samples. De module gebruikt nu een eigen stroom met dezelfde rekenkunde
+  en een lijn van 2205 samples (`KarplusStream.h`), dus tot 20 Hz. Een
+  basgitaar (lage E, 41 Hz) kan nu. Boven 82 Hz is de klank ongewijzigd. Kost
+  3,3 KB extra geheugen per snaar. Firmware en simulator.
+- **Verkeerde toonhoogte bij de aanslag (alleen simulator en bounce).** Een
+  sprong in V/Oct die tegelijk met de gate aankomt werd soms halverwege
+  gelezen, zodat een noot de hele duur te laag of te hoog klonk (ruwweg 1 % van
+  de noten). De snaar leest toonhoogte en aanslag nu aan het eind van het
+  blok, net als de sampler sinds de vorige release. Op de Teensy speelde dit
+  niet.
+- Tests: `wasmStringPitch` (sprong met de gate mee; noten 36, 31, 28 en 24
+  zuiver). De firmware bouwt; op de Teensy is het nog niet gemeten.
+
 ### 2026-12-31 — editor: unison met spreiding in één regel (ED-RV-9 afgerond)
 
 Unison zat al in de firmware en op het paneel van de MIDI-IN (schakelaar

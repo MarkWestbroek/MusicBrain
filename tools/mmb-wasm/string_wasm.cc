@@ -1,11 +1,13 @@
 // tp_mmb_string — Karplus-Strong-snaar (spiegel van StringModule.h). Native
 // 44,1 kHz, blok 32.
 //
-// De firmware gebruikt `AudioSynthKarplusStrong` uit de Teensy Audio Library
-// met een `AudioAmplifier` erachter. Die twee zijn hier overgeschreven, in
+// De firmware gebruikt de rekenkunde van `AudioSynthKarplusStrong` uit de
+// Teensy Audio Library (KarplusStream.h, met een langere lijn) met een
+// `AudioAmplifier` erachter. Die twee zijn hier overgeschreven, in
 // dezelfde int16-rekenkunde: de Park-Miller-ruis waarmee de snaar wordt
 // aangeslagen, de middelende lus met factor 32686/65536, de lengte-grens van
-// 536 samples (lager dan ~82 Hz gaat hij niet) en de verzadigende versterker.
+// 2205 samples (lager dan 20 Hz gaat hij niet; tot fw 0.5.134 was dat 536
+// samples, ~82 Hz) en de verzadigende versterker.
 // ARM-instructies (smulbt, smulwb, ssat) zijn uitgeschreven in C.
 //
 // De rekenkunde is die van PJRC:
@@ -40,7 +42,7 @@ const int MMB_NUM_CONTROLS = 2;
 
 namespace {
 constexpr int kTeensyBlock = 128;   // AUDIO_BLOCK_SAMPLES
-constexpr int kMaxLen      = 536;
+constexpr int kMaxLen      = 2205;
 
 // --- AudioSynthKarplusStrong ------------------------------------------------
 uint8_t  g_state = 0;               // 0 = stil, 1 = aanslaan bij volgend blok, 2 = speelt
@@ -84,6 +86,7 @@ void noteOn(float frequency, float velocity) {
     g_magnitude = static_cast<int32_t>(velocity * 65535.0f);
     int len = static_cast<int>((MMB_NATIVE_RATE / frequency) + 0.5f);
     if (len > kMaxLen) len = kMaxLen;
+    if (len < 2) len = 2;
     g_len = static_cast<uint16_t>(len);
     g_idx = 0;
     g_state = 1;
@@ -147,7 +150,18 @@ void mmb_process(int frames) {
     }
     if (mmb_connected(IN_GATE)) {
         const bool high = mmb_gate_in(IN_GATE);
-        if (high && !g_lastGate) noteOn(261.6256f * std::pow(2.0f, g_voct), g_pluck);
+        if (high && !g_lastGate) {
+            // Een kabel wordt lineair geresampled: een sprong in toonhoogte of
+            // aanslag die met de gate meekomt is op het eerste sample nog
+            // onderweg. De snaar leest ze maar één keer, dus aan het eind van
+            // het blok (zie ook sampler_wasm.cc).
+            if (mmb_connected(IN_VOCT)) g_voct = mmb_in_last(IN_VOCT, frames);
+            if (mmb_connected(IN_PLUCK)) {
+                g_lastPluckCv = mmb_in_last(IN_PLUCK, frames);
+                g_pluck = clampf(g_lastPluckCv, 0.01f, 1.0f);
+            }
+            noteOn(261.6256f * std::pow(2.0f, g_voct), g_pluck);
+        }
         g_lastGate = high;
     }
     for (int k = 0; k < frames; ++k) {
