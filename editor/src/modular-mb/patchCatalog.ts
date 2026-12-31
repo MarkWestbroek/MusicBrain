@@ -20,7 +20,7 @@ import { seedAxelFLeadPatch } from './seedAxelF';
 import { seedMartenotPolyPatch } from './seedMartenot';
 import { seedCzPolyPatch } from './seedCz';
 import { seedAyPatch } from './seedAy';
-import { seedCr78KitPatch, seedDrumKitPatch, seedElectronicKitPatch, seedHandDrumsPatch, seedVl1KitPatch, seedWorldPercussionPatch } from './seedDrumKit';
+import { seedBassGuitarPatch, seedCr78KitPatch, seedDrumKitPatch, seedElectronicKitPatch, seedFunkGuitarPatch, seedHandDrumsPatch, seedVl1KitPatch, seedWorldPercussionPatch } from './seedDrumKit';
 import { seedSid3Patch, seedSidPolyPatch } from './seedSid';
 import { seedMaterialBridgeDemo, seedReservoirDemo, seedTapeStripPolyPatch } from './seedModules';
 import { CRUSH_SOLO_FX, seedPitchFollowPatch, DRIVE_SOLO_FX, ENSEMBLE_SOLO_FX, TUBE_SOLO_FX, FOLDER_SOLO_FX, FREQSHIFT_SOLO_FX, WAH_SOLO_FX, seedAcidJamPatch, seedVl1Patch, seedCr8000Patch, seedComplexVoicePatch, seedEPianoPolyPatch, seedOrganPolyPatch, seedRunglerPatch, seedRatchetTrapPatch, seedFrenchPumpPatch, seedRhythmBoxPatch, seedSemSweepPatch, seedSynthexPolyPatch, seedWestCoastPatch } from './seedShowcase';
@@ -233,6 +233,8 @@ const RAW: Raw[] = [
   { menu: 'poly', label: "🥁 Elektronisch drumstel (CR-8000)", title: "De veertien stemmen van de CR-8000 op de General MIDI-noten, zonder en met accent. SAMPLER ×8 met bank 32; de samples komen uit de eigen CR-8000-module.", build: (p) => seedElectronicKitPatch(p) },
   { menu: 'poly', label: "🥁 Drumstel CR-78", title: "De klanken van de CR-78 op de General MIDI-noten, zonder en met accent. SAMPLER ×8 met bank 35; de samples komen uit de eigen CR-78-module.", build: (p) => seedCr78KitPatch(p) },
   { menu: 'poly', label: "🥁 Drumstel VL-1", title: "Po, Pi en Sha van de Casio VL-1 op de General MIDI-noten. SAMPLER ×8 met bank 36; de samples komen uit de eigen VL-RHYTHM-module.", build: (p) => seedVl1KitPatch(p) },
+  { menu: 'poly', label: "🎸 Funkgitaar", title: "Elektrische gitaar met dode tik, gedempte en doorklinkende noten op aanslag. SAMPLER ×8 met bank 37; samples van Karoryfer (CC0).", build: (p) => seedFunkGuitarPatch(p) },
+  { menu: 'poly', label: "🎸 Basgitaar", title: "Elektrische basgitaar met dode noten en twee aanslaglagen. SAMPLER ×8 met bank 38; samples van Karoryfer (CC0).", build: (p) => seedBassGuitarPatch(p) },
   { menu: 'poly', label: "🪘 Wereldpercussie", title: "Latijnse en kleine percussie op de General MIDI-noten (conga, bongo, koebel, agogo, shakers, guiro, claves), met aanslaglagen en afwisselende opnames. SAMPLER ×8 met bank 33; samples CC0 (VCSL, FreePats).", build: (p) => seedWorldPercussionPatch(p) },
   { menu: 'poly', label: "🪘 Handtrommels", title: "Darbuka, lijsttrommels, cajon, bobobo uit Ghana, spleettrommel en tabla op de noten 36 tot 83. SAMPLER ×8 met bank 34; samples CC0 (VCSL, Karoryfer, FreePats, Sonic Pi).", build: (p) => seedHandDrumsPatch(p) },
   { menu: 'poly', label: "🎧 Sampler ×8 (cellen)", title: "Multisampler als multi-module: één SAMPLER met acht stem-cellen als PolyGroup. MidiIn verdeelt de noten; de bank zit één keer in het geheugen. Laad een bank via 🎹 Multisample.", build: (p) => seedSamplerPolyPatch(p, 8) },

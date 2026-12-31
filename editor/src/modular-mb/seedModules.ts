@@ -4026,6 +4026,51 @@ function mmbEuclid() {
   });
 }
 
+/** Slagrichting van STRUM (StrumModule.h): index 0..2. */
+export const STRUM_DIRS = ['Neer', 'Op', 'Wissel'];
+
+// MMB STRUM — 16 HP. Slagmotor: een akkoord uit de stemtoewijzer wordt een
+// neer- of opslag (firmware tp_mmb_strum). Acht cellen, zoals de SAMPLER.
+function mmbStrum() {
+  const w = W(16);
+  const colX = (i: number) => w * (0.0625 + i * 0.125);
+  const cells = [1, 2, 3, 4, 5, 6, 7, 8];
+  return assemble({
+    typeId: 'tp_mmb_strum', categoryId: 'utility',
+    variant: 'Strum (slagmotor)',
+    brand: 'MMB', model: 'STRUM',
+    hp: 16, texture: 'pcb-black', baseColor: '#2a1f14', internal: true,
+    role: 'multi',
+    cellGroups: [{ id: 'voice', label: 'Snaar', count: 8, portIds: ['voct', 'gate', 'vel', 'gout', 'vout'], controlIds: [] }],
+    texts: [
+      { x: w/2, y: 8,   text: 'STRUM', fontSize: 2.2, color: '#f9fafb', align: 'middle' },
+      { x: w/2, y: 13,  text: 'akkoord → neerslag of opslag', fontSize: 1.1, color: '#9ca3af', align: 'middle' },
+      { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#f9fafb', align: 'middle' },
+      { x: 3, y: 61,  text: 'V/Oct', fontSize: 1.0, color: '#9ca3af', align: 'start' },
+      { x: 3, y: 73,  text: 'Gate',  fontSize: 1.0, color: '#9ca3af', align: 'start' },
+      { x: 3, y: 85,  text: 'Vel',   fontSize: 1.0, color: '#9ca3af', align: 'start' },
+      { x: 3, y: 101, text: 'Gate uit', fontSize: 1.0, color: '#f5a623', align: 'start' },
+      { x: 3, y: 113, text: 'Vel uit',  fontSize: 1.0, color: '#f5a623', align: 'start' },
+    ],
+    items: [
+      knob('spread', 'Spread', w*0.14, 30, { size: 'medium', min: 0, max: 40, def: 6, unit: 'ms', color: '#f5a623' }),
+      display('dir_name', w*0.38, 22.5, { digits: 6, style: 'led-green', size: 'small', bindTo: 'dir', lookup: [STRUM_DIRS] }),
+      knob('dir', 'Dir', w*0.38, 30, { size: 'small', min: 0, max: 2, def: 2, step: 1, color: '#f9fafb' }),
+      knob('up', 'Op: snaren', w*0.60, 30, { size: 'small', min: 1, max: 8, def: 4, step: 1, color: '#38bdf8' }),
+      knob('upvel', 'Op: kracht', w*0.78, 30, { size: 'small', min: 0.3, max: 1, def: 0.8, color: '#38bdf8' }),
+      inPort('dir', 'Op', 'gate', w*0.93, 30),
+      ...cells.flatMap((k) => [
+        inPort (`voct_${k}`, `${k}`, 'cv',   colX(k - 1), 64,  { cellGroupId: 'voice' }),
+        inPort (`gate_${k}`, '',     'gate', colX(k - 1), 76,  { cellGroupId: 'voice' }),
+        inPort (`vel_${k}`,  '',     'cv',   colX(k - 1), 88,  { cellGroupId: 'voice' }),
+        outPort(`gout_${k}`, '',     'gate', colX(k - 1), 104, { cellGroupId: 'voice' }),
+        outPort(`vout_${k}`, '',     'cv',   colX(k - 1), 116, { cellGroupId: 'voice' }),
+      ]),
+    ],
+    notes: 'Slagmotor voor gitaarakkoorden (firmware tp_mmb_strum). Zet hem tussen MIDI-IN en een polyfone klankbron: gate en vel van MIDI-IN naar STRUM, Gate uit en Vel uit naar de klankbron; de toonhoogte gaat rechtstreeks van MIDI-IN naar de klankbron en daarnaast naar V/Oct van STRUM (alleen om te sorteren). Een akkoord dat je in één keer aanslaat komt eruit als een slag: de noten Spread milliseconden na elkaar. Neer gaat van laag naar hoog. Op gaat van hoog naar laag en raakt alleen de bovenste snaren (Op: snaren), iets zachter (Op: kracht). Wissel doet om en om neer en op en begint na een pauze van 0,4 s weer met neer; de ingang Op (gate hoog) dwingt een opslag af. Een losse noot gaat zonder spreiding door. Noten die binnen 6 ms na elkaar komen horen bij dezelfde slag, dus de slag klinkt 6 ms na de aanslag.',
+  });
+}
+
 /** Ratchet-standen per stap (RatchetModule.h): index 0..8. */
 export const RATCHET_STANDS = ['–', '1', '2', '3', '4', '6', '8', '3:2', '3:4'];
 /** Roll-stand (knop `rollstand`): index 0..5. */
@@ -5642,7 +5687,7 @@ export function seedInternals(project: ModularProject): ModularProject {
   all.push(mmbGendyn());
   all.push(mmbExcitable());
   all.push(mmbTapeStrip());
-  all.push(mmbClock(), mmbEuclid(), mmbRatchet(), mmbTuring(), mmbBranches(), mmbVcSwitch(), mmbChaos(), mmbLfo8(), mmbSlope(), mmbLogic());
+  all.push(mmbClock(), mmbEuclid(), mmbRatchet(), mmbStrum(), mmbTuring(), mmbBranches(), mmbVcSwitch(), mmbChaos(), mmbLfo8(), mmbSlope(), mmbLogic());
   all.push(mmbFolder(), mmbLpg(), mmbDrive(), mmbTube(), mmbFreqShift(), mmbAcid(), mmbMixtur(), mmbRungler(), mmbOrgan());
   all.push(mmbMartenot(), mmbDiffuseur(), mmbArp(), mmbCmi());
   all.push(mmbSem(), mmbComplex(), mmbWah(), mmbEnsemble(), mmbEPiano());

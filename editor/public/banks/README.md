@@ -82,6 +82,33 @@ node editor/scripts/bank-index.mjs
 
 De patches "🥁 Drumstel CR-78" en "🥁 Drumstel VL-1" (menu Poly) gebruiken ze.
 
+## Funkgitaar en basgitaar (banken 37 en 38)
+
+`funk-guitar.mmbs` (18 MB) en `bass-guitar.mmbs` (20 MB) komen uit twee vrije
+samplesets van Karoryfer Samples, beide CC0:
+
+| Bank | Bron | Wat eruit gebruikt is |
+|---|---|---|
+| 37 funkgitaar | [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars), de groene Gretsch | `Samples/green/stac` (rr1 tot rr3) en `Samples/green/ord` (mf rr1, f rr1 en rr2), elke tweede halve toon van e3 tot d7 |
+| 38 basgitaar | [Black And Blue Basses](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses), de zwarte bas | `Samples/darkblack/reg` (mp en f, rr1 en rr2) en `Samples/darkblack/ghost` (f, rr1 en rr2), elke kleine terts van b1 tot d5 |
+
+De bestandsnamen van Karoryfer tellen het octaaf zo dat e3 = MIDI 40. Zet de
+losse wav-bestanden in `<bronmap>/green` en `<bronmap>/bass` en bouw:
+
+```sh
+node tools/mmb-wasm/guitar-to-mmbs.mjs <bronmap>
+node editor/scripts/bank-index.mjs
+```
+
+De speelwijze hangt aan de aanslag. Gitaar: tot velocity 39 de dode tik (uit
+de staccato-opname gemaakt: alleen de inzet), 40 tot 89 staccato, vanaf 90
+doorklinkend (twee lagen); de doorklinkende noot dempt af bij loslaten. Bas:
+tot 35 een dode noot, 36 tot 95 en vanaf 96 geplukt. Waar een laag twee
+opnames heeft wisselen die af. De banken zijn te groot voor git en staan als
+bijlage bij de GitHub-release `banks`.
+
+De patches "🎸 Funkgitaar" (met STRUM) en "🎸 Basgitaar" (menu Poly) gebruiken ze.
+
 ## Wereldpercussie (banken 33 en 34)
 
 `world-percussion.mmbs` (bank 33) is Latijnse en kleine percussie op de

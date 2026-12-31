@@ -1,6 +1,6 @@
 {
   "$comment": "GEGENEREERD door tools/contract_dump.py — niet met de hand bewerken. Poort-ids zijn letterlijk wat de firmware accepteert (aliassen als out/out_l en naam/naam_cv staan er dus allebei in).",
-  "firmwareVersion": "0.5.135",
+  "firmwareVersion": "0.5.136",
   "modules": {
     "...": {
       "typeId": "...",
@@ -3003,6 +3003,60 @@
         "level",
         "pluck"
       ]
+    },
+    "tp_mmb_strum": {
+      "typeId": "tp_mmb_strum",
+      "source": "firmware/app-modular-brain/src/StrumModule.h",
+      "ports": [
+        "dir",
+        "gate_1",
+        "gate_2",
+        "gate_3",
+        "gate_4",
+        "gate_5",
+        "gate_6",
+        "gate_7",
+        "gate_8",
+        "gout_1",
+        "gout_2",
+        "gout_3",
+        "gout_4",
+        "gout_5",
+        "gout_6",
+        "gout_7",
+        "gout_8",
+        "vel_1",
+        "vel_2",
+        "vel_3",
+        "vel_4",
+        "vel_5",
+        "vel_6",
+        "vel_7",
+        "vel_8",
+        "voct_1",
+        "voct_2",
+        "voct_3",
+        "voct_4",
+        "voct_5",
+        "voct_6",
+        "voct_7",
+        "voct_8",
+        "vout_1",
+        "vout_2",
+        "vout_3",
+        "vout_4",
+        "vout_5",
+        "vout_6",
+        "vout_7",
+        "vout_8"
+      ],
+      "controls": [
+        "dir",
+        "spread",
+        "up",
+        "upvel"
+      ],
+      "controlsIgnored": []
     },
     "tp_mmb_synthex": {
       "typeId": "tp_mmb_synthex",

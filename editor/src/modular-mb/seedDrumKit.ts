@@ -1,6 +1,7 @@
 // Drumstel: een drumstel als samplerbank op de General MIDI-noten, akoestisch
 // (bank 31) of elektronisch (bank 32: CR-8000, 35: CR-78, 36: VL-1), en
-// wereldpercussie (banken 33 en 34).
+// wereldpercussie (banken 33 en 34). Dezelfde opbouw dient voor de gitaar
+// (bank 37) en de bas (bank 38).
 // MidiIn → SAMPLER (acht stem-cellen als PolyGroup, bank 31) → OUT (stereo).
 //
 // De bank is de MuldjordKit (Lars Muldjord, FreePats-versie, CC BY 4.0),
@@ -20,7 +21,7 @@ export const DRUMKIT_BANK = 31;
 /** Bank-knop voor het elektronische drumstel. */
 export const EKIT_BANK = 32;
 
-interface KitText { bank: number; rack: string; name: string; description: string }
+interface KitText { bank: number; rack: string; name: string; description: string; /** STRUM (slagmotor) tussen MIDI-IN en de sampler. */ strum?: boolean }
 const ACOUSTIC: KitText = {
   bank: DRUMKIT_BANK, rack: 'Drumstel', name: 'Drumstel (MuldjordKit)',
   description: 'Een akoestisch drumstel op de General MIDI-noten: basdrum 35/36, snare 38/40 (37 = gedempte slag), hihat 42 dicht, 44 pedaal, 46 open, toms 41/43, 45/47, 48 en 50, crash 49/57, china 52, ride 51/59 en de bel op 53. '
@@ -63,7 +64,24 @@ const VL1_KIT: KitText = {
   description: 'De drie klanken van de ritmebox van de Casio VL-1 op de General MIDI-noten: Po (de lage piep) op 35/36, Sha (de ruis) op 38/40 en Pi (de hoge piep) op 37, 42, 44 en 46. '
     + 'De chip kent geen accent; de aanslag regelt alleen het volume. De samples komen uit de eigen VL-RHYTHM-module.',
 };
+/** Bank-knoppen voor de funkgitaar en de basgitaar (tools/mmb-wasm/guitar-to-mmbs.mjs). */
+export const FUNK_GUITAR_BANK = 37;
+export const BASS_GUITAR_BANK = 38;
+const FUNK_GUITAR: KitText = {
+  bank: FUNK_GUITAR_BANK, rack: 'Funkgitaar', name: 'Funkgitaar', strum: true,
+  description: 'Een elektrische gitaar (Gretsch) met vier speelwijzen op aanslag: zacht (tot velocity 39) is de dode tik, midden (40 tot 89) een gedempte korte noot, hard (vanaf 90) klinkt de noot door tot je loslaat. '
+    + 'Zo speel je een funkslag met één hand: akkoord hoog op het klavier, zachte tikken ertussen, loslaten dempt af. Bereik E2 tot D6 (noten 40 tot 86), acht stemmen. '
+    + 'STRUM maakt van elk akkoord een slag: om en om neer en op, de noten een paar milliseconden na elkaar; de opslag raakt alleen de bovenste snaren. Zet Spread op 0 voor strakke akkoorden. '
+    + 'Samples: Black And Green Guitars van Karoryfer Samples, CC0. De dode tik is uit de gedempte opname gemaakt (alleen de inzet).',
+};
+const BASS_GUITAR: KitText = {
+  bank: BASS_GUITAR_BANK, rack: 'Basgitaar', name: 'Basgitaar',
+  description: 'Een elektrische basgitaar, vijf snaren: lage B (noot 23) tot D4 (noot 62). Zacht (tot velocity 35) is een dode noot, daarboven geplukt in twee aanslaglagen (vanaf 96 de harde); loslaten dempt de snaar af. '
+    + 'Elke laag heeft twee opnames die afwisselen. Samples: Black And Blue Basses van Karoryfer Samples, CC0.',
+};
 
+export const seedFunkGuitarPatch = (project: ModularProject): ModularProject => seedKit(project, FUNK_GUITAR);
+export const seedBassGuitarPatch = (project: ModularProject): ModularProject => seedKit(project, BASS_GUITAR);
 export const seedDrumKitPatch = (project: ModularProject): ModularProject => seedKit(project, ACOUSTIC);
 export const seedElectronicKitPatch = (project: ModularProject): ModularProject => seedKit(project, ELECTRONIC);
 export const seedCr78KitPatch = (project: ModularProject): ModularProject => seedKit(project, CR78_KIT);
@@ -79,6 +97,7 @@ function seedKit(project: ModularProject, kit: KitText): ModularProject {
   };
   const mi = fresh('tp_mmb_midiin');
   const smp = fresh('tp_mmb_sampler');
+  const strum = kit.strum ? fresh('tp_mmb_strum') : null;
   const out = fresh('tp_mmb_out');
   const N = 8;
 
@@ -90,14 +109,20 @@ function seedKit(project: ModularProject, kit: KitText): ModularProject {
   };
   const rack: Rack = {
     id: uid('rack'), name: kit.rack,
-    description: `MidiIn → SAMPLER (acht stem-cellen als PolyGroup, bank ${kit.bank}) → OUT (stereo).`,
+    description: `MidiIn → ${strum ? 'STRUM → ' : ''}SAMPLER (acht stem-cellen als PolyGroup, bank ${kit.bank}) → OUT (stereo).`,
     rows: 1, hpPerRow: 64,
-    slots: [slot(mi), slot(smp), slot(out)],
+    slots: [slot(mi), ...(strum ? [slot(strum)] : []), slot(smp), slot(out)],
     kind: 'physical',
-    polyGroups: [{
-      id: uid('poly'), label: 'SAMPLER', voiceCount: N,
-      members: Array.from({ length: N }, (_, i) => ({ kind: 'cell' as const, moduleId: smp.id, cellGroupId: 'voice', cellIndex: i })),
-    }],
+    polyGroups: [
+      ...(strum ? [{
+        id: uid('poly'), label: 'STRUM', voiceCount: N,
+        members: Array.from({ length: N }, (_, i) => ({ kind: 'cell' as const, moduleId: strum.id, cellGroupId: 'voice', cellIndex: i })),
+      }] : []),
+      {
+        id: uid('poly'), label: 'SAMPLER', voiceCount: N,
+        members: Array.from({ length: N }, (_, i) => ({ kind: 'cell' as const, moduleId: smp.id, cellGroupId: 'voice', cellIndex: i })),
+      },
+    ],
   };
   rack.hpPerRow = Math.max(64, offset + 4);
 
@@ -111,14 +136,17 @@ function seedKit(project: ModularProject, kit: KitText): ModularProject {
     rackIds: [rack.id],
     connections: [
       c(mi, 'pitch', smp, 'voct_1'),
-      c(mi, 'gate', smp, 'gate_1'),
-      c(mi, 'vel', smp, 'vel_1'),
+      ...(strum ? [
+        c(mi, 'pitch', strum, 'voct_1'), c(mi, 'gate', strum, 'gate_1'), c(mi, 'vel', strum, 'vel_1'),
+        c(strum, 'gout_1', smp, 'gate_1'), c(strum, 'vout_1', smp, 'vel_1'),
+      ] : [c(mi, 'gate', smp, 'gate_1'), c(mi, 'vel', smp, 'vel_1')]),
       c(smp, 'out_l', out, 'l'),
       c(smp, 'out_r', out, 'r'),
     ],
     controlState: {
       [mi.id]: { channel: 0, voiceCount: N, steal: 0 },
       [smp.id]: { bank: kit.bank, level: 0.8 },
+      ...(strum ? { [strum.id]: { spread: 6, dir: 2, up: 4, upvel: 0.8 } } : {}),
       [out.id]: { level: 0.85 },
     },
     envelopes: [], lfos: [],
@@ -127,7 +155,7 @@ function seedKit(project: ModularProject, kit: KitText): ModularProject {
   return {
     ...p,
     racks: [...p.racks, rack],
-    modules: [...p.modules, mi, smp, out],
+    modules: [...p.modules, mi, ...(strum ? [strum] : []), smp, out],
     patches: [...p.patches, patch],
     activeRackId: rack.id,
     activePatchId: patch.id,

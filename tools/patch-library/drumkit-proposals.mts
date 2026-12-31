@@ -1,7 +1,7 @@
 // Voorstellen voor de patch-pool: de drumstellen in de sampler (akoestisch,
 // bank 31; CR-8000, bank 32; CR-78, bank 35; VL-1, bank 36) en de
-// wereldpercussie (banken 33 en 34),
-// elk met een demo.
+// wereldpercussie (banken 33 en 34), plus de funkgitaar (bank 37, met STRUM)
+// en de basgitaar (bank 38), elk met een demo.
 //
 //   node tools/mmb-mcp/node_modules/tsx/dist/cli.mjs tools/patch-library/drumkit-proposals.mts <uit>
 //
@@ -16,14 +16,15 @@ import path from 'node:path';
 import { emptyModularProject, type ModularProject } from '../../editor/src/modular-mb/types';
 import { patchSnapshot, encodeSmf } from '../../editor/src/modular-mb/sim/midiRecorder';
 import { slugName } from '../../editor/src/modular-mb/sim/mediaLibrary';
-import { seedCr78KitPatch, seedDrumKitPatch, seedElectronicKitPatch, seedHandDrumsPatch, seedVl1KitPatch, seedWorldPercussionPatch } from '../../editor/src/modular-mb/seedDrumKit';
+import { seedBassGuitarPatch, seedCr78KitPatch, seedDrumKitPatch, seedFunkGuitarPatch, seedElectronicKitPatch, seedHandDrumsPatch, seedVl1KitPatch, seedWorldPercussionPatch } from '../../editor/src/modular-mb/seedDrumKit';
 import { checkPatch } from '../../editor/src/modular-mb/patchCheck';
 import { bouncePatch, loadPatchJson, writeWav, type MidiEvent } from '../mmb-wasm/bounce.mts';
 
 const outDir = process.argv[2];
 if (!outDir) { console.error('gebruik: drumkit-proposals.mts <uit>'); process.exit(1); }
 
-type Hit = [beat: number, note: number, vel: number];
+/** `len` in tellen; weggelaten = een korte tik van 0,08 s (drums). */
+type Hit = [beat: number, note: number, vel: number, len?: number];
 interface Spec { title: string; tags: string[]; description: string; bpm: number; seed: (p: ModularProject) => ModularProject; hits: Hit[] }
 
 /** Vier maten rock: de laatste met een roffel over de toms; crash op de één. */
@@ -137,6 +138,38 @@ function vl1(): Hit[] {
   return h;
 }
 
+/** Funkslag in zestienden op E9, hoog op de hals: X = akkoord, s = gedempt, t = dode tik. */
+function funk(): Hit[] {
+  const E9 = [62, 66, 68, 71], Eb9 = E9.map((n) => n - 1), A13 = [61, 66, 67, 73];
+  const rows = ['X.tX.ttXt.sXt.tt', 'X.tX.ttXt.sX.ttt', 'X.tX.ttXt.sXt.tt', 'XtsXt.ttX.X.tttt'];
+  const h: Hit[] = [];
+  rows.forEach((row, bar) => {
+    [...row].forEach((c, i) => {
+      if (c === '.') return;
+      const t = bar * 4 + i / 4;
+      const chord = bar === 3 && i >= 8 && i < 12 ? A13 : bar % 2 === 1 && i === 11 ? Eb9 : E9;
+      const [vel, len] = c === 'X' ? [116, 0.2] : c === 's' ? [70, 0.1] : [26, 0.1];
+      for (const n of chord) h.push([t, n, vel, len]);
+    });
+  });
+  for (const n of E9) h.push([16, n, 120, 1.5]);
+  return h;
+}
+
+/** Baslijn in E: grondtoon, dode noten ertussen, octaaf en een loopje omhoog. */
+function bassline(): Hit[] {
+  const h: Hit[] = [];
+  for (let bar = 0; bar < 4; bar++) {
+    const b = bar * 4, root = bar === 2 ? 33 : 28;
+    h.push([b, root, 112, 0.45], [b + 0.75, root, 24, 0.1], [b + 1, root + 12, 104, 0.2], [b + 1.5, root, 24, 0.1],
+      [b + 1.75, root, 92, 0.2], [b + 2.5, root + 10, 100, 0.2], [b + 2.75, root, 24, 0.1], [b + 3, root + 12, 108, 0.2]);
+    if (bar === 1) h.push([b + 3.5, 31, 96, 0.2], [b + 3.75, 32, 100, 0.2]);
+    if (bar === 3) h.push([b + 3.25, 26, 96, 0.2], [b + 3.5, 27, 100, 0.2], [b + 3.75, 27, 24, 0.1]);
+  }
+  h.push([16, 28, 118, 2]);
+  return h;
+}
+
 const SPECS: Spec[] = [
   { title: 'Drumstel: akoestisch, met aanslaglagen', bpm: 104, seed: seedDrumKitPatch, hits: rock(),
     tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/helder', 'tijdperk/modern'],
@@ -155,6 +188,15 @@ const SPECS: Spec[] = [
     tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/speels', 'tijdperk/jaren-80'],
     description: 'Po, Pi en Sha, de drie klanken van de ritmebox in de Casio VL-1, op de General MIDI-noten: Po op 35/36, Sha op 38/40 en Pi op 37, 42, 44 en 46. '
       + 'De chip kent geen accent; hier regelt de aanslag het volume. De samples komen uit de eigen VL-RHYTHM-module van MusicBrain.' },
+  { title: 'Funkgitaar: geslagen akkoorden met dode tikken', bpm: 100, seed: seedFunkGuitarPatch, hits: funk(),
+    tags: ['techniek/sampler', 'stemmen/poly', 'sfeer/speels', 'tijdperk/jaren-70'],
+    description: 'Een elektrische gitaar in de sampler met STRUM ervoor: elk akkoord wordt een slag, om en om neer en op. '
+      + 'De aanslag kiest de speelwijze: zacht is de dode tik, midden een gedempte korte noot, hard klinkt door tot je loslaat. '
+      + 'Speel akkoorden hoog op het klavier en vul de zestienden met zachte tikken. Samples: Black And Green Guitars van Karoryfer Samples, CC0.' },
+  { title: 'Basgitaar: geplukt, met dode noten', bpm: 100, seed: seedBassGuitarPatch, hits: bassline(),
+    tags: ['klank/bas', 'techniek/sampler', 'stemmen/poly', 'sfeer/donker', 'tijdperk/modern'],
+    description: 'Een elektrische basgitaar met vijf snaren in de sampler, lage B tot D4. Zacht aanslaan geeft een dode noot, daarboven twee aanslaglagen; loslaten dempt de snaar af. '
+      + 'Samples: Black And Blue Basses van Karoryfer Samples, CC0.' },
   { title: 'Wereldpercussie: conga, bongo en klein slagwerk', bpm: 100, seed: seedWorldPercussionPatch, hits: latin(),
     tags: ['klank/drums', 'techniek/sampler', 'stemmen/poly', 'sfeer/speels', 'tijdperk/modern'],
     description: 'Latijnse en kleine percussie op de General MIDI-noten: handklap 39, tamboerijn 54, koebel 56, vibraslap 58, bongo 60/61, quinto 62 gedempt en 63 open, tumba 64, agogo 67/68, cabasa 69, maracas 70, guiro 73/74, claves 75, houtblok 76/77, shaker 82 en castagnetten 85. '
@@ -181,8 +223,8 @@ for (const s of SPECS) {
   const lp = loadPatchJson(json, slug);
   const check = checkPatch(lp.patch, lp.project).filter((f) => f.kind !== 'signal-mismatch').map((f) => f.message);
   const beat = 60 / s.bpm;
-  const events: MidiEvent[] = s.hits.flatMap(([t, n, vel]): MidiEvent[] => [
-    { t: t * beat, status: 0x90, d1: n, d2: vel }, { t: t * beat + 0.08, status: 0x80, d1: n, d2: 0 },
+  const events: MidiEvent[] = s.hits.flatMap(([t, n, vel, len]): MidiEvent[] => [
+    { t: t * beat, status: 0x90, d1: n, d2: vel }, { t: t * beat + (len ? len * beat : 0.08), status: 0x80, d1: n, d2: 0 },
   ]).sort((a, b) => a.t - b.t || a.status - b.status);
   const seconds = Math.max(...events.map((e) => e.t)) + 0.2;
   const r = bouncePatch(lp.project, lp.patch, { sampleRate: SR, seconds, tail: 3, events });

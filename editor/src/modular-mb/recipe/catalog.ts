@@ -128,6 +128,7 @@ export const CATALOG: Record<string, CatalogEntry> = {
   tp_mmb_clock:     { short: 'Clock',    kind: 'seq',    aliases: ['clock', 'klok', 'masterklok', 'master clock', 'tempo'] },
   tp_mmb_euclid:    { short: 'Euclid',   kind: 'seq',    aliases: ['euclid', 'euclidisch', 'euclidean', 'euclidische ritmes'] },
   tp_mmb_turing:    { short: 'Turing',   kind: 'seq',    aliases: ['turing', 'turing machine', 'schuifregister', 'shift register'] },
+  tp_mmb_strum:     { short: 'Strum',    kind: 'seq',    aliases: ['strum', 'slag', 'slagmotor', 'tokkel', 'gitaarslag'] },
   tp_mmb_ratchet:   { short: 'Ratchet',  kind: 'seq',    aliases: ['ratchet', 'ratchets', 'roffel', 'roffels', 'roll', 'hihat roll'] },
   tp_mmb_arp:       { short: 'Arp',      kind: 'seq',    aliases: ['arp', 'arpeggiator', 'arpeggio'] },
 

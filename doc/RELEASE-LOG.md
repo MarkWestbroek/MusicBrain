@@ -17,6 +17,33 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-31 — fw 0.5.136: STRUM (slagmotor), funkgitaar en basgitaar (banken 37 en 38)
+
+Voor een funkslag: een gesampelde elektrische gitaar, een module die van een
+akkoord een neer- of opslag maakt, en een gesampelde basgitaar.
+
+- **STRUM** (`tp_mmb_strum`, nieuwe module). Staat tussen MIDI-IN en een
+  polyfone klankbron. Een akkoord dat in één keer wordt aangeslagen komt eruit
+  als een slag: de noten Spread ms na elkaar, gesorteerd op toonhoogte. Neer
+  gaat van laag naar hoog, Op van hoog naar laag en raakt alleen de bovenste
+  snaren, iets zachter. Wissel doet om en om en begint na 0,4 s pauze weer met
+  neer. Een losse noot gaat direct door. Acht cellen, zoals de SAMPLER; de
+  toonhoogte gaat buiten STRUM om. Noten binnen 6 ms horen bij één slag, dus
+  de slag komt 6 ms later. Firmware en simulator (dezelfde klasse).
+- **Bank 37, funkgitaar.** Een Gretsch uit Black And Green Guitars (Karoryfer,
+  CC0), E2 tot D6. Vier speelwijzen op aanslag: dode tik (tot 39), staccato
+  (40 tot 89), doorklinkend in twee lagen (vanaf 90); loslaten dempt af. De
+  dode tik zit niet in de bron en is uit de staccato-opname gemaakt.
+- **Bank 38, basgitaar.** Vijfsnarige bas uit Black And Blue Basses
+  (Karoryfer, CC0), lage B tot D4: dode noot (tot 35) en twee geplukte lagen.
+- **Patches** "🎸 Funkgitaar" (MIDI-IN → STRUM → SAMPLER) en "🎸 Basgitaar" in
+  het menu Poly; twee voorstellen voor de pool in `drumkit-proposals.mts`.
+- Bouwscript: `tools/mmb-wasm/guitar-to-mmbs.mjs`; bronnen en indeling in
+  `editor/public/banks/README.md`. De banken staan bij de release `banks`.
+- Tests: `wasmStrum` (richting, spreiding, wisselen), `guitarBanks` (indeling).
+  Nagemeten in de bounce: neer, op, neer, op met 6 ms per snaar. Niet
+  beluisterd; op de Teensy niet gemeten.
+
 ### 2026-12-31 — fw 0.5.135: de snaar (STRING) gaat tot 20 Hz en pakt de goede noot
 
 Twee fouten in de Karplus-Strong-snaar (`tp_mmb_string`), gemeld door LIEDJE.

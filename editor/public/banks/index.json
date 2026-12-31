@@ -2,6 +2,12 @@
   "note": "gegenereerd door scripts/bank-index.mjs; defaults = bank-knop NN → bestand",
   "files": [
     {
+      "file": "bass-guitar.mmbs",
+      "name": "Basgitaar",
+      "title": "Basgitaar",
+      "size": 21122880
+    },
+    {
       "file": "church-organ.mmbs",
       "name": "Church Organ",
       "size": 2712
@@ -23,6 +29,12 @@
       "name": "elements-test",
       "title": "Elements (test)",
       "size": 1842724
+    },
+    {
+      "file": "funk-guitar.mmbs",
+      "name": "Funkgitaar",
+      "title": "Funkgitaar",
+      "size": 18567808
     },
     {
       "file": "gu-atmosphere.mmbs",
@@ -234,6 +246,8 @@
     "33": "world-percussion.mmbs",
     "34": "world-handdrums.mmbs",
     "35": "cr78-kit.mmbs",
-    "36": "vl1-kit.mmbs"
+    "36": "vl1-kit.mmbs",
+    "37": "funk-guitar.mmbs",
+    "38": "bass-guitar.mmbs"
   }
 }

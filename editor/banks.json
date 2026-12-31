@@ -3,6 +3,18 @@
   "release": "banks",
   "files": [
     {
+      "path": "banks/bass-guitar.mmbs",
+      "asset": "banks--bass-guitar.mmbs",
+      "sha256": "dc6dbde53b7f5c78f6c1e306142378ffbcc40bb6138c4f8ee2e08c933c9956ad",
+      "size": 21122880
+    },
+    {
+      "path": "banks/funk-guitar.mmbs",
+      "asset": "banks--funk-guitar.mmbs",
+      "sha256": "832e2a1030c1ae546b40706ce10bd4c7b117bea94dafdf11804e18ffa93797de",
+      "size": 18567808
+    },
+    {
       "path": "banks/muldjord-kit.mmbs",
       "asset": "banks--muldjord-kit.mmbs",
       "sha256": "c27e01daae72e35f4117d8d2ce5204fd7e9717a935294836e06394a0d5fb9afe",

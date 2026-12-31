@@ -1,6 +1,6 @@
 # Modulecatalogus (Modular MB / Cortex)
 
-> GEGENEREERD door `editor/scripts/moduleCatalog.ts` (`npm run catalog` in `editor/`), niet met de hand bewerken. Bron: de moduledefinities in de editor, de simulatorselectie en het firmware-contract 0.5.135. Gegenereerd op 2026-12-31.
+> GEGENEREERD door `editor/scripts/moduleCatalog.ts` (`npm run catalog` in `editor/`), niet met de hand bewerken. Bron: de moduledefinities in de editor, de simulatorselectie en het firmware-contract 0.5.136. Gegenereerd op 2026-12-31.
 
 Wat de kolommen betekenen:
 
@@ -20,11 +20,11 @@ Wat de kolommen betekenen:
 | [LFO](#lfo) | 4 | 4 | 0 | 0 | 4 |
 | [Noise/Rand](#noise-rand) | 1 | 1 | 0 | 0 | 1 |
 | [Sequencer](#sequencer) | 8 | 8 | 0 | 0 | 8 |
-| [Utility](#utility) | 20 | 14 | 5 | 1 | 19 |
+| [Utility](#utility) | 21 | 15 | 5 | 1 | 20 |
 | [VCA](#vca) | 3 | 3 | 0 | 0 | 3 |
 | [VCF](#vcf) | 5 | 5 | 0 | 0 | 5 |
 | [VCO](#vco) | 35 | 34 | 0 | 1 | 34 |
-| **Totaal** | **129** | **122** | **5** | **2** | **126** |
+| **Totaal** | **130** | **123** | **5** | **2** | **127** |
 
 Firmware-types zonder editorpaneel: `...`, `tp_mmb_cv_in`, `tp_mmb_cv_out_12`, `tp_mmb_cv_out_16`, `tp_mmb_gate_out`.
 
@@ -161,6 +161,7 @@ Hulpmodules: sample & hold, CV-rekenwerk, quantizer, akkoorden, envelope-followe
 | **Stereo mixer (16-in)** | `tp_mmb_mixer16` | web-audio | ✅ `Mixer16Module.h` | 1 (audio), 2 (audio), 3 (audio), 4 (audio), 5 (audio), 6 (audio), 7 (audio), 8 (audio), 9 (audio), 10 (audio), 11 (audio), 12 (audio), 13 (audio), 14 (audio), 15 (audio), 16 (audio) | L (audio), R (audio) | Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan |  | Stereo 16-kanaals mixer (vier kolommen van 4). Per kanaal: Vol (0..1) + Pan (-1 links .. +1 rechts, equal-power). De firmware sommeert via vier AudioMixer4-banken in een sub-mix. Sommatie-node voor racks tot 16 stemmen. |
 | **Stereo mixer (4-in)** | `tp_mmb_mixer` | web-audio | ✅ `MixerModule.h` | 1 (audio), 2 (audio), 3 (audio), 4 (audio) | L (audio), R (audio) | Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan | 2-stemmige patch, 808 jam | Stereo 4-kanaals mixer. Per kanaal: Vol (0..1) + Pan (-1 links .. +1 rechts, equal-power). Elke ingang wordt naar de L- en R-bus gemengd; out_l/out_r vormen het stereo-paar. Basis voor polyfone stem-sommatie. |
 | **Stereo mixer (8-in)** | `tp_mmb_mixer8` | web-audio | ✅ `Mixer8Module.h` | 1 (audio), 2 (audio), 3 (audio), 4 (audio), 5 (audio), 6 (audio), 7 (audio), 8 (audio) | L (audio), R (audio) | Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan, Vol, Pan | DX7 poly ×8 | Stereo 8-kanaals mixer (twee kolommen van 4). Per kanaal: Vol (0..1) + Pan (-1 links .. +1 rechts, equal-power). De firmware sommeert via twee AudioMixer4-banken in een sub-mix. Sommatie-node voor racks tot 8 stemmen. |
+| **Strum (slagmotor)** | `tp_mmb_strum` | wasm | ✅ `StrumModule.h` | Op (gate), 1 (cv),  (gate),  (cv), 2 (cv),  (gate),  (cv), 3 (cv),  (gate),  (cv), 4 (cv),  (gate),  (cv), 5 (cv),  (gate),  (cv), 6 (cv),  (gate),  (cv), 7 (cv),  (gate),  (cv), 8 (cv),  (gate),  (cv) | (gate),  (cv),  (gate),  (cv),  (gate),  (cv),  (gate),  (cv),  (gate),  (cv),  (gate),  (cv),  (gate),  (cv),  (gate),  (cv) | Spread (ms), Dir, Op: snaren, Op: kracht |  | Slagmotor voor gitaarakkoorden (firmware tp_mmb_strum). Zet hem tussen MIDI-IN en een polyfone klankbron: gate en vel van MIDI-IN naar STRUM, Gate uit en Vel uit naar de klankbron; de toonhoogte gaat rechtstreeks van MIDI-IN naar de klankbron en daarnaast naar V/Oct van STRUM (alleen om te sorteren). Een akkoord dat je in één keer aanslaat komt eruit als een slag: de noten Spread milliseconden na elkaar. Neer gaat van laag naar hoog. Op gaat van hoog naar laag en raakt alleen de bovenste snaren (Op: snaren), iets zachter (Op: kracht). Wissel doet om en om neer en op en begint na een pauze van 0,4 s weer met neer; de ingang Op (gate hoog) dwingt een opslag af. Een losse noot gaat zonder spreiding door. Noten die binnen 6 ms na elkaar komen horen bij dezelfde slag, dus de slag klinkt 6 ms na de aanslag. |
 | **VC switch (dual A/B, CV)** | `tp_mmb_vcswitch` | wasm | ✅ `VcSwitchModule.h` | A1 (cv), B1 (cv), A2 (cv), B2 (cv), Sel (cv) | Out1 (cv), Out2 (cv) | Glide (ms), Mode, B |  | Dubbele spanningsgestuurde A/B-schakelaar (CV, 1 kHz). Eén Select voor beide kanalen: Out1 = A1 of B1, Out2 = A2 of B2. Mode Gate: Select ≥ 0,5 kiest B (een gate, het sustainpedaal); Mode Fade: Select 0…1 mengt traploos. Glide (ms) is de tijd van A naar B: 0 = hard, een paar ms = klikvrij, langer = overvloeien. B kiest met de hand. Typisch: twee envelopes op A en B, het pedaal (MIDI-IN CC 64) op Sel, Out naar de VCA en het filter. Voor CV (envelopes, LFO's, toonhoogte); audio schakelen kan hier niet. |
 
 ## VCA

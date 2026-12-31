@@ -122,6 +122,9 @@ OVERRIDES: dict[str, dict[str, list[str]]] = {
                         "ports": [f"{k}_cv" for k in _ELEMENTS_CV]},
     # Ratchet: stap-standen `a_N` / `b_N` via char-parsing in setControl.
     "tp_mmb_ratchet": {"implemented": _rng("a_", 16) + _rng("b_", 16), "ignored": []},
+    # Strum: acht cellen, poort-id's via cell()-parsing in StrumModule.h.
+    "tp_mmb_strum": {"implemented": [], "ignored": [],
+                     "ports": _rng("voct_", 8) + _rng("gate_", 8) + _rng("vel_", 8) + _rng("gout_", 8) + _rng("vout_", 8)},
     "tp_mmb_sid3": {"implemented": [f"{n}_{k}" for n in ("tri", "saw", "pulse", "noise", "pw", "ring", "sync",
                                                          "attack", "decay", "sustain", "release",
                                                          "coarse", "fine", "filt") for k in (1, 2, 3)],

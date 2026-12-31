@@ -130,6 +130,7 @@ sel comb && build comb tp_mmb_comb --
 CVINC=("$ROOT/firmware/core/include" "$ROOT/firmware/app-modular-brain/src")
 sel quant && build quant tp_mmb_quant "${CVINC[@]}" --
 sel chord && build chord tp_mmb_chord "${CVINC[@]}" --
+sel strum && build strum tp_mmb_strum "${CVINC[@]}" --
 sel reservoir && build reservoir tp_mmb_reservoir "${CVINC[@]}" "$LIB/mmb-dsp" --
 sel grids && build grids tp_mmb_grids "${CVINC[@]}" --
 # Modulatorpakket (2026-10-02): firmwareklassen via cvhost.

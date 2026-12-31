@@ -35,6 +35,8 @@ const TITLES = {
   'cr8000-kit.mmbs': 'Elektronisch drumstel (CR-8000)',
   'cr78-kit.mmbs': 'Drumstel CR-78',
   'vl1-kit.mmbs': 'Drumstel VL-1',
+  'funk-guitar.mmbs': 'Funkgitaar',
+  'bass-guitar.mmbs': 'Basgitaar',
   'world-percussion.mmbs': 'Wereldpercussie',
   'world-handdrums.mmbs': 'Handtrommels',
   'handdrum 2 velocities normalised v2.mmbs': 'Hand Drum (2 lagen)',
@@ -100,6 +102,9 @@ const SD_BANKS = {
   // 35 en 36: de CR-78 en de VL-1 op de GM-noten, gerenderd uit onze eigen modules (tools/mmb-wasm/drumbox-to-mmbs.mjs), in git.
   35: 'cr78-kit.mmbs',
   36: 'vl1-kit.mmbs',
+  // 37 en 38: funkgitaar en basgitaar uit Karoryfer Samples (CC0), tools/mmb-wasm/guitar-to-mmbs.mjs; release-asset.
+  37: 'funk-guitar.mmbs',
+  38: 'bass-guitar.mmbs',
 };
 const defaults = {};
 for (const [nn, file] of Object.entries(SD_BANKS)) {
