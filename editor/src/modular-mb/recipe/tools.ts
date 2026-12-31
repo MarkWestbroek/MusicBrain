@@ -127,6 +127,9 @@ export const TOOLS: ToolDef[] = [
   { name: 'spread_voices', mutating: true,
     description: 'Verdeel de stemmen van de actieve patch over het stereobeeld: de mixerkanalen 1..N krijgen een pan van helemaal links tot helemaal rechts. "width" 0..1 (standaard 1) maakt het beeld smaller.',
     inputSchema: { type: 'object', properties: { width: { type: 'number', minimum: 0, maximum: 1 } } } },
+  { name: 'set_unison', mutating: true,
+    description: 'Unison op de actieve patch: één toets speelt alle stemmen tegelijk, licht ontstemd (de klassieke dikke lead of bas). Zet de schakelaar Uni en de knop Sprd op de MIDI-IN. "voices" 2..16 is het aantal stemmen onder één toets (weggelaten: wat de patch heeft, mono wordt 2). "spread" is de totale spreiding in centen, 0..100 (weggelaten: 20; 12 is subtiel, 40 is breed). "on": false zet unison uit. Dit is iets anders dan spread_voices, dat de stemmen over links en rechts verdeelt.',
+    inputSchema: { type: 'object', properties: { on: { type: 'boolean' }, voices: { type: 'integer', minimum: 2, maximum: 16 }, spread: { type: 'number', minimum: 0, maximum: 100 } } } },
   { name: 'analyze_racks', mutating: false,
     description: 'Rapport van wat "optimaliseer racks" zou doen: racks zonder patch, losse modules, lege patches, en welke (bijna) identieke racks samengevoegd kunnen worden. Bouwt niets.',
     inputSchema: { type: 'object', properties: { maxDiff: { type: 'integer', minimum: 0, maximum: 16, description: 'Max. afwijkende modules aan één kant om nog samen te voegen (default 2).' } } } },
@@ -254,6 +257,17 @@ export function commandForTool(name: string, args: Record<string, unknown>): Com
       return { kind: 'disconnect', to: end(args.to, 'to'), ...(args.from ? { from: end(args.from, 'from') } : {}) };
     }
     case 'spread_voices':   return { kind: 'spread', width: typeof args.width === 'number' ? Math.max(0, Math.min(1, args.width)) : 1 };
+    case 'set_unison': {
+      const voices = args.voices === undefined ? undefined : Number(args.voices);
+      const spread = args.spread === undefined ? undefined : Number(args.spread);
+      if (voices !== undefined && !Number.isFinite(voices)) throw new RecipeError('set_unison: "voices" moet een getal zijn.');
+      if (spread !== undefined && !Number.isFinite(spread)) throw new RecipeError('set_unison: "spread" moet een getal zijn.');
+      return {
+        kind: 'unison', on: args.on !== false,
+        ...(voices !== undefined ? { voices: Math.max(2, Math.min(16, Math.round(voices))) } : {}),
+        ...(spread !== undefined ? { spread: Math.max(0, Math.min(100, spread)) } : {}),
+      };
+    }
     case 'set_controls': {
       const v = args.values;
       if (!v || typeof v !== 'object' || Array.isArray(v)) throw new RecipeError('set_controls: "values" moet een object zijn.');

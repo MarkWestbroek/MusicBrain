@@ -47,6 +47,7 @@ localStorage, geen React, zodat Node ze ook kan draaien.
 | `set_active_patch` | wijzigen | maak een patch actief |
 | `build_patch` | wijzigen | recept → nieuwe patch (compileRecipe + applyOps) |
 | `set_voices` | wijzigen | ×N poly / mono op de actieve patch |
+| `set_unison` | wijzigen | één toets speelt alle stemmen, licht ontstemd (Uni + Sprd op de MIDI-IN); maakt mono eerst meerstemmig |
 | `replace_module` | wijzigen | vervang module (woord, alias of id) door een ander type |
 | `add_bus_fx` | wijzigen | effect vóór OUT |
 | `add_modulation` | wijzigen | LFO/envelope op een cv-ingang |

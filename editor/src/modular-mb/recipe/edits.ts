@@ -632,6 +632,52 @@ export function spreadVoices(project: ModularProject, patchId: string, width = 1
   return { ...r, summary: `${n} stemmen verdeeld van links naar rechts (${Object.values(values).join(', ')}).` };
 }
 
+/**
+ * Unison: één toets speelt alle stemmen van de patch, licht ontstemd. Dat is
+ * de schakelaar Uni en de knop Sprd op de MIDI-IN (ED-RV-9); dit werkwoord
+ * zet ze in één keer, en maakt een mono-patch eerst meerstemmig.
+ *
+ *  - `voices`: zoveel stemmen onder één toets. Weggelaten: wat de patch heeft,
+ *    en bij een mono-patch twee.
+ *  - `spread`: totale spreiding in centen (0..100, het bereik van de knop Sprd),
+ *    symmetrisch rond de toon.
+ *    Weggelaten: wat er stond, en anders 20 ct.
+ *  - `on: false` zet unison uit; de stemmen blijven en spelen weer polyfoon.
+ */
+export function setUnison(project: ModularProject, patchId: string, opts: { on?: boolean; voices?: number; spread?: number } = {}): EditResult {
+  const on = opts.on !== false;
+  const warnings: string[] = [];
+  let p = project;
+  const findMidi = () => {
+    const ids = patchModuleIds(p, patchOf(p, patchId));
+    return p.modules.find((m) => ids.has(m.id) && m.typeId === 'tp_mmb_midiin');
+  };
+  if (!findMidi()) throw new RecipeError('Geen MIDI-IN in deze patch; unison is een stand van de MIDI-IN.');
+  if (!on) {
+    const r = setControls(p, patchId, findMidi()!.id, { unison: 0 });
+    const n = patchOf(r.project, patchId).voiceCount;
+    return { ...r, summary: n > 1 ? `Unison uit: de patch speelt weer ${n}-stemmig polyfoon.` : 'Unison uit.' };
+  }
+  const current = patchOf(p, patchId).voiceCount;
+  const want = opts.voices !== undefined ? Math.max(2, Math.min(16, Math.round(opts.voices))) : current > 1 ? current : 2;
+  if (want !== current) {
+    const v = setVoices(p, patchId, want);
+    p = v.project; warnings.push(...v.warnings);
+    if (opts.voices === undefined) warnings.push('De patch was mono en heeft nu 2 stemmen onder één toets. Voller: "unison 4".');
+  }
+  const mi = findMidi()!;
+  const had = Number(patchOf(p, patchId).controlState[mi.id]?.spread ?? 0);
+  const spread = opts.spread !== undefined ? Math.max(0, Math.min(100, opts.spread)) : had > 0 ? had : 20;
+  const r = setControls(p, patchId, mi.id, { unison: 1, spread });
+  warnings.push(...r.warnings);
+  if (spread === 0) warnings.push('Spreiding 0: de stemmen vallen precies samen, dus alleen luider en niet voller.');
+  warnings.push(`Unison met ${want} stemmen is luider dan één stem; draai zo nodig het volume terug.`);
+  return {
+    project: r.project, warnings,
+    summary: `Unison aan: ${want} stemmen onder één toets, ${Math.round(spread * 10) / 10} ct spreiding (±${Math.round(spread * 5) / 10} ct).`,
+  };
+}
+
 // ── verplaatsen in het rack ─────────────────────────────────────────────
 
 export type MoveRelation = 'before' | 'after' | 'swap';

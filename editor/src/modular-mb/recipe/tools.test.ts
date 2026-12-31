@@ -89,6 +89,8 @@ describe('wijzigende tools', () => {
   it('commandForTool: leestools geven null, wijzigende een Command', () => {
     expect(commandForTool('list_patches', {})).toBeNull();
     expect(commandForTool('set_voices', { voices: '8' })).toEqual({ kind: 'voices', voices: 8 });
+    expect(commandForTool('set_unison', { voices: 4, spread: 999 })).toEqual({ kind: 'unison', on: true, voices: 4, spread: 100 });
+    expect(commandForTool('set_unison', { on: false })).toEqual({ kind: 'unison', on: false });
     expect(commandForTool('add_modulation', { source: 'tp_mmb_lfo', target: 'filter' })).toEqual({ kind: 'addModulation', source: 'tp_mmb_lfo', target: 'filter', port: null });
     expect(() => commandForTool('replace_module', { from: 'osc' })).toThrowError(/"to" ontbreekt/);
   });

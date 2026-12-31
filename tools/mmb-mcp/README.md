@@ -44,7 +44,7 @@ Zelfde command in `claude_desktop_config.json`:
 
 Lezen: `list_module_types`, `get_module_type`, `list_patches`,
 `get_patch_summary`, `compile_recipe`, `get_project_path`.
-Wijzigen: `build_patch`, `set_voices`, `replace_module`, `add_bus_fx`,
+Wijzigen: `build_patch`, `set_voices`, `set_unison`, `replace_module`, `add_bus_fx`,
 `add_modulation`, `set_active_patch`, `load_project`, `save_project`.
 Renderen: `render_patch` (bounce): een patch met een .mid of een lijst noten
 naar een stereo wav, zonder browser en sneller dan realtime. De patch is een

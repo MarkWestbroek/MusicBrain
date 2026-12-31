@@ -17,6 +17,32 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-31 — editor: unison met spreiding in één regel (ED-RV-9 afgerond)
+
+Unison zat al in de firmware en op het paneel van de MIDI-IN (schakelaar
+**Uni**, knop **Sprd**), maar het was nooit in de simulator nagemeten en je
+moest het zelf opzoeken. Beide zijn nu geregeld.
+
+- **Nagemeten in de simulator.** De MIDI-IN draait als wasm, dus de
+  firmwareklasse doet het stemgedrag. Nieuwe test `wasmMidiUnison`: één toets
+  stuurt alle stemmen, 40 ct spreiding geeft −20 tot +20 ct symmetrisch rond
+  de toon, de laatste toets wint en loslaten valt terug op de toets die nog
+  ligt. Door de bounce: vier stemmen zonder spreiding zijn vier keer zo hard
+  en zweven niet; met spreiding zweeft de klank.
+- **Recept-werkwoord `unison`.** In de commandoregel (Ctrl+K): `unison`,
+  `unison 4`, `unison 4 25` (stemmen, centen), `unison 40 ct`,
+  `zet unison uit`. Een mono-patch wordt eerst meerstemmig (twee stemmen als
+  je geen aantal noemt). Zonder getal blijft de spreiding die er stond, en
+  anders 20 ct. De knop loopt tot 100 ct.
+- **AI en MCP:** tool `set_unison` (`on`, `voices`, `spread`). De MCP-server
+  moet opnieuw starten voor hij de tool aanbiedt.
+
+Let op: unison is luider dan één stem, omdat alle stemmen tegelijk klinken.
+Het werkwoord meldt dat. `unison` is iets anders dan "pan de stemmen van
+links naar rechts": dat verdeelt de stemmen over het stereobeeld.
+
+Getest: recept-tests en de wasm-test; niet beluisterd.
+
 ### 2026-12-31 — editor: de CR-78 en de VL-1 op MIDI-noten (banken 35 en 36)
 <!-- EN: editor: the CR-78 and the VL-1 on MIDI notes (banks 35 and 36) -->
 - **Drumstel CR-78** (bank 35, `cr78-kit.mmbs`, 3 MB): basdrum 35/36,

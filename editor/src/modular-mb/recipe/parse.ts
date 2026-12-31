@@ -29,6 +29,8 @@ export type Command =
   | { kind: 'remove'; module: string }
   | { kind: 'set'; module: string; values: Record<string, unknown> }
   | { kind: 'spread'; width: number }
+  /** Unison op de MIDI-IN: één toets, alle stemmen, licht ontstemd. */
+  | { kind: 'unison'; on: boolean; voices?: number; spread?: number }
   | { kind: 'connect'; from: { module: string; port: string }; to: { module: string; port: string }; gain?: number }
   | { kind: 'disconnect'; to: { module: string; port: string }; from?: { module: string; port: string } }
   /** Patch-front voorstellen (tool propose_front; doc/plans/patch-front.md stap 3b). */
@@ -76,6 +78,22 @@ function parseVoices(t: string): number | null {
 
 function parseEdit(t: string): Command | null {
   let m: RegExpExecArray | null;
+  // "unison" / "unison 4" / "unison 4 stemmen 25 cent" / "zet unison uit" / "turn unison off"
+  if (/^(?:(?:zet|maak|doe|set|turn|make|switch)\s+)?(?:de\s+|het\s+|the\s+)?unisono?\b/.test(t)) {
+    if (/\b(?:uit|off|weg|af)\b/.test(t)) return { kind: 'unison', on: false };
+    const rest = t.replace(/^.*?unisono?\b/, '');
+    const ct = /(\d{1,3})\s*(?:ct|cent|cents|centen)\b/.exec(rest);
+    const vs = /(\d{1,2})\s*(?:x|×|stemmen|stemmig|stems|voices?)/.exec(rest);
+    // Kale getallen: het eerste is het aantal stemmen, het tweede de spreiding.
+    const bare = (rest.replace(ct?.[0] ?? '\u0000', ' ').replace(vs?.[0] ?? '\u0000', ' ').match(/\b\d{1,3}\b/g) ?? []).map(Number);
+    const voices = vs ? Number(vs[1]) : bare.length && bare[0]! >= 2 && bare[0]! <= 16 && Number.isInteger(bare[0]!) ? bare.shift() : undefined;
+    const spread = ct ? Number(ct[1]) : bare.length ? bare[0] : undefined;
+    return {
+      kind: 'unison', on: true,
+      ...(voices !== undefined ? { voices: Math.max(2, Math.min(16, voices)) } : {}),
+      ...(spread !== undefined ? { spread: Math.max(0, Math.min(100, spread)) } : {}),
+    };
+  }
   // "wissel de vibe en de out om" / "swap vibe and out"
   m = /^(?:wissel|verwissel|swap)\s+(?:de\s+|het\s+|the\s+)?(.+?)\s+(?:en|and|met|with)\s+(?:de\s+|het\s+|the\s+)?(.+?)(?:\s+om)?(?:\s+(?:in het rack|van plaats))?$/.exec(t);
   if (m) return { kind: 'move', module: m[1]!.trim(), relation: 'swap', target: m[2]!.trim() };
@@ -253,6 +271,8 @@ export function describeCommand(c: Command, types: ModuleType[]): string {
     case 'connect': return `Kabel ${nice(c.from.module)}.${c.from.port} → ${nice(c.to.module)}.${c.to.port}${c.gain !== undefined && c.gain !== 1 ? ` (gain ${c.gain})` : ''} (bezette cv-ingang: opgeteld via CvMath)`;
     case 'disconnect': return `Kabel${c.from ? ` ${nice(c.from.module)}.${c.from.port}` : 's'} → ${nice(c.to.module)}.${c.to.port} weghalen`;
     case 'spread': return `Verdeel de stemmen over het stereobeeld${c.width < 1 ? ` (breedte ${Math.round(c.width * 100)}%)` : ''}`;
+    case 'unison': return !c.on ? 'Unison uit: elke toets weer een eigen stem'
+      : `Unison aan: één toets speelt ${c.voices ? `${c.voices} stemmen` : 'alle stemmen'}${c.spread !== undefined ? `, ${c.spread} ct spreiding` : ', licht ontstemd'}`;
     case 'set': return `Zet op ${nice(c.module)}: ${Object.entries(c.values).map(([k, v]) => `${k}=${typeof v === 'number' ? Math.round(v * 1000) / 1000 : String(v)}`).join(', ')}`;
     case 'front': { const n = c.spec.items.filter((x) => x.kind !== 'group').length; return `Front "${c.spec.name}" met ${n} ${n === 1 ? 'item' : 'items'}`; }
   }

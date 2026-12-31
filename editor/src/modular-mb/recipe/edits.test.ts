@@ -4,7 +4,7 @@ import { seedInternals, seedTestPatch } from '../seedModules';
 import { expandPatchConnections } from '../polyExpand';
 import { buildRecipe, validateOps } from './compile';
 import {
-  replaceModule, setVoices, addBusFx, addModulation, moveModule, removeModule, setControls, spreadVoices, findVoiceChain, findModuleByWord, findPortByWord,
+  replaceModule, setVoices, addBusFx, addModulation, moveModule, removeModule, setControls, spreadVoices, setUnison, findVoiceChain, findModuleByWord, findPortByWord,
   feedCvInput, disconnectPorts, addMidiModulation,
 } from './edits';
 import { runCommand } from './commands';
@@ -209,6 +209,66 @@ describe('knoppen: setControls en spreadVoices', () => {
     expect(parseCommand('wil je 8 uitgangen van de mixer pannen van L naar R?', types).command.kind).not.toBe('spread');   // dat is voor de AI
     expect(parseCommand('pan de stemmen van links naar rechts', types).command).toEqual({ kind: 'spread', width: 1 });
     expect(parseCommand('spreid de stemmen over 50% van het stereobeeld', types).command).toEqual({ kind: 'spread', width: 0.5 });
+  });
+});
+
+describe('setUnison (ED-RV-9)', () => {
+  const midi = (p: ModularProject) => active(p).controlState[findModuleByWord(p, active(p).id, 'midi in')!.id]!;
+
+  it('poly-patch: Uni aan en 20 ct spreiding, stemmen blijven', () => {
+    const p0 = buildRecipe(base(), { voices: 4, source: 'vco' });
+    const r = setUnison(p0, active(p0).id);
+    expect(midi(r.project)).toMatchObject({ unison: 1, spread: 20 });
+    expect(active(r.project).voiceCount).toBe(4);
+    expect(r.summary).toMatch(/4 stemmen.*20 ct/);
+    expect(r.warnings.some((w) => /luider/.test(w))).toBe(true);
+    sane(r.project);
+  });
+
+  it('mono-patch wordt tweestemmig; met voices het gevraagde aantal', () => {
+    const p0 = buildRecipe(base(), { source: 'vco' });
+    const r = setUnison(p0, active(p0).id);
+    expect(active(r.project).voiceCount).toBe(2);
+    expect(count(r.project, 'tp_mmb_vco')).toBe(2);
+    expect(r.warnings.some((w) => /was mono/.test(w))).toBe(true);
+    const four = setUnison(p0, active(p0).id, { voices: 4, spread: 12 });
+    expect(active(four.project).voiceCount).toBe(4);
+    expect(midi(four.project)).toMatchObject({ unison: 1, spread: 12 });
+    expect(four.warnings.some((w) => /was mono/.test(w))).toBe(false);
+    sane(four.project);
+  });
+
+  it('spreiding die er al stond blijft; begrensd op 0..100; 0 geeft een waarschuwing', () => {
+    const p0 = buildRecipe(base(), { voices: 2, source: 'vco' });
+    const pid = active(p0).id;
+    const a = setUnison(p0, pid, { spread: 35 });
+    const b = setUnison(a.project, pid);
+    expect(midi(b.project).spread).toBe(35);
+    expect(midi(setUnison(p0, pid, { spread: 999 }).project).spread).toBe(100);
+    expect(setUnison(p0, pid, { spread: 0 }).warnings.some((w) => /vallen precies samen/.test(w))).toBe(true);
+  });
+
+  it('uit: de schakelaar gaat uit, stemmen en spreiding blijven', () => {
+    const p0 = buildRecipe(base(), { voices: 4, source: 'vco' });
+    const pid = active(p0).id;
+    const off = setUnison(setUnison(p0, pid, { spread: 30 }).project, pid, { on: false });
+    expect(midi(off.project)).toMatchObject({ unison: 0, spread: 30 });
+    expect(active(off.project).voiceCount).toBe(4);
+    expect(off.summary).toMatch(/4-stemmig polyfoon/);
+  });
+
+  it('parser en runCommand', () => {
+    const types = base().moduleTypes;
+    expect(parseCommand('unison', types).command).toEqual({ kind: 'unison', on: true });
+    expect(parseCommand('unison 4', types).command).toEqual({ kind: 'unison', on: true, voices: 4 });
+    expect(parseCommand('unison 4 25', types).command).toEqual({ kind: 'unison', on: true, voices: 4, spread: 25 });
+    expect(parseCommand('zet unison aan met 3 stemmen en 12 cent', types).command).toEqual({ kind: 'unison', on: true, voices: 3, spread: 12 });
+    expect(parseCommand('unison 40 ct', types).command).toEqual({ kind: 'unison', on: true, spread: 40 });
+    expect(parseCommand('zet unison uit', types).command).toEqual({ kind: 'unison', on: false });
+    expect(parseCommand('turn unison off', types).command).toEqual({ kind: 'unison', on: false });
+    const p0 = buildRecipe(base(), { voices: 4, source: 'vco' });
+    const r = runCommand(p0, parseCommand('unison 4 25', types).command);
+    expect(midi(r.project)).toMatchObject({ unison: 1, spread: 25 });
   });
 });
 

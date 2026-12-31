@@ -32,6 +32,7 @@ const EXAMPLES = [
   'vervang de osc door een wavetable',
   'voeg een tape echo toe op de bus',
   'zet een lfo op de cutoff van het filter',
+  'unison 4 met 20 cent',
   'hoe maak ik vibrato?',
 ];
 

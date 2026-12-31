@@ -5,7 +5,7 @@
 import { resolvePorts, type ModularProject } from '../types';
 import { compileRecipe, buildRecipe } from './compile';
 import {
-  replaceModule, setVoices, addBusFx, addModulation, moveModule, removeModule, setControls, spreadVoices,
+  replaceModule, setVoices, addBusFx, addModulation, moveModule, removeModule, setControls, spreadVoices, setUnison,
   feedCvInput, disconnectPorts, addMidiModulation, midiPortForWord, findModuleByWord, findPortByWord, type EditResult,
 } from './edits';
 import type { Command } from './parse';
@@ -43,6 +43,7 @@ export function runCommand(p: ModularProject, cmd: Command): EditResult {
       return moveModule(p, pid, a.id, cmd.relation, b.id);
     }
     case 'spread': return spreadVoices(p, needPatch(), cmd.width);
+    case 'unison': return setUnison(p, needPatch(), { on: cmd.on, ...(cmd.voices !== undefined ? { voices: cmd.voices } : {}), ...(cmd.spread !== undefined ? { spread: cmd.spread } : {}) });
     case 'connect': case 'disconnect': {
       const pid = needPatch();
       const end = (e: { module: string; port: string }, dir: 'in' | 'out') => {
