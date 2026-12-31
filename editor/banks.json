@@ -5,13 +5,13 @@
     {
       "path": "banks/bass-guitar.mmbs",
       "asset": "banks--bass-guitar.mmbs",
-      "sha256": "dc6dbde53b7f5c78f6c1e306142378ffbcc40bb6138c4f8ee2e08c933c9956ad",
+      "sha256": "115ee4fb4ac63737dcd26efe63eedfe728c1ec2655e886cf9c3929e63e54864b",
       "size": 21122880
     },
     {
       "path": "banks/funk-guitar.mmbs",
       "asset": "banks--funk-guitar.mmbs",
-      "sha256": "832e2a1030c1ae546b40706ce10bd4c7b117bea94dafdf11804e18ffa93797de",
+      "sha256": "bf03dbc638c21486ee9ccc0caaaf2dcca2f7093f6b822e1c2b608cb7fe35c6d9",
       "size": 18567808
     },
     {

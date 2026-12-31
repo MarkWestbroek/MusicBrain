@@ -104,7 +104,10 @@ De speelwijze hangt aan de aanslag. Gitaar: tot velocity 39 de dode tik (uit
 de staccato-opname gemaakt: alleen de inzet), 40 tot 89 staccato, vanaf 90
 doorklinkend (twee lagen); de doorklinkende noot dempt af bij loslaten. Bas:
 tot 35 een dode noot, 36 tot 95 en vanaf 96 geplukt. Waar een laag twee
-opnames heeft wisselen die af. De banken zijn te groot voor git en staan als
+opnames heeft wisselen die af. De opnames staan niet precies op 440 Hz en een
+hard geplukte snaar begint tot 20 cent te hoog; het script meet per noot en per
+laag de afwijking in de eerste halve seconde en zet die als `tuneCents` in de
+zone. De banken zijn te groot voor git en staan als
 bijlage bij de GitHub-release `banks`.
 
 De patches "🎸 Funkgitaar" (met STRUM) en "🎸 Basgitaar" (menu Poly) gebruiken ze.

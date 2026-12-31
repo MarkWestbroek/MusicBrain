@@ -17,6 +17,18 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2026-12-31 — editor: basgitaar en funkgitaar bijgestemd (banken 37 en 38)
+
+De basgitaar klonk in een baslijn gemiddeld 23 cent te hoog (gemeld door
+LIEDJE). Oorzaak: een hard geplukte snaar begint tot 20 cent te hoog en zakt
+daarna, en in korte noten hoor je alleen dat begin; daarnaast staan de
+opnames zelf tot 20 cent naast 440 Hz, bij de gitaar 30 cent op de lage
+snaren. `guitar-to-mmbs.mjs` meet nu per noot en per laag de afwijking in de
+eerste halve seconde en corrigeert die in de zone. Nagemeten in de bounce:
+dertien basnoten en twaalf gitaarnoten binnen 2 cent. Een lang aangehouden
+harde basnoot eindigt daardoor een paar cent te laag. Alleen de banken zijn
+gewijzigd (opnieuw bij de release `banks`); geen firmware.
+
 ### 2026-12-31 — fw 0.5.136: STRUM (slagmotor), funkgitaar en basgitaar (banken 37 en 38)
 
 Voor een funkslag: een gesampelde elektrische gitaar, een module die van een
