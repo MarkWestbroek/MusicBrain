@@ -41,7 +41,7 @@ const tg = (k: string, t: string, s: string, f: string, e = ''): string[] => [
 const RENAMES: Rename[] = [
   // bestaande patches: nieuwe titel, tags en map
   { slug: 'elements-solo-stuiterbel', title: 'Stuiterbel', folder: 'Physical modelling', tags: tg('klokken', 'fysisch', 'mono', 'speels', 'modern') },
-  { slug: 'martenot-diffuseur', title: 'Zingende golven', folder: 'Klassiekers', tags: tg('lead', '', 'mono', 'dromerig') },
+  { slug: 'martenot-diffuseur', title: 'Zingende golven', folder: 'Klassiekers', tags: tg('lead', '', 'mono', 'dromerig', 'voor-1960') },
   { slug: 'sampler-8-auto-wah-fet-warm-pad', title: 'Warme pad met auto-wah', folder: 'Sampling', tags: tg('pad', 'sampler', 'poly', 'rustig', 'modern') },
   { slug: '4-stemmig-ladder-filter-met-quasi-sustain-2', title: 'Vuurladder', folder: 'VCO', tags: tg('keys', 'subtractief', 'poly', 'fel', 'jaren-70') },
   { slug: '6-stemmig-ladder-filter', title: 'Laddersynth ×6', folder: 'VCO', tags: tg('keys', 'subtractief', 'poly', 'helder', 'jaren-70') },
@@ -89,6 +89,11 @@ const RENAMES: Rename[] = [
   { slug: 'ay-chiptune-met-echo', folder: 'Klassiekers', tags: tg('lead', '', 'poly', 'speels', 'jaren-80') },
   { slug: 'ay-buzzer-bas-van-de-atari-st', folder: 'Klassiekers', tags: tg('bas', '', 'mono', 'fel', 'jaren-80') },
   { slug: 'pitch-viooltje-met-een-bas-eronder', folder: 'Effect', tags: tg('lead bas', '', 'mono', 'speels', 'modern') },
+  // de vier VL-1-patches die al openbaar waren: alleen de map (tags zijn met --normalize omgezet).
+  { slug: 'vl-1-fantasy-in-de-ruimte', folder: 'Klassiekers' },
+  { slug: 'vl-1-fluitkwartet', folder: 'Klassiekers' },
+  { slug: 'vl-1-piano-met-rock-1', folder: 'Klassiekers' },
+  { slug: 'vl-1-viool-met-bandecho', folder: 'Klassiekers' },
 ];
 
 // De basisset: tags en map uit de code (tools/pool-basisset/poolMeta.ts); de slug is de id.

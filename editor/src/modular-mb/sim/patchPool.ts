@@ -60,7 +60,7 @@ export const TAG_AXES: { axis: string; label: string; words: string[] }[] = [
   { axis: 'techniek', label: 'Techniek', words: ['subtractief', 'fm', 'fysisch', 'wavetable', 'sampler', 'sid', 'additief'] },
   { axis: 'stemmen', label: 'Stemmen', words: ['mono', 'poly', 'zelfspelend'] },
   { axis: 'sfeer', label: 'Sfeer', words: ['rustig', 'donker', 'helder', 'fel', 'dromerig', 'speels'] },
-  { axis: 'tijdperk', label: 'Tijdperk', words: ['jaren-60', 'jaren-70', 'jaren-80', 'modern'] },
+  { axis: 'tijdperk', label: 'Tijdperk', words: ['voor-1960', 'jaren-60', 'jaren-70', 'jaren-80', 'modern'] },
 ];
 
 /** Een los woord uit de oude vaste rij (`lead`, `poly`) → `as/woord`; al in die vorm of onbekend: ongewijzigd. */
