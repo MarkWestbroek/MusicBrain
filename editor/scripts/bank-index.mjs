@@ -37,6 +37,10 @@ const TITLES = {
   'vl1-kit.mmbs': 'Drumstel VL-1',
   'funk-guitar.mmbs': 'Funkgitaar',
   'bass-guitar.mmbs': 'Basgitaar',
+  'trumpet.mmbs': 'Trompet',
+  'alto-sax.mmbs': 'Altsax',
+  'trombone.mmbs': 'Trombone',
+  'horn-section.mmbs': 'Blazerssectie',
   'world-percussion.mmbs': 'Wereldpercussie',
   'world-handdrums.mmbs': 'Handtrommels',
   'handdrum 2 velocities normalised v2.mmbs': 'Hand Drum (2 lagen)',
@@ -105,6 +109,12 @@ const SD_BANKS = {
   // 37 en 38: funkgitaar en basgitaar uit Karoryfer Samples (CC0), tools/mmb-wasm/guitar-to-mmbs.mjs; release-asset.
   37: 'funk-guitar.mmbs',
   38: 'bass-guitar.mmbs',
+  // 39 tot 42: trompet, altsax, trombone en de drie samen als sectie, uit VSCO 2 CE en Karoryfer Weresax (CC0),
+  // tools/mmb-wasm/winds-to-mmbs.mjs; release-assets.
+  39: 'trumpet.mmbs',
+  40: 'alto-sax.mmbs',
+  41: 'trombone.mmbs',
+  42: 'horn-section.mmbs',
 };
 const defaults = {};
 for (const [nn, file] of Object.entries(SD_BANKS)) {

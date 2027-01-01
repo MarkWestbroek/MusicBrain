@@ -17,6 +17,38 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2027-01-01 — editor: echte blazers in de sampler (banken 39 tot 42)
+
+Trompet, altsax en trombone als samplerbank, en de drie samen als sectie.
+Tot nu toe waren er alleen synthetische blazers.
+
+- **Bank 39 trompet, 40 altsax, 41 trombone** (`trumpet.mmbs`, `alto-sax.mmbs`,
+  `trombone.mmbs`; 12, 21 en 17 MB). De speelwijze hangt aan de aanslag: tot
+  velocity 103 een aangehouden noot (loslaten dempt af) in de sterktes van de
+  opname (trompet en sax twee, trombone drie), vanaf 104 een korte stoot die
+  uitspeelt, met twee opnames die afwisselen. De altsax heeft geen
+  staccato-opnames: de stoot is daar de inzet van de harde noot. De trombone
+  heeft falls op de toetsen 79 tot 101, drie octaven boven de noot waar de fall
+  op begint.
+- **Bank 42 blazerssectie** (`horn-section.mmbs`, 20 MB, stereo): de drie onder
+  één toets, trompet en sax op de noot en de trombone een octaaf lager, vooraf
+  gemengd uit de drie banken. Eén sampler speelt zo de hele sectie. Drie
+  samplers onder één klavier kon niet zonder meer: de sampler kiest zijn
+  opname op de gespeelde noot, en een octaaf lager voor alleen de trombone
+  vraagt een optelling per stem die er in de patch niet is.
+- **Patches** (menu Poly): "🎺 Blazerssectie", "🎺 Trompet", "🎷 Altsax" en
+  "🎺 Trombone".
+- **Bronnen**: VSCO 2 Community Edition (Versilian Studios) voor trompet en
+  trombone, Weresax (Karoryfer Samples) voor de altsax; beide CC0. Bouwscript
+  `tools/mmb-wasm/winds-to-mmbs.mjs`; de lijst staat in
+  `editor/public/banks/README.md`.
+- **Gemeten** in de offline-render: alle aangehouden noten en stoten binnen 9
+  cent van de noot (de meeste binnen 3), de lagen wisselen op de genoemde
+  aanslag, de stoot duurt 0,2 tot 0,4 s. Test `windBanks.test.ts` (indeling).
+- **Open**: luisteren. Een aangehouden noot duurt hooguit vijf seconden (geen
+  lus). De banken staan nog niet in de release `banks` en de patches nog niet
+  als voorstel in de pool.
+
 ### 2026-12-31 — editor: basgitaar en funkgitaar bijgestemd (banken 37 en 38)
 
 De basgitaar klonk in een baslijn gemiddeld 23 cent te hoog (gemeld door

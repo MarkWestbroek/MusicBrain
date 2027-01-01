@@ -112,6 +112,46 @@ bijlage bij de GitHub-release `banks`.
 
 De patches "🎸 Funkgitaar" (met STRUM) en "🎸 Basgitaar" (menu Poly) gebruiken ze.
 
+## Blazers (banken 39 tot 42)
+
+`trumpet.mmbs` (12 MB), `alto-sax.mmbs` (21 MB), `trombone.mmbs` (17 MB) en
+`horn-section.mmbs` (20 MB, stereo) komen uit twee vrije samplesets, beide CC0:
+
+| Bank | Bron | Wat eruit gebruikt is |
+|---|---|---|
+| 39 trompet | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (Versilian Studios) | `Brass/Trumpet/sus` (v1 en v3) en `Brass/Trumpet/stac` (v2 en v3, rr1 en rr2) |
+| 40 altsax | [Weresax](https://github.com/sfzinstruments/karoryfer.weresax) (Karoryfer Samples) | `Samples/alto`, de condensatormicrofoon: p (rr1) en f (rr1 en rr2), elke tweede halve toon van db2 tot g4 |
+| 41 trombone | VSCO 2 Community Edition | `Brass/Tenor Trombone/sus` (v1 tot v3) en `/stac` (v3 en v4, rr1 en rr2), `Brass/OldTrombone/Fall` |
+| 42 sectie | de drie hierboven | per kleine terts gemengd: trompet en sax op de noot, trombone een octaaf lager |
+
+VSCO telt de octaven zo dat C3 = MIDI 60, Weresax zo dat db2 = MIDI 49. Zet de
+losse wav-bestanden in `<bronmap>/trumpet`, `<bronmap>/trombone` en
+`<bronmap>/sax` (in de VSCO-namen `#` vervangen door `s`: `As3` voor `A#3`) en
+bouw:
+
+```sh
+node tools/mmb-wasm/winds-to-mmbs.mjs <bronmap>
+node editor/scripts/bank-index.mjs
+```
+
+De speelwijze hangt aan de aanslag: tot velocity 103 een aangehouden noot
+(hooguit vijf seconden, loslaten dempt af) in de sterktes van de opname, vanaf
+104 een korte stoot die uitspeelt, met twee opnames die afwisselen. De altsax
+heeft geen staccato-opnames; de stoot is daar de inzet van de harde noot
+(0,25 s). De trombone heeft falls op de toetsen 79 tot 101, drie octaven boven
+de noot waar de fall op begint; de octaven in de bestandsnamen van de falls
+kloppen niet overal, de noten in het script zijn gemeten. Per opnamepunt en per
+laag meet het script de afwijking van 440 Hz in de eerste halve seconde en zet
+die als `tuneCents` in de zone.
+
+De sectiebank is vooraf gemengd (trompet iets links, trombone iets rechts, sax
+en trombone 5 en 9 ms na de trompet), zodat één sampler de hele sectie speelt.
+De banken zijn te groot voor git en staan als bijlage bij de GitHub-release
+`banks`.
+
+De patches "🎺 Blazerssectie", "🎺 Trompet", "🎷 Altsax" en "🎺 Trombone" (menu
+Poly) gebruiken ze.
+
 ## Wereldpercussie (banken 33 en 34)
 
 `world-percussion.mmbs` (bank 33) is Latijnse en kleine percussie op de

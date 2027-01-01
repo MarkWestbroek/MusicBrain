@@ -1,0 +1,71 @@
+// Blazers (banken 39 tot 42), gemaakt met tools/mmb-wasm/winds-to-mmbs.mjs.
+// De banken zijn te groot voor git en komen uit de release (`npm run banks`);
+// staan ze er niet, dan slaat de inhoudstest over. Getest wordt de indeling,
+// niet hoe het klinkt.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+import { parseBank, zoneLoop, zoneRoundRobin } from './sampleBank';
+import { ALTO_SAX_BANK, HORN_SECTION_BANK, TROMBONE_BANK, TRUMPET_BANK } from './seedDrumKit';
+
+const path = (name: string): string => fileURLToPath(new URL(`../../public/banks/${name}`, import.meta.url));
+/** [bank-knop, bestand, laagste noot, hoogste noot, laagste aanslag per laag, eerste laag die een stoot is, kanalen] */
+const BANKS: [number, string, number, number, number[], number, number][] = [
+  [TRUMPET_BANK, 'trumpet.mmbs', 52, 88, [0, 70, 104, 116], 2, 1],
+  [ALTO_SAX_BANK, 'alto-sax.mmbs', 48, 82, [0, 70, 104], 2, 1],
+  [TROMBONE_BANK, 'trombone.mmbs', 33, 70, [0, 50, 85, 104, 116], 3, 1],
+  [HORN_SECTION_BANK, 'horn-section.mmbs', 52, 82, [0, 70, 104], 2, 2],
+];
+
+describe('blazers: banken 39 tot 42', () => {
+  it('staan op de bank-knoppen die de patches gebruiken', () => {
+    const index = JSON.parse(readFileSync(path('index.json'), 'utf8')) as { defaults: Record<string, string> };
+    for (const [knob, file] of BANKS) expect(index.defaults[String(knob)]).toBe(file);
+  });
+
+  for (const [, file, low, high, vels, firstStab, channels] of BANKS) {
+    it.skipIf(!existsSync(path(file)))(`${file}: elke toets heeft elke speelwijze, zonder gat of overlap`, () => {
+      const buf = readFileSync(path(file));
+      const bank = parseBank(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
+      expect(bank.slots.length).toBeLessThanOrEqual(256);
+      expect(bank.slots.every((s) => s.channels === channels)).toBe(true);
+      for (let key = low; key <= high; key++) {
+        const zs = bank.zones.filter((z) => z.lowKey <= key && key <= z.highKey);
+        const layers = [...new Map(zs.map((z) => [z.lowVel, z.highVel])).entries()].sort((a, b) => a[0] - b[0]);
+        expect(layers.map((l) => l[0]), `noot ${key}`).toEqual(vels);
+        expect(layers[layers.length - 1]![1]).toBe(127);
+        for (let i = 1; i < layers.length; i++) expect(layers[i]![0]).toBe(layers[i - 1]![1] + 1);
+        layers.forEach(([lowVel], i) => {
+          const same = zs.filter((z) => z.lowVel === lowVel);
+          // Eén opnamepunt per toets en per laag, niet verder dan een grote terts weg.
+          expect(new Set(same.map((z) => z.root)).size, `noot ${key} laag ${i}`).toBe(1);
+          expect(Math.abs(same[0]!.root - key), `noot ${key} laag ${i}`).toBeLessThanOrEqual(5);
+          for (const z of same) {
+            expect(zoneRoundRobin(z.loopMode), `noot ${key} laag ${i}`).toBe(same.length > 1);
+            // De aangehouden noot dempt af bij loslaten; de stoot speelt uit.
+            expect(zoneLoop(z.loopMode), `noot ${key} laag ${i}`).toBe(i >= firstStab ? 1 : 0);
+            expect(Math.abs(z.tuneCents), `noot ${key} laag ${i}`).toBeLessThan(50);
+          }
+        });
+      }
+      expect(bank.zones.some((z) => z.lowKey <= low - 1 && low - 1 <= z.highKey)).toBe(false);
+    });
+  }
+
+  it.skipIf(!existsSync(path('trombone.mmbs')))('trombone: falls op de toetsen 79 tot 101, drie octaven boven de beginnoot', () => {
+    const buf = readFileSync(path('trombone.mmbs'));
+    const bank = parseBank(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
+    for (let key = 71; key <= 78; key++) expect(bank.zones.some((z) => z.lowKey <= key && key <= z.highKey), `noot ${key}`).toBe(false);
+    for (let key = 79; key <= 101; key++) {
+      const zs = bank.zones.filter((z) => z.lowKey <= key && key <= z.highKey);
+      expect(zs.length, `noot ${key}`).toBeGreaterThan(0);
+      for (const z of zs) {
+        expect([z.lowVel, z.highVel]).toEqual([0, 127]);
+        expect(zoneLoop(z.loopMode)).toBe(1);
+        expect(Math.abs(z.root - key)).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+});

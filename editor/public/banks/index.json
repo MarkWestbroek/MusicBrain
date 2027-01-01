@@ -2,6 +2,12 @@
   "note": "gegenereerd door scripts/bank-index.mjs; defaults = bank-knop NN → bestand",
   "files": [
     {
+      "file": "alto-sax.mmbs",
+      "name": "Altsax",
+      "title": "Altsax",
+      "size": 21711018
+    },
+    {
       "file": "bass-guitar.mmbs",
       "name": "Basgitaar",
       "title": "Basgitaar",
@@ -163,6 +169,12 @@
       "size": 10296876
     },
     {
+      "file": "horn-section.mmbs",
+      "name": "Blazerssectie",
+      "title": "Blazerssectie",
+      "size": 21412668
+    },
+    {
       "file": "muldjord-kit.mmbs",
       "name": "MuldjordKit drums",
       "title": "Drumstel (MuldjordKit)",
@@ -179,6 +191,18 @@
       "name": "small bells trimmed normalis",
       "title": "Small Bells",
       "size": 7033956
+    },
+    {
+      "file": "trombone.mmbs",
+      "name": "Trombone",
+      "title": "Trombone",
+      "size": 17522098
+    },
+    {
+      "file": "trumpet.mmbs",
+      "name": "Trompet",
+      "title": "Trompet",
+      "size": 12315616
     },
     {
       "file": "vl1-kit.mmbs",
@@ -248,6 +272,10 @@
     "35": "cr78-kit.mmbs",
     "36": "vl1-kit.mmbs",
     "37": "funk-guitar.mmbs",
-    "38": "bass-guitar.mmbs"
+    "38": "bass-guitar.mmbs",
+    "39": "trumpet.mmbs",
+    "40": "alto-sax.mmbs",
+    "41": "trombone.mmbs",
+    "42": "horn-section.mmbs"
   }
 }

@@ -1,7 +1,7 @@
 // Drumstel: een drumstel als samplerbank op de General MIDI-noten, akoestisch
 // (bank 31) of elektronisch (bank 32: CR-8000, 35: CR-78, 36: VL-1), en
 // wereldpercussie (banken 33 en 34). Dezelfde opbouw dient voor de gitaar
-// (bank 37) en de bas (bank 38).
+// (bank 37), de bas (bank 38) en de blazers (banken 39 tot 42).
 // MidiIn → SAMPLER (acht stem-cellen als PolyGroup, bank 31) → OUT (stereo).
 //
 // De bank is de MuldjordKit (Lars Muldjord, FreePats-versie, CC BY 4.0),
@@ -79,7 +79,43 @@ const BASS_GUITAR: KitText = {
   description: 'Een elektrische basgitaar, vijf snaren: lage B (noot 23) tot D4 (noot 62). Zacht (tot velocity 35) is een dode noot, daarboven geplukt in twee aanslaglagen (vanaf 96 de harde); loslaten dempt de snaar af. '
     + 'Elke laag heeft twee opnames die afwisselen. Samples: Black And Blue Basses van Karoryfer Samples, CC0.',
 };
+/** Bank-knoppen voor de blazers (tools/mmb-wasm/winds-to-mmbs.mjs). */
+export const TRUMPET_BANK = 39;
+export const ALTO_SAX_BANK = 40;
+export const TROMBONE_BANK = 41;
+export const HORN_SECTION_BANK = 42;
+const STAB = 'De speelwijze hangt aan de aanslag: tot velocity 103 een aangehouden noot die afdempt als je loslaat, vanaf 104 een korte stoot die uitspeelt. ';
+const TRUMPET: KitText = {
+  bank: TRUMPET_BANK, rack: 'Trompet', name: 'Trompet',
+  description: 'Een echte trompet, F3 tot C6 (noten 53 tot 84). ' + STAB
+    + 'De aangehouden noot heeft twee sterktes van de opname (zacht geblazen tot 69, hard vanaf 70), de stoot ook (vanaf 116 de harde), met twee opnames die afwisselen. Een aangehouden noot duurt hooguit vijf seconden. '
+    + 'Samples: VSCO 2 Community Edition van Versilian Studios, CC0.',
+};
+const ALTO_SAX: KitText = {
+  bank: ALTO_SAX_BANK, rack: 'Altsax', name: 'Altsax',
+  description: 'Een echte altsaxofoon, Db3 tot Ab5 (noten 49 tot 80). ' + STAB
+    + 'Zacht geblazen tot 69, hard vanaf 70 (twee opnames die afwisselen). De stoot is de inzet van de harde noot; de bron heeft geen staccato-opnames. Een aangehouden noot duurt hooguit vijf seconden. '
+    + 'Samples: Weresax van Karoryfer Samples, CC0.',
+};
+const TROMBONE: KitText = {
+  bank: TROMBONE_BANK, rack: 'Trombone', name: 'Trombone',
+  description: 'Een echte tenortrombone, Bb1 tot F4 (noten 34 tot 65). ' + STAB
+    + 'De aangehouden noot heeft drie sterktes van de opname (tot 49, 50 tot 84, vanaf 85), de stoot twee (vanaf 116 de harde), met twee opnames die afwisselen. '
+    + 'Falls staan drie octaven boven de noot waar ze op beginnen: toetsen 79 tot 101 geven een fall vanaf G2 tot F4. '
+    + 'Samples: VSCO 2 Community Edition van Versilian Studios, CC0.',
+};
+const HORN_SECTION: KitText = {
+  bank: HORN_SECTION_BANK, rack: 'Blazerssectie', name: 'Blazerssectie',
+  description: 'Trompet, altsax en trombone samen onder één toets: trompet en sax op de gespeelde noot, de trombone een octaaf lager. Bereik F3 tot Bb5 (noten 52 tot 82). ' + STAB
+    + 'Zacht geblazen tot 69, hard vanaf 70; de stoot heeft twee opnames die afwisselen. De trompet staat iets links, de trombone iets rechts. '
+    + 'De bank is vooraf gemengd uit de banken 39, 40 en 41; wie de drie los wil regelen neemt drie samplers met die banken. '
+    + 'Samples: VSCO 2 Community Edition (Versilian Studios) en Weresax (Karoryfer Samples), beide CC0.',
+};
 
+export const seedTrumpetPatch = (project: ModularProject): ModularProject => seedKit(project, TRUMPET);
+export const seedAltoSaxPatch = (project: ModularProject): ModularProject => seedKit(project, ALTO_SAX);
+export const seedTrombonePatch = (project: ModularProject): ModularProject => seedKit(project, TROMBONE);
+export const seedHornSectionPatch = (project: ModularProject): ModularProject => seedKit(project, HORN_SECTION);
 export const seedFunkGuitarPatch = (project: ModularProject): ModularProject => seedKit(project, FUNK_GUITAR);
 export const seedBassGuitarPatch = (project: ModularProject): ModularProject => seedKit(project, BASS_GUITAR);
 export const seedDrumKitPatch = (project: ModularProject): ModularProject => seedKit(project, ACOUSTIC);
