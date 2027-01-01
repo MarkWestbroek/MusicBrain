@@ -5,8 +5,9 @@ computed CR-78 sounds as the CR-78 module: bass drum, low conga, low and
 high bongo, snare, rimshot, claves, cowbell, maracas, hi-hat and cymbal.
 Pick a rhythm, press Run and play along.
 
-There are 15 rhythms: Rock 1–4, Disco 1–2, Waltz, Shuffle, Slow rock, Swing,
-Foxtrot, Tango, Boogie, Enka and Bossa nova, each with an A and a B bar.
+There are 20 rhythms: Rock 1–4, Disco 1–2, Waltz, Shuffle, Slow rock, Swing,
+Foxtrot, Tango, Boogie, Enka, Bossa nova, Samba, Mambo, Cha-cha, Beguine and
+Rhumba, each with an A and a B bar.
 Variation plays A, B, or A and B in turn. Four group levels (Bass, Snare,
 Metal, Perc) and Accent let you shape the mix. A pulse on Start toggles
 start/stop, like the original's foot switch; PADS works for that.

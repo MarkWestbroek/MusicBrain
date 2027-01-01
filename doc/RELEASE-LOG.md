@@ -17,6 +17,26 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2027-01-01 — fw 0.5.137: RHYTHM krijgt Samba, Mambo, Cha-cha, Beguine en Rhumba
+
+De ritmebox met de CR-78-presets (`tp_mmb_rhythm`) gaat van 15 naar 20
+ritmes. De vijf Latijnse ritmes ontbraken omdat de scan van de Service Notes
+te slecht was; een scherpere scan (400 dpi) is nu wel te lezen.
+
+- **Nieuw op de Rhythm-knop** (15 tot 19): Samba (A en B verschillen: A zonder
+  basdrum, B met de surdo-figuur en een snare op elke zestiende), Mambo,
+  Cha-cha, Beguine (claves 3-2) en Rhumba. Mambo/Cha-cha en Beguine/Rhumba
+  delen op het origineel een knop (A en B); hier zijn het losse ritmes met
+  A = B.
+- **Onzeker**: van de Rhumba zijn alleen basdrum, bongo en maracas te lezen;
+  claves en accenten lopen in de druk in elkaar en zijn een aanname. In
+  Samba B staan twee bongoslagen op de grens van laag en hoog. Zie
+  `doc/plans/ritmebox.md` §2a.
+- **Niet gedaan**: de zeven fill-ins (de module heeft geen fill-knop).
+- **Getest**: de C++-controle (20 patronen, elke regel zo lang als de maat),
+  en in de wasm dat de ritmes 15 tot 19 spelen, elk anders zijn en dat de
+  Cha-cha zes accenten per maat geeft. Niet beluisterd, niet geflasht.
+
 ### 2027-01-01 — editor: echte blazers in de sampler (banken 39 tot 42)
 
 Trompet, altsax en trombone als samplerbank, en de drie samen als sectie.

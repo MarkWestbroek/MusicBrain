@@ -85,7 +85,25 @@ inline const RhythmPattern kCr78Patterns[] = {
      {"x.....x.x...x...", RB_NONE, RB_NONE, RB_NONE, "..xxx.....x...x.", RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x.x.x.x.x.x.x.x.", RB_NONE, "......x.x......."}},
     {"Bossa nova", 16, 4, true,
      {"x..xx..xx..xx..x", RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x..x..x...x..x..", RB_NONE, RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, "x.....x......x..", "....x.......x..."},
-     {"x..xx..xx..xx..x", RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x.x..x..x.x..x..", RB_NONE, RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, "x.....x......x..", "....x.......x..."}},
+     {"x..xx..xx..xx..x", RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x.x..x..x.x..x..", RB_NONE, RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, "x.....x......x..", "....x.......x..."}},    // Samba: gelezen uit de scan van december 2026. A zonder basdrum; in B staan de bongo op stap 10 en 14 op de grens van laag en hoog.
+    {"Samba", 16, 4, true,
+     {RB_NONE, RB_NONE, "....xx......xxx.", "x.x....x.x.x....", RB_NONE, RB_NONE, RB_NONE, "x.x....x.x.x....", "xxxxxxxxxxxxxxxx", RB_NONE, "..x...x...x...x.", "x....x...x.x..x."},
+     {"x..xx..xx..xx..x", RB_NONE, "x......xxx...x..", "...xx......xx...", "xxxxxxxxxxxxxxxx", RB_NONE, RB_NONE, "x.x.xx.x.xxxx...", "..x...x...x...x.", RB_NONE, RB_NONE, "x..xx..x.x.xx..."}},
+    // Mambo en Cha-cha delen op het origineel een knop (A = Mambo, B = Cha-cha): hier elk een eigen ritme met A = B.
+    {"Mambo", 16, 4, true,
+     {"x..x..x.x..x..x.", ".......x.......x", RB_NONE, "...xx......xx...", RB_NONE, RB_NONE, RB_NONE, "x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx", RB_NONE, RB_NONE, "...xx..x..xxx..x"},
+     {"x..x..x.x..x..x.", ".......x.......x", RB_NONE, "...xx......xx...", RB_NONE, RB_NONE, RB_NONE, "x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx", RB_NONE, RB_NONE, "...xx..x..xxx..x"}},
+    {"Cha-cha", 16, 4, true,
+     {"x..xx...x..xx...", "......xx......xx", RB_NONE, RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx", RB_NONE, "..x...x...x...x.", "..x.x..x..x.x..x"},
+     {"x..xx...x..xx...", "......xx......xx", RB_NONE, RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx", RB_NONE, "..x...x...x...x.", "..x.x..x..x.x..x"}},
+    // Beguine en Rhumba delen een knop (A = Beguine, B = Rhumba). Claves op stap 11 van de Beguine: waarschijnlijk (valt samen met een accentteken).
+    {"Beguine", 16, 4, true,
+     {"x...x.x.x...x.x.", RB_NONE, "x...x.x.x...x.x.", ".x.x.x.x.x.x.x.x", RB_NONE, RB_NONE, "x..x..x...x.x...", RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, ".x.......x......", ".x.......x......"},
+     {"x...x.x.x...x.x.", RB_NONE, "x...x.x.x...x.x.", ".x.x.x.x.x.x.x.x", RB_NONE, RB_NONE, "x..x..x...x.x...", RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, ".x.......x......", ".x.......x......"}},
+    // Rhumba: basdrum, bongo en maracas gelezen; claves en accenten lopen in de druk in elkaar en zijn een aanname (claves als in de Beguine).
+    {"Rhumba", 16, 4, true,
+     {"x...x.x.x...x.x.", RB_NONE, "...x..x....x..x.", ".xx.xx.x.xx.xx.x", RB_NONE, RB_NONE, "x..x..x...x.x...", RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, RB_NONE, "..x..x....x.xx.."},
+     {"x...x.x.x...x.x.", RB_NONE, "...x..x....x..x.", ".xx.xx.x.xx.xx.x", RB_NONE, RB_NONE, "x..x..x...x.x...", RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, RB_NONE, "..x..x....x.xx.."}},
 };
 #undef RB_NONE
 constexpr int kCr78PatternCount = static_cast<int>(sizeof(kCr78Patterns) / sizeof(kCr78Patterns[0]));

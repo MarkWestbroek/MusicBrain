@@ -317,6 +317,26 @@ describe('tp_mmb_rhythm', () => {
     expect(difference).toBeGreaterThan(10);
   });
 
+  it('de Latijnse ritmes 15 tot 19 spelen, met hun eigen accenten (Cha-cha: zes per maat)', async () => {
+    const outs: Float32Array[] = [];
+    for (let r = 14; r <= 19; r++) {
+      const m = await load('tp_mmb_rhythm');
+      m.setCtl('rhythm', r); m.setCtl('tempo', 120); m.setCtl('variation', 0);
+      const o = m.render(4);
+      expect(rising(o.bar!), `ritme ${r}`).toHaveLength(2);
+      expect(peak(o.out_l!), `ritme ${r}`).toBeGreaterThan(0.1);
+      expect(peak(o.out_l!), `ritme ${r}`).toBeLessThanOrEqual(1);
+      if (r === 17) expect(rising(o.acc!)).toHaveLength(12);        // 2 maten × 6 accenten
+      outs.push(o.out_l!);
+    }
+    // Elk ritme is een ander patroon (de knop loopt niet vast op Bossa nova).
+    for (let i = 1; i < outs.length; i++) {
+      let difference = 0;
+      for (let k = 0; k < outs[i]!.length; k++) difference += Math.abs(outs[i]![k]! - outs[i - 1]![k]!);
+      expect(difference, `ritme ${14 + i} tegen ${13 + i}`).toBeGreaterThan(10);
+    }
+  });
+
   it('volgt een externe tel en verdeelt hem in triolen (Shuffle)', async () => {
     const m = await load('tp_mmb_rhythm');
     m.setCtl('rhythm', 7); m.setCtl('extclock', 1);

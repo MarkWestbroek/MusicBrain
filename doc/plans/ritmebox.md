@@ -1,6 +1,6 @@
 # Ritmebox: CR-78-presets en de Elka (2026-10-02)
 
-**Status:** module `tp_mmb_rhythm` gebouwd met 15 van de 22 CR-78-ritmes; niet door een mens beluisterd en niet geflasht. Elka-patronen: niet uit de documentatie te halen (§3).
+**Status:** module `tp_mmb_rhythm` gebouwd met 20 CR-78-ritmes (2027-01-01, fw 0.5.137: Samba, Mambo, Cha-cha, Beguine en Rhumba erbij uit een scherpere scan, zie §2a); de zeven fill-ins ontbreken; niet door een mens beluisterd en niet geflasht. Elka-patronen: niet uit de documentatie te halen (§3).
 **Aanleiding:** Marks vraag om een ouderwetse ritmebox (de rhumba van Jarre op de Elka X-705) en de CR-78-presets, met de CR-78 Service Notes en de Elka 707/X-707-documentatie als bron.
 
 ## 1. De module
@@ -14,6 +14,18 @@ Een nieuw ritme toevoegen is een regel in de tabel: per instrument een tekst van
 Bron: **Roland CR-78 Service Notes, 20 juni 1979, p. 14 "Rhythm patterns"**, in notenschrift op één balk. De legenda op die pagina zet elk instrument op een vaste plek: basdrum onder de balk, lage conga in de ruimte onder de onderste lijn, lage bongo op lijn 1, hoge bongo tussen 1 en 2, snare op lijn 2, rimshot (kruisje) tussen 2 en 3, claves op lijn 3, koebel tussen 3 en 4, maracas op lijn 4, hihat (driehoekje) tussen 4 en 5, cymbal (kruisje) boven de balk. `(>)` is een accent.
 
 Overgenomen met de hand, met een script dat de balklijnen in de scan zoekt en er hulplijnen per instrument over tekent. Zeker: Rock 1–3, Waltz, Shuffle, Slow rock, Swing, Foxtrot, Tango, Boogie, Enka, Bossa nova. **Onzeker:** Rock 4, Disco 1, Disco 2 (dichte zestienden, een paar noten op de grens tussen twee plekken). **Ontbreken:** Samba, Mambo, Cha-cha, Beguine, Rhumba en de zeven fill-ins. Die staan in de scan zo dicht op elkaar dat ik ze niet betrouwbaar lees; een scherpere scan van p. 14 of een luisterbeurt aan een echte CR-78 lost dat op.
+
+### 2a. De vijf Latijnse ritmes (2027-01-01)
+
+Uit een scherpere scan van dezelfde pagina (`spinoffs/drum-cr78/schematics/CR-78_service_notes.pdf`, 400 dpi), per halve maat uitvergroot met een hulplijn per instrument. Wat de bron laat zien:
+
+- In deze ritmes staan in de bovenstem vaak twee noten een secunde uit elkaar op één stok: maracas (lijn 4) met de koebel eronder. De maracas speelt in alle vijf elke zestiende (in Samba B alleen de tweede helft van elke tel).
+- **Samba** A heeft geen basdrum; B heeft de surdo-figuur (stap 1, 4, 5, 8, …) met een snare op elke zestiende en zeven accenten. Onzeker: de bongo op stap 10 en 14 van B staat op de grens van laag en hoog (als laag genomen).
+- **Mambo** en **Cha-cha** (één knop op het origineel) verschillen in de onderstem en het bekken; de koebel speelt in beide de achtsten.
+- **Beguine**: de claves spelen 3-2 (stap 1, 4, 7, 11, 13). Stap 11 valt in de druk samen met een accentteken en is waarschijnlijk, niet zeker.
+- **Rhumba**: basdrum, bongo en maracas zijn te lezen. Claves en accenten lopen in de druk in elkaar; de claves zijn overgenomen van de Beguine en de accenten zijn een schatting. Dit ritme is dus deels een aanname.
+
+De zeven fill-ins zijn niet overgenomen: de module heeft er geen plek voor (geen fill-knop).
 
 Opvallend in de bron: in veel ritmes (Swing, Foxtrot, Boogie, Bossa nova, Disco) speelt de lijn op lijn 4 en dus de **maracas** waar je een hihat zou verwachten. Dat is zo overgenomen.
 
@@ -30,7 +42,7 @@ De Elka-patronen komen dus alleen uit een ROM-uitlezing (de twee chips uit een w
 
 ## 4. Open
 
-1. Samba, Mambo, Cha-cha, Beguine, Rhumba en de fill-ins van de CR-78 (scherpere scan of luisteren).
+1. ~~Samba, Mambo, Cha-cha, Beguine, Rhumba~~ (2027-01-01, §2a). Open: de Rhumba naast een echte CR-78 of een opname leggen (claves, accenten), en de zeven fill-ins met een fill-knop.
 2. Rock 4 en Disco 1/2 controleren.
 3. Elka-ritmes: ROM-uitlezing of op het gehoor, en een Elka-stemset.
 4. Luisteren en flashen.
@@ -225,4 +237,77 @@ RS    x..x ..x. ..x. .x..   x.x. .x.. x.x. .x..
 MA    xxxx xxxx xxxx xxxx   xxxx xxxx xxxx xxxx
 CY    x... ..x. .... .x..   x... ..x. .... .x..
 ACC   .... x... .... x...   .... x... .... x...
+```
+
+### Samba
+
+16 stappen, 4 tellen per maat.
+
+```
+      A                     B
+BD    .... .... .... ....   x..x x..x x..x x..x
+LB    .... xx.. .... xxx.   x... ...x xx.. .x..
+HB    x.x. ...x .x.x ....   ...x x... ...x x...
+SD    .... .... .... ....   xxxx xxxx xxxx xxxx
+CB    x.x. ...x .x.x ....   x.x. xx.x .xxx x...
+MA    xxxx xxxx xxxx xxxx   ..x. ..x. ..x. ..x.
+CY    ..x. ..x. ..x. ..x.   .... .... .... ....
+ACC   x... .x.. .x.x ..x.   x..x x..x .x.x x...
+```
+
+### Mambo
+
+16 stappen, 4 tellen per maat.
+
+```
+      A = B
+BD    x..x ..x. x..x ..x.
+LC    .... ...x .... ...x
+HB    ...x x... ...x x...
+CB    x.x. x.x. x.x. x.x.
+MA    xxxx xxxx xxxx xxxx
+ACC   ...x x..x ..xx x..x
+```
+
+### Cha-cha
+
+16 stappen, 4 tellen per maat.
+
+```
+      A = B
+BD    x..x x... x..x x...
+LC    .... ..xx .... ..xx
+CB    x.x. x.x. x.x. x.x.
+MA    xxxx xxxx xxxx xxxx
+CY    ..x. ..x. ..x. ..x.
+ACC   ..x. x..x ..x. x..x
+```
+
+### Beguine
+
+16 stappen, 4 tellen per maat.
+
+```
+      A = B
+BD    x... x.x. x... x.x.
+LB    x... x.x. x... x.x.
+HB    .x.x .x.x .x.x .x.x
+CL    x..x ..x. ..x. x...
+MA    xxxx xxxx xxxx xxxx
+CY    .x.. .... .x.. ....
+ACC   .x.. .... .x.. ....
+```
+
+### Rhumba (claves en accenten: aanname)
+
+16 stappen, 4 tellen per maat.
+
+```
+      A = B
+BD    x... x.x. x... x.x.
+LB    ...x ..x. ...x ..x.
+HB    .xx. xx.x .xx. xx.x
+CL    x..x ..x. ..x. x...
+MA    xxxx xxxx xxxx xxxx
+ACC   ..x. .x.. ..x. xx..
 ```
