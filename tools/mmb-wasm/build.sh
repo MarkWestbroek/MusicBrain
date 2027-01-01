@@ -213,6 +213,7 @@ sel cmi && build cmi tp_mmb_cmi "$LIB/mmb-dsp" --
 sel rungler && build rungler tp_mmb_rungler "$LIB/mmb-dsp" --
 sel organ && build organ tp_mmb_organ "$LIB/mmb-dsp" --
 sel sem && build sem tp_mmb_sem "$LIB/mmb-dsp" --
+sel charvcf && build charvcf tp_mmb_charvcf "$LIB/mmb-dsp" --
 sel complex && build complex tp_mmb_complex "$LIB/mmb-dsp" --
 sel wah && build wah tp_mmb_wah "$LIB/mmb-dsp" --
 sel ensemble && build ensemble tp_mmb_ensemble "$LIB/mmb-dsp" --

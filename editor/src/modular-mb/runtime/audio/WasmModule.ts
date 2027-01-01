@@ -63,7 +63,7 @@ export class WasmModule extends AudioModule {
     'tp_mmb_sh', 'tp_mmb_clock', 'tp_mmb_euclid', 'tp_mmb_ratchet', 'tp_mmb_strum', 'tp_mmb_turing', 'tp_mmb_branches', 'tp_mmb_vcswitch', 'tp_mmb_chaos', 'tp_mmb_lfo8', 'tp_mmb_slope', 'tp_mmb_logic',
     // West Coast, pedalen en klassiekers (2026-10-02).
     'tp_mmb_folder', 'tp_mmb_lpg', 'tp_mmb_drive', 'tp_mmb_freqshift', 'tp_mmb_acid', 'tp_mmb_mixtur', 'tp_mmb_martenot', 'tp_mmb_diffuseur', 'tp_mmb_arp', 'tp_mmb_cmi', 'tp_mmb_rungler', 'tp_mmb_organ',
-    'tp_mmb_sem', 'tp_mmb_complex', 'tp_mmb_wah', 'tp_mmb_ensemble', 'tp_mmb_epiano',
+    'tp_mmb_sem', 'tp_mmb_charvcf', 'tp_mmb_complex', 'tp_mmb_wah', 'tp_mmb_ensemble', 'tp_mmb_epiano',
     'tp_mmb_pads', 'tp_mmb_faders', 'tp_mmb_knobs', 'tp_mmb_morph',
     'tp_mmb_rhythm', 'tp_mmb_percuter', 'tp_mmb_synthex', 'tp_mmb_tube', 'tp_mmb_vltone', 'tp_mmb_vlrhythm', 'tp_mmb_cr8000', 'tp_mmb_cz', 'tp_mmb_crush', 'tp_mmb_pitch', 'tp_mmb_ay',
     'tp_mmb_elements', 'tp_mmb_rings', 'tp_mmb_marbles', 'tp_mmb_stages',

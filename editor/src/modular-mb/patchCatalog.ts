@@ -26,7 +26,7 @@ import {
 } from './seedDrumKit';
 import { seedSid3Patch, seedSidPolyPatch } from './seedSid';
 import { seedMaterialBridgeDemo, seedReservoirDemo, seedTapeStripPolyPatch } from './seedModules';
-import { CRUSH_SOLO_FX, seedPitchFollowPatch, DRIVE_SOLO_FX, ENSEMBLE_SOLO_FX, TUBE_SOLO_FX, FOLDER_SOLO_FX, FREQSHIFT_SOLO_FX, WAH_SOLO_FX, seedAcidJamPatch, seedVl1Patch, seedCr8000Patch, seedComplexVoicePatch, seedEPianoPolyPatch, seedOrganPolyPatch, seedRunglerPatch, seedRatchetTrapPatch, seedFrenchPumpPatch, seedRhythmBoxPatch, seedSemSweepPatch, seedSynthexPolyPatch, seedWestCoastPatch } from './seedShowcase';
+import { CRUSH_SOLO_FX, seedPitchFollowPatch, DRIVE_SOLO_FX, ENSEMBLE_SOLO_FX, TUBE_SOLO_FX, FOLDER_SOLO_FX, FREQSHIFT_SOLO_FX, WAH_SOLO_FX, seedAcidJamPatch, seedVl1Patch, seedCr8000Patch, seedComplexVoicePatch, seedCharVcfPatch, seedEPianoPolyPatch, seedOrganPolyPatch, seedRunglerPatch, seedRatchetTrapPatch, seedFrenchPumpPatch, seedRhythmBoxPatch, seedSemSweepPatch, seedSynthexPolyPatch, seedWestCoastPatch } from './seedShowcase';
 import { DEMO_SEEDS } from './demoSeeds';
 import type { ModularProject } from './types';
 
@@ -268,6 +268,7 @@ const RAW: Raw[] = [
   { menu: 'solo', label: "🌀 Rungler (Benjolin-stijl chaos)", title: "Zelfspelende chaos naar de Benjolin van Rob Hordijk: twee oscillatoren en een schuifregister die elkaar sturen. Het klavier stemt oscillator A.", build: (p) => seedRunglerPatch(p) },
   { menu: 'solo', label: "🎛️ Buchla-stem (Complex + LPG)", title: "West Coast-stem onder het klavier: COMPLEX (259-stijl) door de LPG; SLOPE opent de gate en beweegt het timbre.", build: (p) => seedComplexVoicePatch(p) },
   { menu: 'solo', label: "🎚️ SEM sweep (LP → notch → HP)", title: "Zelfspelend: zaag op een sequencerlijn door het SEM-filter; Mode schuift traag van laagdoorlaat via notch naar hoogdoorlaat.", build: (p) => seedSemSweepPatch(p) },
+  { menu: 'solo', label: "🎚️ Karakterfilters (Steiner, Wasp, Polivoks)", title: "Zelfspelend: zaag op een sequencerlijn door CHARACTER; draai aan Model, Res en Drive om de drie filters naast elkaar te horen.", build: (p) => seedCharVcfPatch(p) },
   { menu: 'solo', label: "🥁 Ratchet trap (Grids + RATCHET)", title: "Trap op 140: Grids speelt kick, snare en hats, RATCHET voegt de hi-hat-roffels toe (triolen, zessen, achten) met oplopend accent. Draai aan Ramp en Sweep.", build: (p) => seedRatchetTrapPatch(p) },
   { menu: 'solo', label: "🏠 French pump (PUMP-sidechain)", title: "French house op 124: de kick zit op de sidechain van PUMP, zodat een Min7-akkoord bij elke tel wegzakt en weer aanzwelt. Draai aan Release, Ratio en Threshold.", build: (p) => seedFrenchPumpPatch(p) },
   { menu: 'solo', label: "🥁 Ritmebox (CR-78-presets)", title: "Ritmebox met de presets van de CR-78 (overgenomen uit de Service Notes). Draai aan Rhythm; pad 1 start/stopt.", build: (p) => seedRhythmBoxPatch(p) },

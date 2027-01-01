@@ -105,6 +105,7 @@
 #include "RunglerModule.h"
 #include "OrganModule.h"
 #include "SemModule.h"
+#include "CharFilterModule.h"
 #include "ComplexOscModule.h"
 #include "WahModule.h"
 #include "EnsembleModule.h"
@@ -243,6 +244,7 @@ inline void registerAllRuntimeModules() {
     RunglerModule::registerFactory();   // Benjolin-stijl chaos (rungler)
     OrganModule::registerFactory();     // tonewheel-orgel, 12 toetsen
     SemModule::registerFactory();        // SEM-filter (LP→notch→HP, bandpass apart)
+    CharFilterModule::registerFactory(); // karakterfilters: Steiner, Wasp, Polivoks
     ComplexOscModule::registerFactory(); // complex-oscillator naar de 259
     WahModule::registerFactory();        // wah / klinkerfilter, pedaal-auto-LFO
     EnsembleModule::registerFactory();   // driefasig ensemble-chorus

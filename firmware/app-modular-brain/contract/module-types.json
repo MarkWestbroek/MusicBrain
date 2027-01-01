@@ -1,6 +1,6 @@
 {
   "$comment": "GEGENEREERD door tools/contract_dump.py — niet met de hand bewerken. Poort-ids zijn letterlijk wat de firmware accepteert (aliassen als out/out_l en naam/naam_cv staan er dus allebei in).",
-  "firmwareVersion": "0.5.138",
+  "firmwareVersion": "0.5.139",
   "modules": {
     "...": {
       "typeId": "...",
@@ -266,6 +266,25 @@
         "rate",
         "rate_cv_amt",
         "shape"
+      ]
+    },
+    "tp_mmb_charvcf": {
+      "typeId": "tp_mmb_charvcf",
+      "source": "firmware/app-modular-brain/src/CharFilterModule.h",
+      "ports": [
+        "cutoff_cv",
+        "in",
+        "out",
+        "res_cv"
+      ],
+      "controls": [
+        "cutoff",
+        "cv_amt",
+        "drive",
+        "level",
+        "mode",
+        "model",
+        "res"
       ]
     },
     "tp_mmb_chord": {

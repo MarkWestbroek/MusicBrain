@@ -340,6 +340,43 @@ export function seedSemSweepPatch(project: ModularProject): ModularProject {
   return finish(p, mods, rack, patch);
 }
 
+/**
+ * Karakterfilters: dezelfde zaaglijn als de SEM sweep, door CHARACTER. Elke
+ * noot tikt de cutoff open; draai aan Model, Res en Drive om de drie filters
+ * naast elkaar te horen.
+ */
+export function seedCharVcfPatch(project: ModularProject): ModularProject {
+  const { p, mods, rack } = build(project, ['tp_mmb_seq8', 'tp_mmb_vco', 'tp_mmb_slope', 'tp_mmb_charvcf', 'tp_mmb_out'],
+    'Karakterfilters', 'Seq → VCO (zaag) → CHARACTER → OUT; SLOPE op de cutoff.');
+  const [seq, vco, slope, vcf, out] = mods as [ModuleInstance, ModuleInstance, ModuleInstance, ModuleInstance, ModuleInstance];
+  const line = [0, 12, 7, 0, 10, 0, 3, 7];
+  const steps: Record<string, ControlValue> = Object.fromEntries(line.map((semi, i) => [`s${i + 1}`, semi]));
+  const patch: Patch = {
+    id: uid('patch'), name: 'Karakterfilters',
+    description: 'Zelfspelend: een doorlopende zaag op een lijn van acht noten door CHARACTER, drie filters die om hun vervorming bekend zijn. Elke noot tikt de cutoff open (SLOPE). '
+      + 'Draai aan Model: Steiner (krijst bij hoge Res), Wasp (vuil en nasaal, zingt net niet) en Polivoks (hard en schurend). Res omhoog en Drive erbij laten het verschil het best horen; Mode kiest laag-, band- of hoogdoorlaat. '
+      + 'Het zijn modellen naar het principe van de schakelingen, niet geijkt naast een origineel.',
+    voiceCount: 1, rackIds: [rack.id],
+    connections: cables([
+      [seq, 'cv', vco, 'voct'],
+      [seq, 'gate_out', slope, 'trig'],
+      [slope, 'out', vcf, 'cutoff_cv'],
+      [vco, 'out', vcf, 'in'],
+      [vcf, 'out', out, 'l'],
+      [vcf, 'out', out, 'r'],
+    ]),
+    controlState: {
+      [seq.id]: { ...steps, root: 36, rate: 4, gate: 0.5, length: 8, run: 0 },
+      [vco.id]: { wave: 2, coarse: 0, fine: 0, fm_amt: 0, level: 0.5 },
+      [slope.id]: { rise: 0.003, fall: 0.22, shape: -0.6, cycle: 0 },
+      [vcf.id]: { model: 0, cutoff: 260, res: 0.7, mode: 0, drive: 0.4, cv_amt: 4, level: 0.45 },
+      [out.id]: { level: 0.8 },
+    },
+    envelopes: [], lfos: [],
+  };
+  return finish(p, mods, rack, patch);
+}
+
 /** Elektrische piano met twaalf toetsen, velocity bekabeld. */
 export function seedEPianoPolyPatch(project: ModularProject): ModularProject {
   const N = 12;

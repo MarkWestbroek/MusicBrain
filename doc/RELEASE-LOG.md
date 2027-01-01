@@ -17,6 +17,37 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2027-01-01 — fw 0.5.139: CHARACTER, drie karakterfilters (Steiner, Wasp, Polivoks)
+
+Nieuwe module `tp_mmb_charvcf` (paneel CHARACTER, 10 HP): drie tweepolige
+filters die om hun vervorming bekend zijn, gekozen met Model (FW-AU-20).
+
+- **Steiner**, naar het Steiner-Parker-filter van de Synthacon: de resonantie
+  loopt over diodes terug. Vanaf Res ongeveer 0,8 zingt hij zelf, begrensd
+  door de diodes.
+- **Wasp**, naar het filter van de EDP Wasp: CMOS-inverters als integrator,
+  die vroeg en scheef verzadigen (even harmonischen, ook zonder Drive). Zingt
+  net niet zelf.
+- **Polivoks**: opamps die tegen hun stijgsnelheid aanlopen; de resonantie
+  slaat vanaf ongeveer 0,9 om in een vervormde toon.
+- **Knoppen**: Model (met display), Cutoff, Res, Mode (LP, BP, HP), Drive,
+  CV amt, Level. Ingangen F CV en Res+. De echte Polivoks heeft geen
+  hoogdoorlaat; hier is het de derde uitgang van hetzelfde netwerk.
+- **Wat het is en niet is**: modellen naar het principe van de schakeling
+  (waar de niet-lineariteit zit en hoe de resonantie begrensd wordt), in een
+  state-variable filter met vier deelstappen per sample. Niet doorgemeten op
+  componentniveau en niet geijkt naast een origineel.
+- **Gemeten** (`wasmCharVcf.test.ts`): 12 dB per octaaf in alle drie de
+  standen; Steiner en Polivoks zingen op 200, 1000 en 4000 Hz rond de cutoff
+  (Steiner binnen 3 %, Polivoks ongeveer 6 % te laag), de Wasp niet; Drive
+  geeft bij elk model meer dan 10 dB extra derde harmonische; de uitgang
+  blijft binnen ±1 (zachte knie vanaf 0,8). De firmware bouwt.
+- **Voorbeeld**: Solo ▾ "🎚️ Karakterfilters (Steiner, Wasp, Polivoks)".
+- **Niet gedaan**: de 808-resten uit dezelfde backlogregel. Clap, toms en
+  koebel zitten al in de CR-8000, elk met een eigen gate-ingang.
+- **Open**: luisteren, aliasing meten (`wasmAlias.test.ts` kent de module nog
+  niet), rekentijd op de Teensy.
+
 ### 2027-01-01 — fw 0.5.138: DIGITAL ECHO loopt mee met het tempo (Sync, tap tempo)
 
 De digitale echo (`tp_mmb_digital_echo`) kan zijn tijd aan het tempo hangen

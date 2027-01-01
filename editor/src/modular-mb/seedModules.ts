@@ -4819,6 +4819,39 @@ function mmbSem() {
   });
 }
 
+// MMB CHARACTER — 10 HP. Drie karakterfilters: Steiner, Wasp, Polivoks (firmware tp_mmb_charvcf).
+/** Volgorde gelijk aan mmb_dsp::CharFilter (firmware/lib/mmb-dsp/mmb_dsp/char_filter.h). */
+export const CHARVCF_MODELS = ['Steiner', 'Wasp', 'Polivoks'];
+function mmbCharVcf() {
+  const w = W(10);
+  return assemble({
+    typeId: 'tp_mmb_charvcf', categoryId: 'vcf',
+    variant: 'Karakterfilters (Steiner, Wasp, Polivoks)',
+    brand: 'MMB', model: 'CHARACTER',
+    hp: 10, texture: 'pcb-black', baseColor: '#2b1f1a', internal: true,
+    texts: [
+      { x: w/2, y: 8, text: 'CHARACTER', fontSize: 2.2, color: '#f9fafb', align: 'middle' },
+      { x: w/2, y: 13, text: '12 dB · drie filters die vervormen', fontSize: 1.0, color: '#9ca3af', align: 'middle' },
+      { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#f9fafb', align: 'middle' },
+    ],
+    items: [
+      display('modelName', w*0.36, 24, { digits: 8, style: 'led', bindTo: 'model', lookup: [CHARVCF_MODELS], text: 'Steiner', size: 'medium' }),
+      knob('model', 'Model', w*0.82, 26, { size: 'small', min: 0, max: CHARVCF_MODELS.length - 1, def: 0, step: 1, color: '#fbbf24' }),
+      knob('cutoff', 'Cutoff', w*0.30, 48, { size: 'large', min: 20, max: 18000, def: 1000, unit: 'Hz', color: '#f97316' }),
+      knob('res', 'Res', w*0.78, 48, { size: 'medium', min: 0, max: 1, def: 0.4, color: '#f97316' }),
+      sw('mode', 'Mode', w*0.22, 74, ['LP', 'BP', 'HP'], 0),
+      knob('drive', 'Drive', w*0.58, 74, { size: 'small', min: 0, max: 1, def: 0.2, color: '#ef4444' }),
+      knob('level', 'Level', w*0.84, 74, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
+      knob('cv_amt', 'CV amt', w*0.50, 92, { size: 'small', min: 0, max: 7, def: 4, unit: 'oct', color: '#f9fafb' }),
+      inPort('cutoff_cv', 'F CV', 'cv', w*0.18, 98),
+      inPort('res_cv', 'Res+', 'cv', w*0.82, 98),
+      inPort('in', 'In', 'audio', w*0.25, 116),
+      outPort('out', 'Out', 'audio', w*0.75, 116),
+    ],
+    notes: 'Drie tweepolige filters (12 dB per octaaf) die om hun vervorming bekend zijn, gekozen met Model. Steiner, naar het Steiner-Parker-filter van de Synthacon (1975): de resonantie loopt over diodes terug; vanaf ongeveer 0,8 zingt hij zelf en de diodes begrenzen dat, zodat de piek krijst in plaats van fluit. Wasp, naar het filter van de EDP Wasp (1978): CMOS-inverters als integrator, die vroeg en scheef verzadigen; vuil en nasaal zodra je hem aanstuurt, en hij zingt net niet zelf. Polivoks, naar de Sovjet-synthesizer uit 1982: opamps zonder condensatoren die tegen hun stijgsnelheid aanlopen; hard en schurend, en de resonantie slaat vanaf ongeveer 0,9 om in een vervormde toon. Mode kiest laag-, band- of hoogdoorlaat (de echte Polivoks heeft geen hoogdoorlaat; hier is het de derde uitgang van hetzelfde netwerk). Drive stuurt het filter harder aan: daar zit het karakter. F CV: ±1 verschuift de cutoff CV amt octaven; Res+ telt op bij Res. De zingende filters volgen de cutoff op een paar procent na (Steiner ruim 1 % te laag, Polivoks ongeveer 6 %): niet om zuiver mee te spelen. Het zijn modellen naar het principe van de schakeling, niet doorgemeten op componentniveau en niet geijkt naast een origineel. Firmware tp_mmb_charvcf, mmb_dsp::CharFilter; in de simulator draait dezelfde kern als wasm.',
+  });
+}
+
 // MMB COMPLEX — 12 HP. Complex-oscillator naar de 259 (firmware tp_mmb_complex).
 function mmbComplex() {
   const w = W(12);
@@ -5696,7 +5729,7 @@ export function seedInternals(project: ModularProject): ModularProject {
   all.push(mmbClock(), mmbEuclid(), mmbRatchet(), mmbStrum(), mmbTuring(), mmbBranches(), mmbVcSwitch(), mmbChaos(), mmbLfo8(), mmbSlope(), mmbLogic());
   all.push(mmbFolder(), mmbLpg(), mmbDrive(), mmbTube(), mmbFreqShift(), mmbAcid(), mmbMixtur(), mmbRungler(), mmbOrgan());
   all.push(mmbMartenot(), mmbDiffuseur(), mmbArp(), mmbCmi());
-  all.push(mmbSem(), mmbComplex(), mmbWah(), mmbEnsemble(), mmbEPiano());
+  all.push(mmbSem(), mmbCharVcf(), mmbComplex(), mmbWah(), mmbEnsemble(), mmbEPiano());
   all.push(mmbPads(), mmbFaders(), mmbKnobs(), mmbMorph());
   all.push(mmbRhythm(), mmbPercuter(), mmbSynthex());
   all.push(mmbVlTone(), mmbVlRhythm());

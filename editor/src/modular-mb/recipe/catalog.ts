@@ -90,6 +90,7 @@ export const CATALOG: Record<string, CatalogEntry> = {
                       playable: { cutoff: 600, q: 0.5, drive: 1.5, cv_amt: 2, q_cv_amt: 0.3, type: 0 } },
   tp_mmb_octa_vcf:  { short: 'Octa-VCF', kind: 'filter', aliases: ['octa vcf', 'octavcf', '8 vcf'] },
   tp_mmb_sem:       { short: 'SEM',      kind: 'filter', aliases: ['sem', 'sem filter', 'oberheim', 'oberheim filter', 'notch', 'notch filter'] },
+  tp_mmb_charvcf:   { short: 'Character', kind: 'filter', aliases: ['character', 'karakterfilter', 'steiner', 'steiner parker', 'wasp', 'wasp filter', 'polivoks'] },
 
   // ── versterkers, envelopes, modulatie ──────────────────────────────────
   tp_mmb_vca:       { short: 'VCA',      kind: 'vca',    aliases: ['vca', 'amp', 'versterker'],

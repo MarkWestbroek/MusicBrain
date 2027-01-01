@@ -1,6 +1,6 @@
 # Modulecatalogus (Modular MB / Cortex)
 
-> GEGENEREERD door `editor/scripts/moduleCatalog.ts` (`npm run catalog` in `editor/`), niet met de hand bewerken. Bron: de moduledefinities in de editor, de simulatorselectie en het firmware-contract 0.5.138. Gegenereerd op 2027-01-01.
+> GEGENEREERD door `editor/scripts/moduleCatalog.ts` (`npm run catalog` in `editor/`), niet met de hand bewerken. Bron: de moduledefinities in de editor, de simulatorselectie en het firmware-contract 0.5.139. Gegenereerd op 2027-01-01.
 
 Wat de kolommen betekenen:
 
@@ -22,9 +22,9 @@ Wat de kolommen betekenen:
 | [Sequencer](#sequencer) | 8 | 8 | 0 | 0 | 8 |
 | [Utility](#utility) | 21 | 15 | 5 | 1 | 20 |
 | [VCA](#vca) | 3 | 3 | 0 | 0 | 3 |
-| [VCF](#vcf) | 5 | 5 | 0 | 0 | 5 |
+| [VCF](#vcf) | 6 | 6 | 0 | 0 | 6 |
 | [VCO](#vco) | 35 | 34 | 0 | 1 | 34 |
-| **Totaal** | **130** | **123** | **5** | **2** | **127** |
+| **Totaal** | **131** | **124** | **5** | **2** | **128** |
 
 Firmware-types zonder editorpaneel: `...`, `tp_mmb_cv_in`, `tp_mmb_cv_out_12`, `tp_mmb_cv_out_16`, `tp_mmb_gate_out`.
 
@@ -180,6 +180,7 @@ Filters. `cutoff` en `res` als knop en als CV-ingang; de meeste hebben audio in/
 
 | Module | Type-id | Sim | Firmware | Ingangen | Uitgangen | Controls | Voorbeeld | Notities |
 |---|---|---|---|---|---|---|---|---|
+| **Karakterfilters (Steiner, Wasp, Polivoks)** | `tp_mmb_charvcf` | wasm | ✅ `CharFilterModule.h` | F CV (cv), Res+ (cv), In (audio) | Out (audio) | Model, Cutoff (Hz), Res, Mode, Drive, Level, CV amt (oct) |  | Drie tweepolige filters (12 dB per octaaf) die om hun vervorming bekend zijn, gekozen met Model. Steiner, naar het Steiner-Parker-filter van de Synthacon (1975): de resonantie loopt over diodes terug; vanaf ongeveer 0,8 zingt hij zelf en de diodes begrenzen dat, zodat de piek krijst in plaats van fluit. Wasp, naar het filter van de EDP Wasp (1978): CMOS-inverters als integrator, die vroeg en scheef verzadigen; vuil en nasaal zodra je hem aanstuurt, en hij zingt net niet zelf. Polivoks, naar de Sovjet-synthesizer uit 1982: opamps zonder condensatoren die tegen hun stijgsnelheid aanlopen; hard en schurend, en de resonantie slaat vanaf ongeveer 0,9 om in een vervormde toon. Mode kiest laag-, band- of hoogdoorlaat (de echte Polivoks heeft geen hoogdoorlaat; hier is het de derde uitgang van hetzelfde netwerk). Drive stuurt het filter harder aan: daar zit het karakter. F CV: ±1 verschuift de cutoff CV amt octaven; Res+ telt op bij Res. De zingende filters volgen de cutoff op een paar procent na (Steiner ruim 1 % te laag, Polivoks ongeveer 6 %): niet om zuiver mee te spelen. Het zijn modellen naar het principe van de schakeling, niet doorgemeten op componentniveau en niet geijkt naast een origineel. Firmware tp_mmb_charvcf, mmb_dsp::CharFilter; in de simulator draait dezelfde kern als wasm. |
 | **Ladder VCF (Moog-stijl, 24 dB LP)** | `tp_mmb_ladder` | wasm | ✅ `LadderModule.h` | In (audio), F CV (cv), Res CV (cv), Drv CV (cv) | Out (audio) | Cutoff (Hz), Res (Q), Drive, F CV amt (oct), Res CV amt, Drv CV amt |  | Moog-stijl 4-pole lowpass ladder (Huovilainen-model, firmware tp_mmb_ladder). Res = Q: de Res-knop is de basiswaarde, Res CV moduleert erbovenop (diepte via Res CV amt, 0–1 res-eenheden). F CV en Res CV zijn audio-rate op de Teensy; F CV in octaven (F CV amt 0–7 oct). Drv CV moduleert de drive exponentieel: ±1 CV bij amt 1 is ×4…÷4. Res boven ~1.1 gaat zelf-oscilleren; Drive >1 stuurt de tanh-clipping aan. Alleen lowpass 24 dB/oct — HP/BP doe je met de MMB VCF. |
 | **MS-20 filter (Korg35 Sallen-Key, LP/HP)** | `tp_mmb_ms20` | wasm | ✅ `Ms20Module.h` | In (audio), F CV (cv), Res CV (cv), Drv CV (cv) | Out (audio) | Cutoff (Hz), Res (Q), Drive, F CV amt (oct), Res CV amt, Drv CV amt, Mode |  | Korg35/MS-20 Sallen-Key filter (zero-delay-feedback naar Pirkle, firmware tp_mmb_ms20) met tanh-diodeclipping in de resonantielus en 2x oversampling — de MS-20 "scream". Res = Q: de Res-knop is de basiswaarde, Res CV moduleert erbovenop (diepte via Res CV amt). Drv CV moduleert de drive exponentieel (±1 CV bij amt 1 = ×4…÷4). Vanaf Res ≈ 0,93 gaat hij zelf-oscilleren, als sinus op de cutoff; Drive is de ingangsversterking: hoe harder, hoe eerder de diodes in de lus het signaal begrenzen. LP is 12 dB/oct, HP is (Korg35-typisch) 6 dB/oct; de mode-switch schakelt live, zonder rebuild. Alle CV control-rate met per-block smoothing; F CV in octaven. |
 | **Octa VCF (shared controls)** | `tp_mmb_octa_vcf` | wasm | ✅ `OctaVcfModule.h` | CV (all) (cv), In (audio), In (audio), In (audio), In (audio), In (audio), In (audio), In (audio), In (audio), CV (cv), CV (cv), CV (cv), CV (cv), CV (cv), CV (cv), CV (cv), CV (cv) | Out (audio), Out (audio), Out (audio), Out (audio), Out (audio), Out (audio), Out (audio), Out (audio) | Cutoff (Hz), Res, CV amt (oct), Type |  | Multi-module met 8 identieke state-variable-filtercellen die één control-set delen (cutoff/res/CV-diepte/type) — de vorm van de latere hardware-module met één set fysieke knoppen. Per cel een eigen audio-in, cutoff-CV (±1 = ±CV-amt octaven, bovenop de gedeelde CV-ingang) en audio-uit. Type kiest LP/BP/HP voor alle cellen (her-push nodig). Firmware: tp_mmb_octa_vcf (FW-PM-2). |

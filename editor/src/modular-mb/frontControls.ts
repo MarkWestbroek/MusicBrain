@@ -79,6 +79,7 @@ export const FRONT_CONTROLS: Record<string, string[]> = {
   [T('ms20')]: ['cutoff', 'q', 'drive', 'type'],
   [T('octa_vcf')]: ['cutoff', 'q', 'type'],
   [T('sem')]: ['cutoff', 'res', 'mode', 'drive'],
+  [T('charvcf')]: ['model', 'cutoff', 'res', 'mode', 'drive'],
   [T('vcf')]: ['cutoff', 'q', 'type'],
 
   // ── Effecten ──────────────────────────────────────────────────────────

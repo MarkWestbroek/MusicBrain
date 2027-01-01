@@ -118,6 +118,16 @@ export const MODULE_HELP: Readonly<Record<string, ModuleHelp>> = {
       motor: ['Hoe ver de motor zakt als je veel toetsen tegelijk speelt.', 'How much the motor slows when you hold many keys.'],
     },
   },
+  tp_mmb_charvcf: {
+    about: ['Drie filters die vervormen: Steiner krijst, Wasp is vuil, Polivoks schuurt.', 'Three filters that distort: Steiner screams, Wasp is dirty, Polivoks grinds.'],
+    controls: {
+      model: ['Kiest het filter; het display toont de naam.', 'Picks the filter; the display shows its name.'],
+      cutoff: ['De helderheid: waar het filter afsnijdt.', 'The brightness: where the filter cuts off.'],
+      res: ['Resonantie: hoog gaan Steiner en Polivoks zelf zingen.', 'Resonance: turned up, Steiner and Polivoks sing by themselves.'],
+      mode: ['Laagdoorlaat, banddoorlaat of hoogdoorlaat.', 'Low-pass, band-pass or high-pass.'],
+      drive: ['Stuurt het filter harder aan: meer vervorming.', 'Drives the filter harder: more distortion.'],
+    },
+  },
   tp_mmb_ladder: {
     about: ['Moog-stijl ladderfilter: 24 dB laagdoorlaat.', 'A Moog-style ladder filter: 24 dB low-pass.'],
     controls: {
