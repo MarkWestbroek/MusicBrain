@@ -152,6 +152,47 @@ De banken zijn te groot voor git en staan als bijlage bij de GitHub-release
 De patches "🎺 Blazerssectie", "🎺 Trompet", "🎷 Altsax" en "🎺 Trombone" (menu
 Poly) gebruiken ze.
 
+## Houtblazers, hoorn en tuba (banken 43 tot 48)
+
+Alle zes uit [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)
+(Versilian Studios, CC0), gemaakt met `tools/mmb-wasm/woodwinds-to-mmbs.mjs`:
+
+| Bank | Bestand | Noten opgenomen | Wat eruit gebruikt is |
+|---|---|---|---|
+| 43 fluit | `flute.mmbs` (10 MB) | 60–96 | `Woodwinds/Flute/susNV` (v1; C3 en E3 v3), `susvib`, `stac` (v2 en v3) |
+| 44 klarinet | `clarinet.mmbs` (16 MB) | 50–89 | `Woodwinds/Clarinet/susLong` (v1 tot v3), `stac` (v2 en v3) |
+| 45 hobo | `oboe.mmbs` (10 MB) | 58–89 | `Woodwinds/Oboe/Sus` (v1), `Vib` (v3), `Stacc` (v1 en v2) |
+| 46 fagot | `bassoon.mmbs` (13 MB) | 34–75 | `Woodwinds/Bassoon/sus` en `stac` (v1 en v2) |
+| 47 hoorn | `french-horn.mmbs` (15 MB) | 33–77 | `Brass/F Horn/sus` (v1 tot v4), `stac` (v1 tot v3) |
+| 48 tuba | `tuba.mmbs` (11 MB) | 29–62 | `Brass/Tuba/sus` (v2 en v3), `stac` (v1 en v2, drie of vier opnames) |
+
+Zet de submappen in `<bronmap>/flute`, `clarinet`, `oboe`, `bassoon`, `horn` en
+`tuba` (`#` in de namen vervangen door `s`) en bouw:
+
+```sh
+node tools/mmb-wasm/woodwinds-to-mmbs.mjs <bronmap>   # --only flute,horn voor een deel
+node editor/scripts/bank-index.mjs
+```
+
+De speelwijze is die van de banken 39 tot 41: tot velocity 103 een aangehouden
+noot, vanaf 104 een stoot. Bij fluit en hobo is zacht zonder en hard met
+vibrato. Bijzonderheden van de bron:
+
+- Niet elke noot is in elke sterkte opgenomen; dan staat in die laag de
+  sterkte ernaast. De hoorn heeft op D5 en F5 maar één sterkte.
+- Tussen C4 (60) en D5 (74) is de hoorn alleen gedempt opgenomen; daar reikt
+  een open opname tot zeven halve tonen.
+- De aangehouden hoorn op noot 43 begint in elke sterkte ruim een halve toon te
+  laag en is weggelaten.
+- De klarinetopname die `Fs5` heet klinkt als F5 (noot 89) en staat daar.
+- Onder A4 (69) heeft de fluit geen staccato: de stoot is daar de inzet van een
+  aangehouden noot.
+
+Gestemd wordt op 0,6 tot 1,6 s na de inzet (stoten op de eerste halve seconde, elke opname apart),
+en onder de halve grondtoon zit een hoogdoorlaat tegen kamergerommel. De banken
+staan bij de GitHub-release `banks`. De patches "🎶 Fluit", "🎶 Klarinet",
+"🎶 Hobo", "🎶 Fagot", "📯 Hoorn" en "📯 Tuba" (menu Poly) gebruiken ze.
+
 ## Wereldpercussie (banken 33 en 34)
 
 `world-percussion.mmbs` (bank 33) is Latijnse en kleine percussie op de

@@ -15,6 +15,30 @@
       "size": 21122880
     },
     {
+      "path": "banks/bassoon.mmbs",
+      "asset": "banks--bassoon.mmbs",
+      "sha256": "7cc8517461ab911c914638258eba78cf86f783d0b27d6698972b1951ef3b7384",
+      "size": 14080138
+    },
+    {
+      "path": "banks/clarinet.mmbs",
+      "asset": "banks--clarinet.mmbs",
+      "sha256": "9bff955401f63001a4acd6b0900520a95ae8a6808683ff760a5b9c714eac0f39",
+      "size": 16863612
+    },
+    {
+      "path": "banks/flute.mmbs",
+      "asset": "banks--flute.mmbs",
+      "sha256": "709b3630b1b69e8b1ad2233d4cf1400617821c5cf2bb516267d499d63beefb86",
+      "size": 10500346
+    },
+    {
+      "path": "banks/french-horn.mmbs",
+      "asset": "banks--french-horn.mmbs",
+      "sha256": "bc82658ffb2805aa453f6fc448a031069ffa75b54b8254730fa1d45e85ee1a62",
+      "size": 16082918
+    },
+    {
       "path": "banks/funk-guitar.mmbs",
       "asset": "banks--funk-guitar.mmbs",
       "sha256": "bf03dbc638c21486ee9ccc0caaaf2dcca2f7093f6b822e1c2b608cb7fe35c6d9",
@@ -33,6 +57,12 @@
       "size": 42288456
     },
     {
+      "path": "banks/oboe.mmbs",
+      "asset": "banks--oboe.mmbs",
+      "sha256": "95eb3e991c8b39df706b9c7971dc71219283ee988744174505dc38f436af3e2c",
+      "size": 10037706
+    },
+    {
       "path": "banks/trombone.mmbs",
       "asset": "banks--trombone.mmbs",
       "sha256": "29602acadff3c8d89c59fbfa92c254b96e7ff705b794b84eaec30383c1932b18",
@@ -43,6 +73,12 @@
       "asset": "banks--trumpet.mmbs",
       "sha256": "629a8f5941e5fdfd2a82d7eba986f47fe771cd5195f3feadf4d59598bebcd0e4",
       "size": 12315616
+    },
+    {
+      "path": "banks/tuba.mmbs",
+      "asset": "banks--tuba.mmbs",
+      "sha256": "2089f85bec7547bf81238a1287629f1f7f77ba0a07debe54c5757dc3ab7c143a",
+      "size": 11211120
     },
     {
       "path": "banks/world-handdrums.mmbs",

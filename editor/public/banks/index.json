@@ -14,9 +14,21 @@
       "size": 21122880
     },
     {
+      "file": "bassoon.mmbs",
+      "name": "Fagot",
+      "title": "Fagot",
+      "size": 14080138
+    },
+    {
       "file": "church-organ.mmbs",
       "name": "Church Organ",
       "size": 2712
+    },
+    {
+      "file": "clarinet.mmbs",
+      "name": "Klarinet",
+      "title": "Klarinet",
+      "size": 16863612
     },
     {
       "file": "cr78-kit.mmbs",
@@ -35,6 +47,18 @@
       "name": "elements-test",
       "title": "Elements (test)",
       "size": 1842724
+    },
+    {
+      "file": "flute.mmbs",
+      "name": "Fluit",
+      "title": "Fluit",
+      "size": 10500346
+    },
+    {
+      "file": "french-horn.mmbs",
+      "name": "Hoorn",
+      "title": "Hoorn",
+      "size": 16082918
     },
     {
       "file": "funk-guitar.mmbs",
@@ -181,6 +205,12 @@
       "size": 42288456
     },
     {
+      "file": "oboe.mmbs",
+      "name": "Hobo",
+      "title": "Hobo",
+      "size": 10037706
+    },
+    {
       "file": "small bells trimmed normalised v3 looped.mmbs",
       "name": "small bells trimmed normalis",
       "title": "Small Bells (lus)",
@@ -203,6 +233,12 @@
       "name": "Trompet",
       "title": "Trompet",
       "size": 12315616
+    },
+    {
+      "file": "tuba.mmbs",
+      "name": "Tuba",
+      "title": "Tuba",
+      "size": 11211120
     },
     {
       "file": "vl1-kit.mmbs",
@@ -276,6 +312,12 @@
     "39": "trumpet.mmbs",
     "40": "alto-sax.mmbs",
     "41": "trombone.mmbs",
-    "42": "horn-section.mmbs"
+    "42": "horn-section.mmbs",
+    "43": "flute.mmbs",
+    "44": "clarinet.mmbs",
+    "45": "oboe.mmbs",
+    "46": "bassoon.mmbs",
+    "47": "french-horn.mmbs",
+    "48": "tuba.mmbs"
   }
 }

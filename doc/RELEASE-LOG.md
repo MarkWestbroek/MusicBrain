@@ -17,6 +17,24 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2027-01-01 — editor: houtblazers, hoorn en tuba in de sampler (banken 43 tot 48)
+
+Fluit (43), klarinet (44), hobo (45), fagot (46), hoorn (47) en tuba (48) als
+echte opnames, uit VSCO 2 Community Edition (Versilian Studios, CC0), met
+dezelfde speelwijze als de banken 39 tot 42: tot velocity 103 een aangehouden
+noot in twee of drie sterktes (hooguit vijf seconden), vanaf 104 een stoot met
+afwisselende opnames. Bij fluit en hobo is zacht zonder en hard met vibrato.
+
+- **Patches** (menu Poly): "🎶 Fluit", "🎶 Klarinet", "🎶 Hobo", "🎶 Fagot",
+  "📯 Hoorn" en "📯 Tuba", SAMPLER ×8.
+- **Grenzen van de bron:** tussen C4 en D5 is de hoorn alleen gedempt opgenomen,
+  daar is een open noot tot zeven halve tonen verschoven; de laagste fluitnoten
+  hebben hoorbaar adem.
+- **Script:** `tools/mmb-wasm/woodwinds-to-mmbs.mjs`; de gedeelde functies staan
+  in `winds-common.mjs` (de banken 39 tot 42 komen er bit-gelijk uit). Details in
+  `editor/public/banks/README.md`.
+- Nog niet beluisterd; op de Teensy moeten de banken nog op de SD-kaart.
+
 ### 2027-01-01 — fw 0.5.139: CHARACTER, drie karakterfilters (Steiner, Wasp, Polivoks)
 
 Nieuwe module `tp_mmb_charvcf` (paneel CHARACTER, 10 HP): drie tweepolige

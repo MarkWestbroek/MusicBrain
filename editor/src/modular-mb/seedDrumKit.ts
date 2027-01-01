@@ -111,11 +111,61 @@ const HORN_SECTION: KitText = {
     + 'De bank is vooraf gemengd uit de banken 39, 40 en 41; wie de drie los wil regelen neemt drie samplers met die banken. '
     + 'Samples: VSCO 2 Community Edition (Versilian Studios) en Weresax (Karoryfer Samples), beide CC0.',
 };
+/** Bank-knoppen voor de houtblazers, hoorn en tuba (tools/mmb-wasm/woodwinds-to-mmbs.mjs). */
+export const FLUTE_BANK = 43;
+export const CLARINET_BANK = 44;
+export const OBOE_BANK = 45;
+export const BASSOON_BANK = 46;
+export const FRENCH_HORN_BANK = 47;
+export const TUBA_BANK = 48;
+const VSCO = 'Een aangehouden noot duurt hooguit vijf seconden. Samples: VSCO 2 Community Edition van Versilian Studios, CC0.';
+const FLUTE: KitText = {
+  bank: FLUTE_BANK, rack: 'Fluit', name: 'Fluit',
+  description: 'Een echte dwarsfluit, C4 tot C7 (noten 60 tot 96). ' + STAB
+    + 'Zacht (tot 69) is zonder vibrato, hard (vanaf 70) met. De stoot heeft twee sterktes (vanaf 116 de harde), met twee opnames die afwisselen; onder G4 is hij de inzet van een aangehouden noot. De laagste noten zijn zacht opgenomen en hebben hoorbaar adem. '
+    + VSCO,
+};
+const CLARINET: KitText = {
+  bank: CLARINET_BANK, rack: 'Klarinet', name: 'Klarinet',
+  description: 'Een echte klarinet, D3 tot F6 (noten 50 tot 89). ' + STAB
+    + 'De aangehouden noot heeft drie sterktes van de opname (tot 49, 50 tot 84, vanaf 85), de stoot twee (vanaf 116 de harde), met twee opnames die afwisselen. '
+    + VSCO,
+};
+const OBOE: KitText = {
+  bank: OBOE_BANK, rack: 'Hobo', name: 'Hobo',
+  description: 'Een echte hobo, Bb3 tot F6 (noten 58 tot 89). ' + STAB
+    + 'Zacht (tot 69) is zonder vibrato, hard (vanaf 70) met. De stoot heeft twee sterktes (vanaf 116 de harde), met twee opnames die afwisselen. '
+    + VSCO,
+};
+const BASSOON: KitText = {
+  bank: BASSOON_BANK, rack: 'Fagot', name: 'Fagot',
+  description: 'Een echte fagot, Bb1 tot Eb5 (noten 34 tot 75). ' + STAB
+    + 'Zacht geblazen tot 69, hard vanaf 70; de stoot ook in twee sterktes (vanaf 116 de harde), met twee opnames die afwisselen. '
+    + VSCO,
+};
+const FRENCH_HORN: KitText = {
+  bank: FRENCH_HORN_BANK, rack: 'Hoorn', name: 'Hoorn',
+  description: 'Een echte hoorn, A1 tot F5 (noten 33 tot 77). ' + STAB
+    + 'De aangehouden noot heeft drie sterktes van de opname (tot 49, 50 tot 84, vanaf 85), de stoot twee (vanaf 116 de harde), met twee opnames die afwisselen. Tussen C4 en D5 heeft de bron geen open opnames: daar is een noot tot zeven halve tonen verschoven. '
+    + VSCO,
+};
+const TUBA: KitText = {
+  bank: TUBA_BANK, rack: 'Tuba', name: 'Tuba',
+  description: 'Een echte tuba, F1 tot D4 (noten 29 tot 62). ' + STAB
+    + 'Zacht geblazen tot 69, hard vanaf 70; de stoot ook in twee sterktes (vanaf 116 de harde), met drie of vier opnames die afwisselen. '
+    + VSCO,
+};
 
 export const seedTrumpetPatch = (project: ModularProject): ModularProject => seedKit(project, TRUMPET);
 export const seedAltoSaxPatch = (project: ModularProject): ModularProject => seedKit(project, ALTO_SAX);
 export const seedTrombonePatch = (project: ModularProject): ModularProject => seedKit(project, TROMBONE);
 export const seedHornSectionPatch = (project: ModularProject): ModularProject => seedKit(project, HORN_SECTION);
+export const seedFlutePatch = (project: ModularProject): ModularProject => seedKit(project, FLUTE);
+export const seedClarinetPatch = (project: ModularProject): ModularProject => seedKit(project, CLARINET);
+export const seedOboePatch = (project: ModularProject): ModularProject => seedKit(project, OBOE);
+export const seedBassoonPatch = (project: ModularProject): ModularProject => seedKit(project, BASSOON);
+export const seedFrenchHornPatch = (project: ModularProject): ModularProject => seedKit(project, FRENCH_HORN);
+export const seedTubaPatch = (project: ModularProject): ModularProject => seedKit(project, TUBA);
 export const seedFunkGuitarPatch = (project: ModularProject): ModularProject => seedKit(project, FUNK_GUITAR);
 export const seedBassGuitarPatch = (project: ModularProject): ModularProject => seedKit(project, BASS_GUITAR);
 export const seedDrumKitPatch = (project: ModularProject): ModularProject => seedKit(project, ACOUSTIC);

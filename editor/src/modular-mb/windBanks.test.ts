@@ -1,4 +1,5 @@
-// Blazers (banken 39 tot 42), gemaakt met tools/mmb-wasm/winds-to-mmbs.mjs.
+// Blazers (banken 39 tot 48), gemaakt met tools/mmb-wasm/winds-to-mmbs.mjs en
+// woodwinds-to-mmbs.mjs.
 // De banken zijn te groot voor git en komen uit de release (`npm run banks`);
 // staan ze er niet, dan slaat de inhoudstest over. Getest wordt de indeling,
 // niet hoe het klinkt.
@@ -8,24 +9,34 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 import { parseBank, zoneLoop, zoneRoundRobin } from './sampleBank';
-import { ALTO_SAX_BANK, HORN_SECTION_BANK, TROMBONE_BANK, TRUMPET_BANK } from './seedDrumKit';
+import {
+  ALTO_SAX_BANK, BASSOON_BANK, CLARINET_BANK, FLUTE_BANK, FRENCH_HORN_BANK, HORN_SECTION_BANK, OBOE_BANK,
+  TROMBONE_BANK, TRUMPET_BANK, TUBA_BANK,
+} from './seedDrumKit';
 
 const path = (name: string): string => fileURLToPath(new URL(`../../public/banks/${name}`, import.meta.url));
-/** [bank-knop, bestand, laagste noot, hoogste noot, laagste aanslag per laag, eerste laag die een stoot is, kanalen] */
-const BANKS: [number, string, number, number, number[], number, number][] = [
+/** [bank-knop, bestand, laagste noot, hoogste noot, laagste aanslag per laag, eerste laag die een stoot is, kanalen, verste opname in halve tonen (5)] */
+const BANKS: [number, string, number, number, number[], number, number, number?][] = [
   [TRUMPET_BANK, 'trumpet.mmbs', 52, 88, [0, 70, 104, 116], 2, 1],
   [ALTO_SAX_BANK, 'alto-sax.mmbs', 48, 82, [0, 70, 104], 2, 1],
   [TROMBONE_BANK, 'trombone.mmbs', 33, 70, [0, 50, 85, 104, 116], 3, 1],
   [HORN_SECTION_BANK, 'horn-section.mmbs', 52, 82, [0, 70, 104], 2, 2],
+  [FLUTE_BANK, 'flute.mmbs', 59, 98, [0, 70, 104, 116], 2, 1],
+  [CLARINET_BANK, 'clarinet.mmbs', 48, 91, [0, 50, 85, 104, 116], 3, 1],
+  [OBOE_BANK, 'oboe.mmbs', 57, 91, [0, 70, 104, 116], 2, 1],
+  [BASSOON_BANK, 'bassoon.mmbs', 33, 76, [0, 70, 104, 116], 2, 1],
+  // De bron heeft geen open hoorn tussen C3 (60) en D4 (74).
+  [FRENCH_HORN_BANK, 'french-horn.mmbs', 31, 79, [0, 50, 85, 104, 116], 3, 1, 7],
+  [TUBA_BANK, 'tuba.mmbs', 28, 64, [0, 70, 104, 116], 2, 1, 6],
 ];
 
-describe('blazers: banken 39 tot 42', () => {
+describe('blazers: banken 39 tot 48', () => {
   it('staan op de bank-knoppen die de patches gebruiken', () => {
     const index = JSON.parse(readFileSync(path('index.json'), 'utf8')) as { defaults: Record<string, string> };
     for (const [knob, file] of BANKS) expect(index.defaults[String(knob)]).toBe(file);
   });
 
-  for (const [, file, low, high, vels, firstStab, channels] of BANKS) {
+  for (const [, file, low, high, vels, firstStab, channels, reach = 5] of BANKS) {
     it.skipIf(!existsSync(path(file)))(`${file}: elke toets heeft elke speelwijze, zonder gat of overlap`, () => {
       const buf = readFileSync(path(file));
       const bank = parseBank(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
@@ -39,9 +50,9 @@ describe('blazers: banken 39 tot 42', () => {
         for (let i = 1; i < layers.length; i++) expect(layers[i]![0]).toBe(layers[i - 1]![1] + 1);
         layers.forEach(([lowVel], i) => {
           const same = zs.filter((z) => z.lowVel === lowVel);
-          // Eén opnamepunt per toets en per laag, niet verder dan een grote terts weg.
+          // Eén opnamepunt per toets en per laag, niet verder dan `reach` halve tonen weg.
           expect(new Set(same.map((z) => z.root)).size, `noot ${key} laag ${i}`).toBe(1);
-          expect(Math.abs(same[0]!.root - key), `noot ${key} laag ${i}`).toBeLessThanOrEqual(5);
+          expect(Math.abs(same[0]!.root - key), `noot ${key} laag ${i}`).toBeLessThanOrEqual(reach);
           for (const z of same) {
             expect(zoneRoundRobin(z.loopMode), `noot ${key} laag ${i}`).toBe(same.length > 1);
             // De aangehouden noot dempt af bij loslaten; de stoot speelt uit.

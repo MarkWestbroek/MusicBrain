@@ -41,6 +41,12 @@ const TITLES = {
   'alto-sax.mmbs': 'Altsax',
   'trombone.mmbs': 'Trombone',
   'horn-section.mmbs': 'Blazerssectie',
+  'flute.mmbs': 'Fluit',
+  'clarinet.mmbs': 'Klarinet',
+  'oboe.mmbs': 'Hobo',
+  'bassoon.mmbs': 'Fagot',
+  'french-horn.mmbs': 'Hoorn',
+  'tuba.mmbs': 'Tuba',
   'world-percussion.mmbs': 'Wereldpercussie',
   'world-handdrums.mmbs': 'Handtrommels',
   'handdrum 2 velocities normalised v2.mmbs': 'Hand Drum (2 lagen)',
@@ -115,6 +121,13 @@ const SD_BANKS = {
   40: 'alto-sax.mmbs',
   41: 'trombone.mmbs',
   42: 'horn-section.mmbs',
+  // 43 tot 48: houtblazers, hoorn en tuba uit VSCO 2 CE (CC0), tools/mmb-wasm/woodwinds-to-mmbs.mjs; release-assets.
+  43: 'flute.mmbs',
+  44: 'clarinet.mmbs',
+  45: 'oboe.mmbs',
+  46: 'bassoon.mmbs',
+  47: 'french-horn.mmbs',
+  48: 'tuba.mmbs',
 };
 const defaults = {};
 for (const [nn, file] of Object.entries(SD_BANKS)) {
