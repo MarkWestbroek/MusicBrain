@@ -3,6 +3,12 @@
   "release": "banks",
   "files": [
     {
+      "path": "banks/alto-sax.mmbs",
+      "asset": "banks--alto-sax.mmbs",
+      "sha256": "4a52ccb9263e59729fdff4672ac9cd2c95d64c3779206dab4a9fb9cbab80478d",
+      "size": 21711018
+    },
+    {
       "path": "banks/bass-guitar.mmbs",
       "asset": "banks--bass-guitar.mmbs",
       "sha256": "115ee4fb4ac63737dcd26efe63eedfe728c1ec2655e886cf9c3929e63e54864b",
@@ -15,10 +21,28 @@
       "size": 18567808
     },
     {
+      "path": "banks/horn-section.mmbs",
+      "asset": "banks--horn-section.mmbs",
+      "sha256": "a08fefdaf443d6a10705edc916f4989ecdcc8b7fdd9a2e5d87c105cfa7d28a44",
+      "size": 21412668
+    },
+    {
       "path": "banks/muldjord-kit.mmbs",
       "asset": "banks--muldjord-kit.mmbs",
       "sha256": "c27e01daae72e35f4117d8d2ce5204fd7e9717a935294836e06394a0d5fb9afe",
       "size": 42288456
+    },
+    {
+      "path": "banks/trombone.mmbs",
+      "asset": "banks--trombone.mmbs",
+      "sha256": "29602acadff3c8d89c59fbfa92c254b96e7ff705b794b84eaec30383c1932b18",
+      "size": 17522098
+    },
+    {
+      "path": "banks/trumpet.mmbs",
+      "asset": "banks--trumpet.mmbs",
+      "sha256": "629a8f5941e5fdfd2a82d7eba986f47fe771cd5195f3feadf4d59598bebcd0e4",
+      "size": 12315616
     },
     {
       "path": "banks/world-handdrums.mmbs",
