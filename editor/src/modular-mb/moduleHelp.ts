@@ -199,6 +199,8 @@ export const MODULE_HELP: Readonly<Record<string, ModuleHelp>> = {
       time: ['De tijd tussen de herhalingen.', 'The time between repeats.'],
       feedback: ['Hoeveel herhalingen: hoger = langer.', 'How many repeats: higher = longer.'],
       mix: ['Hoeveel echo er bij het droge geluid komt.', 'How much echo is mixed with the dry sound.'],
+      sync: ['Zet de tijd op een nootwaarde van het tempo; Off = de Time-knop.', 'Sets the time to a note value of the tempo; Off = the Time knob.'],
+      tempo: ['Het tempo voor Sync; volgt het tempo van de patch.', 'The tempo for Sync; follows the patch tempo.'],
     },
   },
   tp_mmb_sid: {

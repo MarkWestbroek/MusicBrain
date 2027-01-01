@@ -1917,6 +1917,8 @@ function mmbStereoTapeEcho() {
 }
 
 // ── Vintage digitale echo ──────────────────────────────────────────────
+/** Nootwaarden van Sync, volgorde gelijk aan mmb_dsp::TempoSync (firmware/lib/mmb-dsp/mmb_dsp/tempo_sync.h). */
+export const ECHO_SYNC_NAMES = ['Off', '1/16', '1/8T', '1/8', '1/4T', '1/8.', '1/4', '1/4.', '1/2'];
 function mmbDigitalEcho() {
   const w = W(12);
   return assemble({
@@ -1928,25 +1930,29 @@ function mmbDigitalEcho() {
       { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#f9fafb', align: 'middle' },
     ],
     items: [
-      knob('time',      'Time',   w*0.18, 30, { size: 'medium', min: 0.005, max: 1.0, def: 0.3, unit: 's', color: '#a3e635' }),
-      knob('ratio',     'Ratio',  w*0.50, 30, { size: 'medium', min: 0.5, max: 2, def: 1, unit: '×R', color: '#a3e635', ticks: { every: 0.25, highlight: [0.5, 0.75, 1, 1.5, 2] } }),
-      knob('feedback',  'Fbk',    w*0.82, 30, { size: 'medium', min: 0, max: 1.1, def: 0.4, color: '#a3e635' }),
-      knob('cross',     'Cross',  w*0.18, 58, { size: 'small', min: 0, max: 1.1, def: 0, color: '#38bdf8' }),
-      knob('mod_rate',  'Rate',   w*0.50, 58, { size: 'small', min: 0.05, max: 10, def: 0.8, unit: 'Hz', color: '#38bdf8' }),
-      knob('mod_depth', 'Depth',  w*0.82, 58, { size: 'small', min: 0, max: 1, def: 0.2, color: '#38bdf8' }),
-      knob('bits',      'Bits',   w*0.18, 82, { size: 'small', min: 6, max: 16, def: 12, step: 1, color: '#9ca3af' }),
-      knob('band',      'Band',   w*0.50, 82, { size: 'small', min: 1000, max: 16000, def: 8000, unit: 'Hz', color: '#9ca3af' }),
-      knob('mix',       'Mix',    w*0.82, 82, { size: 'small', min: 0, max: 1, def: 0.4, color: '#f9fafb' }),
-      inPort ('time_cv', 'T+', 'cv', w*0.10, 102),
-      inPort ('fbk_cv',  'F+', 'cv', w*0.30, 102),
-      inPort ('mod_cv',  'D+', 'cv', w*0.50, 102),
-      inPort ('mix_cv',  'M+', 'cv', w*0.70, 102),
+      knob('time',      'Time',   w*0.18, 28, { size: 'medium', min: 0.005, max: 1.0, def: 0.3, unit: 's', color: '#a3e635' }),
+      knob('ratio',     'Ratio',  w*0.50, 28, { size: 'medium', min: 0.5, max: 2, def: 1, unit: '×R', color: '#a3e635', ticks: { every: 0.25, highlight: [0.5, 0.75, 1, 1.5, 2] } }),
+      knob('feedback',  'Fbk',    w*0.82, 28, { size: 'medium', min: 0, max: 1.1, def: 0.4, color: '#a3e635' }),
+      knob('cross',     'Cross',  w*0.18, 50, { size: 'small', min: 0, max: 1.1, def: 0, color: '#38bdf8' }),
+      knob('mod_rate',  'Rate',   w*0.50, 50, { size: 'small', min: 0.05, max: 10, def: 0.8, unit: 'Hz', color: '#38bdf8' }),
+      knob('mod_depth', 'Depth',  w*0.82, 50, { size: 'small', min: 0, max: 1, def: 0.2, color: '#38bdf8' }),
+      knob('bits',      'Bits',   w*0.18, 68, { size: 'small', min: 6, max: 16, def: 12, step: 1, color: '#9ca3af' }),
+      knob('band',      'Band',   w*0.50, 68, { size: 'small', min: 1000, max: 16000, def: 8000, unit: 'Hz', color: '#9ca3af' }),
+      knob('mix',       'Mix',    w*0.82, 68, { size: 'small', min: 0, max: 1, def: 0.4, color: '#f9fafb' }),
+      display('syncName', w*0.20, 84, { digits: 4, style: 'led-green', bindTo: 'sync', lookup: [ECHO_SYNC_NAMES], text: 'Off', size: 'small' }),
+      knob('sync',      'Sync',   w*0.52, 86, { size: 'small', min: 0, max: ECHO_SYNC_NAMES.length - 1, def: 0, step: 1, color: '#fbbf24' }),
+      knob('tempo',     'Tempo',  w*0.82, 86, { size: 'small', min: 20, max: 300, def: 120, unit: 'bpm', color: '#fbbf24' }),
+      inPort ('time_cv', 'T+', 'cv', w*0.10, 104),
+      inPort ('fbk_cv',  'F+', 'cv', w*0.30, 104),
+      inPort ('mod_cv',  'D+', 'cv', w*0.50, 104),
+      inPort ('mix_cv',  'M+', 'cv', w*0.70, 104),
+      inPort ('clock',   'Clk', 'gate', w*0.90, 104),
       inPort ('in_l',  'L', 'audio', w*0.12, 118),
       inPort ('in_r',  'R', 'audio', w*0.30, 118),
       outPort('out_l', 'L', 'audio', w*0.70, 118),
       outPort('out_r', 'R', 'audio', w*0.88, 118),
     ],
-    notes: 'Vintage digitale echo, naar de rack-delays van begin jaren tachtig: companderende converters van Bits breed (12 = de klassieke kasten; 8 wordt krakerig), een bandbreedte Band met de aliasing van toen (de interne samplefrequentie is 2 × Band — het gruis op de herhalingen), en een sinus-modulatie op de leeskop (Rate/Depth) voor chorus op de echo. Twee sporen met Ratio (R-tijd als factor van L) en Cross-feedback zoals het stereo bandecho. Zonder R-kabel krijgt rechts hetzelfde als links. Firmware tp_mmb_digital_echo, mmb_dsp::DigitalEcho — in de simulator draait dezelfde code als wasm.',
+    notes: 'Vintage digitale echo, naar de rack-delays van begin jaren tachtig: companderende converters van Bits breed (12 = de klassieke kasten; 8 wordt krakerig), een bandbreedte Band met de aliasing van toen (de interne samplefrequentie is 2 × Band — het gruis op de herhalingen), en een sinus-modulatie op de leeskop (Rate/Depth) voor chorus op de echo. Twee sporen met Ratio (R-tijd als factor van L) en Cross-feedback zoals het stereo bandecho. Zonder R-kabel krijgt rechts hetzelfde als links. Firmware tp_mmb_digital_echo, mmb_dsp::DigitalEcho — in de simulator draait dezelfde code als wasm. Sync zet de tijd op een nootwaarde van het tempo (1/16 tot 1/2, ook triolen en gepunteerd); Time en T+ doen dan niets, Ratio nog wel (1,5 = links een achtste, rechts gepunteerd). Tempo volgt het tempo van de patch (♩ in de balk, TAP). Clk: twee pulsen geven het tempo (tap tempo met een pad, of een doorlopende tel van CLOCK); draaien aan Tempo wint daarna weer. De langste tijd blijft één seconde: een halve noot past vanaf 120 bpm.',
   });
 }
 

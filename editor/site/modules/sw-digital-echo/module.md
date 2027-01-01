@@ -27,6 +27,8 @@ side gets the same input as the left: mono in, stereo out.
 | Bits | 6 … 16 | 12 | Converter resolution: 12 is the classic sound, 8 crackles. |
 | Band | 1000 … 16000 Hz | 8000 | Bandwidth of the repeats; lower is darker and grittier. |
 | Mix | 0 … 1 | 0.4 | How much echo is mixed with the dry sound. |
+| Sync | 0 … 8 | 0 | Sets the time to a note value of the tempo (1/16 to 1/2, also triplets and dotted); Off uses the Time knob. |
+| Tempo | 20 … 300 bpm | 120 | The tempo for Sync, in beats per minute; follows the patch tempo. |
 
 ## Ports
 
@@ -36,6 +38,7 @@ side gets the same input as the left: mono in, stereo out.
 | F+ | in | cv | Adds to the Fbk knob; ±1 sweeps its whole range. |
 | D+ | in | cv | Adds to the modulation Depth knob; ±1 sweeps its whole range. |
 | M+ | in | cv | Adds to the Mix knob; ±1 sweeps its whole range. |
+| Clk | in | gate | One pulse per beat sets the tempo for Sync: tap it with a pad, or feed it a clock. |
 | L | in | audio | Audio input, left (or mono). |
 | R | in | audio | Audio input, right; leave it empty for mono in, stereo out. |
 | L | out | audio | Audio output, left. |
@@ -61,6 +64,8 @@ reconstruction filter on Band smooths the output. Echo times run from 5 ms to
 - **The browser**: the editor's simulator runs the same C++ code as WebAssembly, so what you hear while patching is what the Brain plays.
 
 ## Try it
+
+Patches to play (open them in the editor from their page): [AY: chiptune met echo](https://musicbrain.nl/patches/ay-chiptune-met-echo), [Arpeggiator + String echo](https://musicbrain.nl/patches/arp-string-echo), [Axel F lead](https://musicbrain.nl/patches/axel-f-lead).
 
 In the editor's example set: *🎹 Axel F-lead (2 saws)*, *🔁 DX7 + Digital echo*, *🎸 Axel F lead*, *🔁 Arp + String echo*.
 

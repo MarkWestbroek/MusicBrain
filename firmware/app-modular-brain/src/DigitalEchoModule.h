@@ -9,8 +9,10 @@
  * R hetzelfde als L.
  *
  * Poorten: in_l/in_r (in = L), out_l/out_r (out = L); CV time, fbk, mix,
- * mod (= modulatiediepte; ook `*_cv`). Controls: time (s), ratio, feedback,
- * cross, mix, mod_rate (Hz), mod_depth, bits (6..16), band (Hz).
+ * mod (= modulatiediepte; ook `*_cv`); gate clock (één puls per tel: tap
+ * tempo). Controls: time (s), ratio, feedback, cross, mix, mod_rate (Hz),
+ * mod_depth, bits (6..16), band (Hz), sync (0 uit, 1..8 nootwaarde: de
+ * tijd volgt dan het tempo en Time en de time-CV doen niets), tempo (bpm).
  */
 
 #include "AudioModule.h"
@@ -21,6 +23,7 @@
 #include <new>
 #include <string_view>
 #include "mmb_dsp/digital_echo.h"
+#include "mmb_dsp/tempo_sync.h"
 #include "FxMem.h"
 
 namespace mmb_link {
@@ -105,6 +108,7 @@ public:
     }
     PortKind inputPortKind(std::string_view portId) const override {
         if (portId == "in_l" || portId == "in_r" || portId == "in") return PortKind::Audio;
+        if (portId == "clock") return PortKind::Gate;
         if (cvPortIs(portId, "time") || cvPortIs(portId, "fbk") || cvPortIs(portId, "mix") || cvPortIs(portId, "mod"))
             return PortKind::Cv;
         return PortKind::None;
@@ -115,7 +119,14 @@ public:
     }
     void writeCvPort(std::string_view portId, float value) override {
         auto& e = stream_.echo();
-        if      (cvPortIs(portId, "time")) { timeKc_.cv = value; e.set_time(timeKc_.value(0.005f, 1.0f)); }
+        if (portId == "clock") {
+            // Tijd tussen twee flanken uit micros(); het verschil van twee uint32 klopt ook over de omloop heen.
+            const uint32_t us = micros();
+            now_ += static_cast<double>(static_cast<uint32_t>(us - lastMicros_)) * 1e-6;
+            lastMicros_ = us;
+            if (sync_.gate(value > 0.5f, now_)) applyTime();
+        }
+        else if (cvPortIs(portId, "time")) { timeKc_.cv = value; applyTime(); }
         else if (cvPortIs(portId, "fbk"))  { fbkKc_.cv = value; e.set_feedback(fbkKc_.value(0.0f, 1.1f)); }
         else if (cvPortIs(portId, "mix"))  { mixKc_.cv = value; e.set_mix(mixKc_.value(0.0f, 1.0f)); }
         else if (cvPortIs(portId, "mod"))  { modKc_.cv = value; e.set_mod_depth(modKc_.value(0.0f, 1.0f)); }
@@ -129,7 +140,9 @@ public:
             return fb;
         };
         auto& e = stream_.echo();
-        if      (controlId == "time")      { timeKc_.knob = asFloat(0.3f); e.set_time(timeKc_.value(0.005f, 1.0f)); }
+        if      (controlId == "time")      { timeKc_.knob = asFloat(0.3f); applyTime(); }
+        else if (controlId == "sync")      { sync_.setDivision(static_cast<int>(asFloat(0.0f) + 0.5f)); applyTime(); }
+        else if (controlId == "tempo")     { sync_.setTempo(asFloat(120.0f)); applyTime(); }
         else if (controlId == "ratio")     e.set_ratio(asFloat(1.0f));
         else if (controlId == "feedback")  { fbkKc_.knob = asFloat(0.4f); e.set_feedback(fbkKc_.value(0.0f, 1.1f)); }
         else if (controlId == "cross")     e.set_cross(asFloat(0.0f));
@@ -151,6 +164,13 @@ public:
     }
 
 private:
+    /** Sync aan: de tijd is een nootwaarde van het tempo; anders knop + CV. */
+    void applyTime() {
+        stream_.echo().set_time(sync_.active() ? sync_.seconds() : timeKc_.value(0.005f, 1.0f));
+    }
+    mmb_dsp::TempoSync sync_;
+    double now_ = 0.0;
+    uint32_t lastMicros_ = 0;
     KnobCv timeKc_{0.3f, 0.0f};   ///< time: knop + CV (FW-MOD-1)
     KnobCv fbkKc_{0.4f, 0.0f};   ///< feedback: knop + CV (FW-MOD-1)
     KnobCv mixKc_{0.4f, 0.0f};   ///< mix: knop + CV (FW-MOD-1)

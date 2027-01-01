@@ -873,9 +873,12 @@
         "mod_rate": "Speed of the modulation on the echoes, in Hz.",
         "mod_depth": "Depth of the modulation: chorus on the repeats.",
         "bits": "Converter resolution: 12 is the classic sound, 8 crackles.",
-        "band": "Bandwidth of the repeats; lower is darker and grittier."
+        "band": "Bandwidth of the repeats; lower is darker and grittier.",
+        "sync": "Sets the time to a note value of the tempo (1/16 to 1/2, also triplets and dotted); Off uses the Time knob.",
+        "tempo": "The tempo for Sync, in beats per minute; follows the patch tempo."
       },
       "portHelp": {
+        "clock": "One pulse per beat sets the tempo for Sync: tap it with a pad, or feed it a clock.",
         "time_cv": "Adds to the Time knob; ±1 sweeps its whole range.",
         "fbk_cv": "Adds to the Fbk knob; ±1 sweeps its whole range.",
         "mod_cv": "Adds to the modulation Depth knob; ±1 sweeps its whole range.",

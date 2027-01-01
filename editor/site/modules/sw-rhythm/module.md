@@ -22,7 +22,7 @@ start/stop, like the original's foot switch; PADS works for that.
 |---|---|---|---|
 | Rhythm | 0 … 19 | 0 | Picks the rhythm; the display shows its name. |
 | Variation | A / B / A+B | A+B | Bar A, B, or A and B alternating. |
-| Tempo | 30 … 300 bpm | 120 | The tempo (follows ♩ in the toolbar). |
+| Tempo | 20 … 300 bpm | 120 | The tempo (follows ♩ in the toolbar). |
 | Run | off / on | on | Starts and stops the rhythm. |
 | ExtClk | off / on | off | On: follows one pulse per beat on Clk instead of the Tempo knob. |
 | Accent | 0 … 1 | 0.6 | How much the accents stand out. |
@@ -72,6 +72,8 @@ reliably in the available scan; the fill-ins are missing too.
 - **The browser**: the editor's simulator runs the same C++ code as WebAssembly, so what you hear while patching is what the Brain plays.
 
 ## Try it
+
+Patches to play (open them in the editor from their page): [Ritmebox (CR-78)](https://musicbrain.nl/patches/ritmebox-cr-78).
 
 In the editor's example set: *🥁 Ritmebox (CR-78-presets)*, *🥁 Rhythm box (CR-78)*.
 

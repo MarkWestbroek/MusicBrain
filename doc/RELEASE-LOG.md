@@ -17,6 +17,33 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2027-01-01 — fw 0.5.138: DIGITAL ECHO loopt mee met het tempo (Sync, tap tempo)
+
+De digitale echo (`tp_mmb_digital_echo`) kan zijn tijd aan het tempo hangen
+(FW-FX-1). De stereo-echo's met CV op tijd, feedback en mix waren er al; wat
+ontbrak was de koppeling met het tempo.
+
+- **Sync** (nieuwe knop met display): Off, 1/16, 1/8T, 1/8, 1/4T, 1/8., 1/4,
+  1/4., 1/2. Met Sync aan is de tijd die nootwaarde van het tempo; Time en de
+  ingang T+ doen dan niets. Ratio werkt nog wel: 1,5 geeft links een achtste
+  en rechts een gepunteerde.
+- **Tempo** (nieuwe knop, 20 tot 300 bpm): volgt het tempo van de patch, dus
+  ook ♩ TAP in de balk, MIDI-clock en de song.
+- **Clk** (nieuwe ingang): twee pulsen binnen 0,2 tot 3 s geven het tempo.
+  Tap tempo met een pad, of een doorlopende tel (CLOCK Beat). Draaien aan
+  Tempo wint daarna weer.
+- **Grens**: de band is één seconde lang. Een halve noot past vanaf 120 bpm,
+  een kwartnoot vanaf 60; daaronder blijft de tijd op één seconde staan.
+- **Bestaande patches** veranderen niet: Sync staat standaard op Off. Het
+  paneel is even breed gebleven; de knoppen zijn iets omhoog geschoven.
+- **Kern** `mmb_dsp/tempo_sync.h`, gedeeld door firmware en wasm. Contract:
+  controls `sync` en `tempo`, poort `clock`.
+- **Getest** (`wasmEchoSync.test.ts`): de eerste herhaling valt op de
+  nootwaarde (zes gevallen, binnen 4 ms), Sync uit volgt Time, twee pulsen op
+  Clk zetten het tempo en de knop wint daarna. De firmware bouwt. Niet
+  beluisterd, niet geflasht.
+- **Open**: hetzelfde op de STEREO TAPE ECHO.
+
 ### 2027-01-01 — fw 0.5.137: RHYTHM krijgt Samba, Mambo, Cha-cha, Beguine en Rhumba
 
 De ritmebox met de CR-78-presets (`tp_mmb_rhythm`) gaat van 15 naar 20

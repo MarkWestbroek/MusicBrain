@@ -1,0 +1,62 @@
+// DIGITAL ECHO, tempo-sync (FW-FX-1, fw 0.5.138): Sync zet de tijd op een
+// nootwaarde van het tempo, Clk is tap tempo. Gemeten in de wasm: een tik in,
+// en waar de eerste herhaling valt.
+
+import { describe, expect, it } from 'vitest';
+
+import { ECHO_SYNC_NAMES } from '../seedModules';
+import { TEMPO_TYPES } from '../tempo';
+import { type Mod, expectMatchesCatalog, load } from './wasmTestHost';
+
+/** Seconden tot de eerste herhaling van een tik op t = 0. */
+async function firstEcho(set: (m: Mod) => void, feed?: (t: number, m: Mod) => void, tickAt = 0): Promise<number> {
+  const m = await load('tp_mmb_digital_echo');
+  m.setCtl('feedback', 0); m.setCtl('mod_depth', 0); m.setCtl('bits', 16); m.setCtl('band', 16000); m.setCtl('mix', 1);
+  set(m);
+  let done = false;
+  const o = m.render(tickAt + 1.3, (t, mm) => {
+    const b = mm.inBuf('in_l');
+    b.fill(0);
+    if (!done && t >= tickAt) { b[0] = 0.9; done = true; }
+    feed?.(t, mm);
+  }).out_l!;
+  const from = Math.round((tickAt + 0.05) * m.rate);
+  let best = from;
+  for (let i = from; i < o.length; i++) if (Math.abs(o[i]!) > Math.abs(o[best]!)) best = i;
+  expect(Math.abs(o[best]!)).toBeGreaterThan(0.05);
+  return best / m.rate - tickAt;
+}
+
+describe('tp_mmb_digital_echo: tempo-sync', () => {
+  it('draagt de namen van de catalogus; de nootwaarden staan op het paneel', async () => {
+    await expectMatchesCatalog('tp_mmb_digital_echo');
+    expect(ECHO_SYNC_NAMES).toHaveLength(9);
+    expect(TEMPO_TYPES.has('tp_mmb_digital_echo')).toBe(true);
+  });
+
+  it('Sync uit: de Time-knop bepaalt de tijd', async () => {
+    expect(await firstEcho((m) => { m.setCtl('time', 0.3); })).toBeCloseTo(0.3, 2);
+    // Tempo doet dan niets.
+    expect(await firstEcho((m) => { m.setCtl('time', 0.3); m.setCtl('tempo', 60); })).toBeCloseTo(0.3, 2);
+  });
+
+  it('Sync aan: de tijd is een nootwaarde van het tempo, Time doet niets', async () => {
+    const cases: [string, number, number][] = [['1/8', 120, 0.25], ['1/4', 100, 0.6], ['1/8.', 120, 0.375], ['1/8T', 90, 60 / 90 / 3], ['1/16', 60, 0.25], ['1/2', 150, 0.8]];
+    for (const [name, bpm, seconds] of cases) {
+      const got = await firstEcho((m) => { m.setCtl('time', 0.9); m.setCtl('sync', ECHO_SYNC_NAMES.indexOf(name)); m.setCtl('tempo', bpm); });
+      expect(Math.abs(got - seconds), `${name} op ${bpm} bpm`).toBeLessThan(0.004);
+    }
+  });
+
+  it('Clk: twee pulsen geven het tempo (tap tempo); de Tempo-knop wint daarna weer', async () => {
+    const pulse = (period: number) => (t: number, m: Mod): void => m.setIn('clock', t % period < 0.02 ? 1 : 0);
+    // 0,4 s tussen de tikken = 150 bpm; een kwartnoot is dan 0,4 s, niet de 0,5 s van de knop.
+    const tapped = await firstEcho((m) => { m.setCtl('sync', ECHO_SYNC_NAMES.indexOf('1/4')); m.setCtl('tempo', 120); }, pulse(0.4), 1.0);
+    expect(Math.abs(tapped - 0.4)).toBeLessThan(0.008);
+    // Daarna aan de knop draaien: 100 bpm = 0,6 s.
+    let turned = false;
+    const knob = await firstEcho((m) => { m.setCtl('sync', ECHO_SYNC_NAMES.indexOf('1/4')); m.setCtl('tempo', 120); },
+      (t, m) => { m.setIn('clock', t < 0.9 && t % 0.4 < 0.02 ? 1 : 0); if (t > 0.95 && !turned) { m.setCtl('tempo', 100); turned = true; } }, 1.1);
+    expect(Math.abs(knob - 0.6)).toBeLessThan(0.008);
+  });
+});
