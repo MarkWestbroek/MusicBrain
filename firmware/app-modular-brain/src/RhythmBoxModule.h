@@ -16,13 +16,16 @@
  * | in  | `start` | Gate  | Elke puls: start of stop                     |
  * | in  | `clock` | Gate  | Externe tel (met `extclock`)                 |
  * | in  | `reset` | Gate  | Terug naar het begin van maat A              |
+ * | in  | `fill_in` | Gate | Elke puls: de volgende maat is een fill     |
  * | out | `out_l`, `out_r` | Audio | De ritmebox                         |
  * | out | `step`  | Gate  | 10 ms bij elke stap                          |
  * | out | `bar`   | Gate  | 10 ms op de één                              |
  * | out | `acc`   | Gate  | 10 ms op een stap met accent                 |
  *
  * Controls: rhythm (patroonnummer), variation (0 A, 1 B, 2 A+B), tempo (bpm),
- * run, extclock (toggles), accent, bass, snare, metal, perc, level (0..1).
+ * run, extclock (toggles), accent, bass, snare, metal, perc, level (0..1),
+ * fill (0 auto, 1..7), fill_every (0 uit, dan om de 2, 4, 8, 12 of 16 maten),
+ * fill_now (knop: de volgende maat is een fill).
  */
 
 #include "AudioModule.h"
@@ -52,7 +55,7 @@ public:
         return PortKind::None;
     }
     PortKind inputPortKind(std::string_view portId) const override {
-        if (portId == "start" || portId == "clock" || portId == "reset") return PortKind::Gate;
+        if (portId == "start" || portId == "clock" || portId == "reset" || portId == "fill_in") return PortKind::Gate;
         return PortKind::None;
     }
     float readCvPort(std::string_view portId) const override {
@@ -65,6 +68,7 @@ public:
         if (portId == "start") stream_.cv(Kernel::StartIn, value);
         else if (portId == "clock") stream_.cv(Kernel::ClockIn, value);
         else if (portId == "reset") stream_.cv(Kernel::ResetIn, value);
+        else if (portId == "fill_in") stream_.cv(Kernel::FillIn, value);
     }
     void setControl(std::string_view controlId, mb::runtime::ControlValue value) override {
         float number;
@@ -83,6 +87,9 @@ public:
         else if (controlId == "metal") stream_.control(Kernel::Metal, number);
         else if (controlId == "perc") stream_.control(Kernel::Perc, number);
         else if (controlId == "level") stream_.control(Kernel::Level, number);
+        else if (controlId == "fill") stream_.control(Kernel::Fill, number);
+        else if (controlId == "fill_every") stream_.control(Kernel::FillEvery, number);
+        else if (controlId == "fill_now") stream_.control(Kernel::FillNow, number);
     }
     void onRetire() override { stream_.active(false); }
     void onReuse() override { stream_.active(true); }

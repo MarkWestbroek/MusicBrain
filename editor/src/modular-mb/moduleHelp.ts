@@ -397,6 +397,9 @@ export const MODULE_HELP: Readonly<Record<string, ModuleHelp>> = {
       snare: ['Volume van de snare.', 'Snare level.'],
       metal: ['Volume van hihat, cymbal en maracas.', 'Level of hi-hat, cymbal and maracas.'],
       perc: ['Volume van bongo, conga, claves, koebel en rimshot.', 'Level of bongo, conga, claves, cowbell and rimshot.'],
+      fill: ['Welke fill-in; Auto kiest er een die bij het ritme past.', 'Which fill-in; Auto picks one that suits the rhythm.'],
+      fill_every: ['Om de hoeveel maten een fill-in; Off = alleen met de knop.', 'How many bars between fill-ins; Off = only with the button.'],
+      fill_now: ['De volgende maat wordt een fill-in.', 'Makes the next bar a fill-in.'],
     },
   },
   tp_mmb_cr8000: {

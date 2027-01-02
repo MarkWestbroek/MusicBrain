@@ -50,6 +50,15 @@ public:
     float bpm() const { return tapped_ > 0.0f ? tapped_ : tempo_; }
     /** De vertragingstijd in seconden (alleen zinvol als active()). */
     float seconds() const { return 60.0f / bpm() * beats(division_); }
+    /**
+     * Zoals seconds(), maar past de nootwaarde niet op een band van `longest`
+     * seconden, dan de helft (of een kwart) ervan: de echo blijft in de maat.
+     */
+    float secondsWithin(float longest) const {
+        float s = seconds();
+        for (int k = 0; k < 4 && s > longest; ++k) s *= 0.5f;
+        return s;
+    }
 
 private:
     int division_ = 0;

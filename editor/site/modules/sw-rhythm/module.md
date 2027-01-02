@@ -31,6 +31,9 @@ start/stop, like the original's foot switch; PADS works for that.
 | Metal | 0 … 1 | 0.7 | Level of hi-hat, cymbal and maracas. |
 | Perc | 0 … 1 | 0.7 | Level of bongo, conga, claves, cowbell and rimshot. |
 | Level | 0 … 1 | 0.8 | Overall output level. |
+| Fill | 0 … 7 | 0 | Which of the seven CR-78 fill-ins; Auto picks one that suits the rhythm. |
+| Every | 0 … 5 | 0 | How many bars between fill-ins: 2, 4, 8, 12 or 16; Off leaves it to the button. |
+| Fill! |  |  | Makes the next bar a fill-in. |
 
 ## Ports
 
@@ -42,6 +45,7 @@ start/stop, like the original's foot switch; PADS works for that.
 | Step | out | gate | A 10 ms pulse on every step. |
 | Bar | out | gate | A 10 ms pulse on beat one. |
 | Acc | out | gate | A 10 ms pulse on every accented step. |
+| Fill | in | gate | Each pulse makes the next bar a fill-in. |
 | L | out | audio | Left audio output. |
 | R | out | audio | Right audio output. |
 

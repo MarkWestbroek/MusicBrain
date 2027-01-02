@@ -9,8 +9,10 @@
  * feedback 0 = ping-pong. Zonder rechterkabel krijgt R hetzelfde als L.
  *
  * Poorten: in_l/in_r (in = L), out_l/out_r (out = L); CV time, fbk, cross,
- * mix (ook `*_cv`). Controls: time (s), ratio, feedback, cross, mix, tone,
- * wow, flutter, drive. Zelfde DSP als wasm (stereotapeecho_wasm.cc).
+ * mix (ook `*_cv`); gate clock (één puls per tel: tap tempo). Controls:
+ * time (s), ratio, feedback, cross, mix, tone, wow, flutter, drive, sync
+ * (0 uit, 1..8 nootwaarde: de tijd volgt dan het tempo en Time en de time-CV
+ * doen niets), tempo (bpm). Zelfde DSP als wasm (stereotapeecho_wasm.cc).
  */
 
 #include "AudioModule.h"
@@ -21,6 +23,7 @@
 #include <new>
 #include <string_view>
 #include "mmb_dsp/stereo_tape_echo.h"
+#include "mmb_dsp/tempo_sync.h"
 #include "FxMem.h"
 
 namespace mmb_link {
@@ -105,6 +108,7 @@ public:
     }
     PortKind inputPortKind(std::string_view portId) const override {
         if (portId == "in_l" || portId == "in_r" || portId == "in") return PortKind::Audio;
+        if (portId == "clock") return PortKind::Gate;
         if (cvPortIs(portId, "time") || cvPortIs(portId, "fbk") || cvPortIs(portId, "cross") || cvPortIs(portId, "mix"))
             return PortKind::Cv;
         return PortKind::None;
@@ -115,7 +119,14 @@ public:
     }
     void writeCvPort(std::string_view portId, float value) override {
         auto& e = stream_.echo();
-        if      (cvPortIs(portId, "time"))  e.set_time(value);
+        if (portId == "clock") {
+            // Tijd tussen twee flanken uit micros(); het verschil van twee uint32 klopt ook over de omloop heen.
+            const uint32_t us = micros();
+            now_ += static_cast<double>(static_cast<uint32_t>(us - lastMicros_)) * 1e-6;
+            lastMicros_ = us;
+            if (sync_.gate(value > 0.5f, now_)) applyTime();
+        }
+        else if (cvPortIs(portId, "time"))  { time_ = value; applyTime(); }
         else if (cvPortIs(portId, "fbk"))   e.set_feedback(value);
         else if (cvPortIs(portId, "cross")) e.set_cross(value);
         else if (cvPortIs(portId, "mix"))   e.set_mix(value);
@@ -129,8 +140,10 @@ public:
             return fb;
         };
         auto& e = stream_.echo();
-        if      (controlId == "time")     e.set_time(asFloat(0.35f));
-        else if (controlId == "ratio")    e.set_ratio(asFloat(1.0f));
+        if      (controlId == "time")     { time_ = asFloat(0.35f); applyTime(); }
+        else if (controlId == "sync")     { sync_.setDivision(static_cast<int>(asFloat(0.0f) + 0.5f)); applyTime(); }
+        else if (controlId == "tempo")    { sync_.setTempo(asFloat(120.0f)); applyTime(); }
+        else if (controlId == "ratio")    { e.set_ratio(asFloat(1.0f)); applyTime(); }
         else if (controlId == "feedback") e.set_feedback(asFloat(0.4f));
         else if (controlId == "cross")    e.set_cross(asFloat(0.3f));
         else if (controlId == "mix")      e.set_mix(asFloat(0.4f));
@@ -151,6 +164,15 @@ public:
     }
 
 private:
+    /** Sync aan: de tijd is een nootwaarde van het tempo; anders Time of de CV. */
+    void applyTime() {
+        auto& e = stream_.echo();
+        e.set_time(sync_.active() ? sync_.secondsWithin(e.longestTime()) : time_);
+    }
+    mmb_dsp::TempoSync sync_;
+    float time_ = 0.35f;
+    double now_ = 0.0;
+    uint32_t lastMicros_ = 0;
     mutable StereoTapeEchoStream stream_;
 };
 

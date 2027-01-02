@@ -1,6 +1,6 @@
 {
   "$comment": "GEGENEREERD door tools/contract_dump.py — niet met de hand bewerken. Poort-ids zijn letterlijk wat de firmware accepteert (aliassen als out/out_l en naam/naam_cv staan er dus allebei in).",
-  "firmwareVersion": "0.5.139",
+  "firmwareVersion": "0.5.140",
   "modules": {
     "...": {
       "typeId": "...",
@@ -2392,6 +2392,7 @@
         "acc",
         "bar",
         "clock",
+        "fill_in",
         "out_l",
         "out_r",
         "reset",
@@ -2402,6 +2403,9 @@
         "accent",
         "bass",
         "extclock",
+        "fill",
+        "fill_every",
+        "fill_now",
         "level",
         "metal",
         "perc",
@@ -2946,6 +2950,7 @@
       "typeId": "tp_mmb_stereo_tape_echo",
       "source": "firmware/app-modular-brain/src/StereoTapeEchoModule.h",
       "ports": [
+        "clock",
         "cross",
         "cross_cv",
         "fbk",
@@ -2968,6 +2973,8 @@
         "flutter",
         "mix",
         "ratio",
+        "sync",
+        "tempo",
         "time",
         "tone",
         "wow"

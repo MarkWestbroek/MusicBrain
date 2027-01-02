@@ -17,6 +17,32 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2027-01-01 — fw 0.5.140: bandecho loopt mee met het tempo, fill-ins voor RHYTHM
+
+**STEREO TAPE ECHO** (FW-FX-1): dezelfde Sync, Tempo en Clk als de DIGITAL ECHO.
+
+- **Sync** zet de tijd op een nootwaarde van 1/16 tot 1/2 (ook triolen en
+  gepunteerd), **Tempo** volgt het patchtempo en twee pulsen op **Clk** zijn tap
+  tempo. Ratio blijft werken, dus links 1/8 en rechts anderhalf keer zo lang kan.
+- De band is één seconde. Past een nootwaarde daar niet op (rechterspoor
+  meegerekend), dan neemt hij de helft, zodat de echo in de maat blijft. De
+  DIGITAL ECHO doet dat nog niet: die blijft bij één seconde staan.
+
+**RHYTHM** (FW-SQ-3): de zeven fill-ins van de CR-78, uit de Service Notes.
+
+- **Every** speelt om de 2, 4, 8, 12 of 16 maten een fill; **Fill!** of een puls
+  op de ingang **Fill** maakt de eerstvolgende maat een fill. Een fill vervangt
+  een hele maat, daarna gaat het ritme verder.
+- **Fill** kiest welke. Auto (en een fill die niet bij de maatsoort past) kiest
+  zelf: 1 bij de wals, 2 bij triolen, 5 bij de rest. Die keuze is van ons, niet
+  van Roland.
+- Alle zeven zijn in de scan goed te lezen, accenten inbegrepen. Fill! staat ook
+  op het speelfront.
+
+Sync en Every staan standaard uit; dan zijn beide modules bit-gelijk aan
+fw 0.5.139. Gemeten in `wasmEchoSync.test.ts` en `wasmClassics2.test.ts`. Nog niet
+beluisterd en niet geflasht.
+
 ### 2027-01-01 — editor: houtblazers, hoorn en tuba in de sampler (banken 43 tot 48)
 
 Fluit (43), klarinet (44), hobo (45), fagot (46), hoorn (47) en tuba (48) als

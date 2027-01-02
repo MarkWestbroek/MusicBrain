@@ -34,6 +34,9 @@ public:
     void set_flutter(float f)    { ch_[0].set_flutter(f); ch_[1].set_flutter(f); }
     void set_drive(float d)      { ch_[0].set_drive(d); ch_[1].set_drive(d); }
 
+    /** Langste L-tijd waarbij ook het R-spoor (× ratio) nog op de band past. */
+    float longestTime() const { return TapeEcho::kMaxSeconds / (ratio_ > 1.0f ? ratio_ : 1.0f); }
+
     bool ready() const { return ch_[0].ready() && ch_[1].ready(); }
 
     /** In-place op x[0] (L) en x[1] (R). */

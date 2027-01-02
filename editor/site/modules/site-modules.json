@@ -1270,12 +1270,16 @@
       "controlHelp": {
         "run": "Starts and stops the rhythm.",
         "extclock": "On: follows one pulse per beat on Clk instead of the Tempo knob.",
-        "level": "Overall output level."
+        "level": "Overall output level.",
+        "fill": "Which of the seven CR-78 fill-ins; Auto picks one that suits the rhythm.",
+        "fill_every": "How many bars between fill-ins: 2, 4, 8, 12 or 16; Off leaves it to the button.",
+        "fill_now": "Makes the next bar a fill-in."
       },
       "portHelp": {
         "start": "Each pulse toggles start and stop, like a foot switch.",
         "clock": "External beat, one pulse per beat (with ExtClk on).",
         "reset": "A rising edge goes back to the start of bar A.",
+        "fill_in": "Each pulse makes the next bar a fill-in.",
         "step": "A 10 ms pulse on every step.",
         "bar": "A 10 ms pulse on beat one.",
         "acc": "A 10 ms pulse on every accented step.",

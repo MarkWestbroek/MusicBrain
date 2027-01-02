@@ -23,6 +23,15 @@ int main() {
             assert(hits > 0);
         }
     }
+    for (const auto& f : mmb_dsp::kCr78Fills) {
+        assert(f.steps <= RhythmBox::kMaxSteps && f.steps % f.beats == 0);
+        const char* const* rows = &f.bar.bd;
+        for (int v = 0; v <= RhythmBox::kVoices; ++v) {
+            if (!rows[v]) continue;
+            assert(static_cast<int>(std::strlen(rows[v])) == f.steps);
+            for (const char* c = rows[v]; *c; ++c) assert(*c == 'x' || *c == '.');
+        }
+    }
     for (const float rate : kRates) {
         for (int r = 0; r < mmb_dsp::kCr78PatternCount; ++r) {
             RhythmBox box;

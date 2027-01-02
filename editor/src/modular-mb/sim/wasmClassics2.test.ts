@@ -345,6 +345,66 @@ describe('tp_mmb_rhythm', () => {
     for (let k = 5; k < 14; k++) expect(Math.abs((steps[k + 1]! - steps[k]!) / m.rate - 0.2)).toBeLessThan(0.002);
   });
 
+  it('zeven fill-ins: om de twee maten, met de accenten uit de Service Notes', async () => {
+    // Accenten in tellen vanaf het begin van de fill.
+    const accents = [[2], [0, 2, 3], [0, 1, 2, 3], [0, 1, 2, 3], [0, 1, 2.5, 3.25, 3.5], [0, 1, 2, 3], [0, 0.5, 1.5, 2.5, 3, 3.5]];
+    const outs: Float32Array[] = [];
+    for (let f = 1; f <= 7; f++) {
+      const m = await load('tp_mmb_rhythm');
+      const beats = f === 1 ? 3 : 4;
+      if (f === 1) m.setCtl('rhythm', 6);
+      m.setCtl('fill', f); m.setCtl('fill_every', 1); m.setCtl('variation', 0);
+      const o = m.render(beats * 1.5 - 0.05);                      // drie maten op 120 bpm
+      const bars = rising(o.bar!);
+      // De fill is precies een maat: de derde maat begint op tijd.
+      const first = o.bar![0]! >= 0.5 ? [0, ...bars] : bars;
+      expect(first, `fill ${f}`).toHaveLength(3);
+      expect(Math.abs((first[2]! - first[1]!) / m.rate - beats * 0.5)).toBeLessThan(0.002);
+      const got = rising(o.acc!).filter((i) => i >= first[1]! - 2 && i < first[2]! - 2).map((i) => (i - first[1]!) / m.rate * 2);
+      expect(got.length, `fill ${f}`).toBe(accents[f - 1]!.length);
+      accents[f - 1]!.forEach((t, k) => expect(Math.abs(got[k]! - t), `fill ${f} accent ${k}`).toBeLessThan(0.004));
+      expect(peak(o.out_l!)).toBeLessThanOrEqual(1);
+      outs.push(o.out_l!.subarray(first[1]!, first[2]!));
+    }
+    for (let i = 2; i < outs.length; i++) {
+      let difference = 0;
+      for (let k = 0; k < outs[i]!.length; k++) difference += Math.abs(outs[i]![k]! - (outs[i - 1]![k] ?? 0));
+      expect(difference, `fill ${i + 1} tegen ${i}`).toBeGreaterThan(10);
+    }
+  });
+
+  it('Fill! en een puls op Fill maken de volgende maat een fill, een keer', async () => {
+    const play = async (feed: (t: number, m: Mod) => void): Promise<number[]> => {
+      const m = await load('tp_mmb_rhythm');
+      m.setCtl('fill', 7); m.setCtl('variation', 0);                // fill 7: zes accenten, Rock 1: vier
+      const o = m.render(7.9, feed);
+      const acc = rising(o.acc!).map((i) => i / m.rate);
+      if (o.acc![0]! >= 0.5) acc.unshift(0);
+      return [0, 1, 2, 3].map((bar) => acc.filter((t) => t >= bar * 2 - 0.01 && t < bar * 2 + 1.99).length);
+    };
+    expect(await play(() => {})).toEqual([4, 4, 4, 4]);
+    expect(await play((t, m) => m.setCtl('fill_now', t > 0.5 && t < 0.6 ? 1 : 0))).toEqual([4, 6, 4, 4]);
+    expect(await play((t, m) => m.setIn('fill_in', t > 2.5 && t < 2.55 ? 1 : 0))).toEqual([4, 4, 6, 4]);
+  });
+
+  it('een fill die niet bij de maat past wordt er een die wel past', async () => {
+    const m = await load('tp_mmb_rhythm');
+    m.setCtl('rhythm', 6); m.setCtl('fill', 4); m.setCtl('fill_every', 1);   // wals met een vierkwartsfill
+    const bars = rising(m.render(6.2).bar!);
+    for (let i = 1; i < bars.length; i++) expect(Math.abs((bars[i]! - bars[i - 1]!) / m.rate - 1.5)).toBeLessThan(0.002);
+  });
+
+  it('een fill volgt ook een externe tel', async () => {
+    const m = await load('tp_mmb_rhythm');
+    m.setCtl('extclock', 1); m.setCtl('fill', 3); m.setCtl('fill_every', 1);
+    const o = m.render(7.5, (t, mm) => mm.setIn('clock', (t * 100 / 60) % 1 < 0.1 ? 1 : 0));   // 100 bpm
+    const bars = rising(o.bar!);
+    for (let i = 1; i < bars.length; i++) expect(Math.abs((bars[i]! - bars[i - 1]!) / m.rate - 2.4)).toBeLessThan(0.003);
+    // In fill 3 (maat 2) staan de stappen zes per tel: 0,1 s uit elkaar.
+    const inFill = rising(o.step!).map((i) => i / m.rate).filter((t) => t > 2.5 && t < 4.7);
+    for (let i = 1; i < inFill.length; i++) expect(Math.abs(inFill[i]! - inFill[i - 1]! - 0.1)).toBeLessThan(0.003);
+  });
+
   it('een puls op Start start en stopt; Run uit is stil', async () => {
     const m = await load('tp_mmb_rhythm');
     m.setCtl('run', 0);

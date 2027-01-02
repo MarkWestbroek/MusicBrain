@@ -10,7 +10,7 @@ import type { ModularProject, Patch } from './types';
 
 /** Modules met een Tempo-knop in bpm per tel (zie de catalogus). */
 export const TEMPO_TYPES: ReadonlySet<string> = new Set([
-  'tp_mmb_arp', 'tp_mmb_clock', 'tp_mmb_cr8000', 'tp_mmb_digital_echo', 'tp_mmb_euclid', 'tp_mmb_grids', 'tp_mmb_marbles', 'tp_mmb_rhythm', 'tp_mmb_turing', 'tp_mmb_vlrhythm',
+  'tp_mmb_arp', 'tp_mmb_clock', 'tp_mmb_cr8000', 'tp_mmb_digital_echo', 'tp_mmb_euclid', 'tp_mmb_grids', 'tp_mmb_marbles', 'tp_mmb_rhythm', 'tp_mmb_stereo_tape_echo', 'tp_mmb_turing', 'tp_mmb_vlrhythm',
 ]);
 export const MIN_BPM = 20, MAX_BPM = 300, DEFAULT_BPM = 120;
 export const clampTempo = (v: number): number =>

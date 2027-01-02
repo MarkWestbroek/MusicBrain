@@ -1883,6 +1883,8 @@ function mmbOptoComp() {
 
 // 10e. MMB VCA-BUS — 10 HP. VCA-buscompressor in SSL-G-stijl (FW-FX-3 stap 3).
 // ── Stereo bandecho met cross-feedback ─────────────────────────────────
+/** Nootwaarden van Sync, volgorde gelijk aan mmb_dsp::TempoSync (firmware/lib/mmb-dsp/mmb_dsp/tempo_sync.h). */
+export const ECHO_SYNC_NAMES = ['Off', '1/16', '1/8T', '1/8', '1/4T', '1/8.', '1/4', '1/4.', '1/2'];
 function mmbStereoTapeEcho() {
   const w = W(12);
   return assemble({
@@ -1894,31 +1896,33 @@ function mmbStereoTapeEcho() {
       { x: w/2, y: 126, text: 'MMB', fontSize: 1.6, color: '#f9fafb', align: 'middle' },
     ],
     items: [
-      knob('time',     'Time',    w*0.18, 30, { size: 'medium', min: 0.02, max: 1.0, def: 0.35, unit: 's', color: '#f5a623' }),
-      knob('ratio',    'Ratio',   w*0.50, 30, { size: 'medium', min: 0.5, max: 2, def: 1, unit: '×R', color: '#f5a623', ticks: { every: 0.25, highlight: [0.5, 0.75, 1, 1.5, 2] } }),
-      knob('feedback', 'Fbk',     w*0.82, 30, { size: 'medium', min: 0, max: 1.1, def: 0.4, color: '#f5a623' }),
-      knob('cross',    'Cross',   w*0.18, 58, { size: 'medium', min: 0, max: 1.1, def: 0.3, color: '#38bdf8' }),
-      knob('mix',      'Mix',     w*0.50, 58, { size: 'small', min: 0, max: 1, def: 0.4, color: '#f9fafb' }),
-      knob('tone',     'Tone',    w*0.82, 58, { size: 'small', min: 0, max: 1, def: 0.6, color: '#f9fafb' }),
-      knob('wow',      'Wow',     w*0.18, 82, { size: 'small', min: 0, max: 1, def: 0.3, color: '#9ca3af' }),
-      knob('flutter',  'Flutter', w*0.50, 82, { size: 'small', min: 0, max: 1, def: 0.2, color: '#9ca3af' }),
-      knob('drive',    'Drive',   w*0.82, 82, { size: 'small', min: 0, max: 1, def: 0.3, color: '#9ca3af' }),
-      inPort ('time_cv',  'T+', 'cv', w*0.10, 102),
-      inPort ('fbk_cv',   'F+', 'cv', w*0.30, 102),
-      inPort ('cross_cv', 'X+', 'cv', w*0.50, 102),
-      inPort ('mix_cv',   'M+', 'cv', w*0.70, 102),
+      knob('time',     'Time',    w*0.18, 28, { size: 'medium', min: 0.02, max: 1.0, def: 0.35, unit: 's', color: '#f5a623' }),
+      knob('ratio',    'Ratio',   w*0.50, 28, { size: 'medium', min: 0.5, max: 2, def: 1, unit: '×R', color: '#f5a623', ticks: { every: 0.25, highlight: [0.5, 0.75, 1, 1.5, 2] } }),
+      knob('feedback', 'Fbk',     w*0.82, 28, { size: 'medium', min: 0, max: 1.1, def: 0.4, color: '#f5a623' }),
+      knob('cross',    'Cross',   w*0.18, 50, { size: 'medium', min: 0, max: 1.1, def: 0.3, color: '#38bdf8' }),
+      knob('mix',      'Mix',     w*0.50, 50, { size: 'small', min: 0, max: 1, def: 0.4, color: '#f9fafb' }),
+      knob('tone',     'Tone',    w*0.82, 50, { size: 'small', min: 0, max: 1, def: 0.6, color: '#f9fafb' }),
+      knob('wow',      'Wow',     w*0.18, 68, { size: 'small', min: 0, max: 1, def: 0.3, color: '#9ca3af' }),
+      knob('flutter',  'Flutter', w*0.50, 68, { size: 'small', min: 0, max: 1, def: 0.2, color: '#9ca3af' }),
+      knob('drive',    'Drive',   w*0.82, 68, { size: 'small', min: 0, max: 1, def: 0.3, color: '#9ca3af' }),
+      display('syncName', w*0.20, 84, { digits: 4, style: 'led-green', bindTo: 'sync', lookup: [ECHO_SYNC_NAMES], text: 'Off', size: 'small' }),
+      knob('sync',     'Sync',    w*0.52, 86, { size: 'small', min: 0, max: ECHO_SYNC_NAMES.length - 1, def: 0, step: 1, color: '#fbbf24' }),
+      knob('tempo',    'Tempo',   w*0.82, 86, { size: 'small', min: 20, max: 300, def: 120, unit: 'bpm', color: '#fbbf24' }),
+      inPort ('time_cv',  'T+', 'cv', w*0.10, 104),
+      inPort ('fbk_cv',   'F+', 'cv', w*0.30, 104),
+      inPort ('cross_cv', 'X+', 'cv', w*0.50, 104),
+      inPort ('mix_cv',   'M+', 'cv', w*0.70, 104),
+      inPort ('clock',    'Clk', 'gate', w*0.90, 104),
       inPort ('in_l',  'L', 'audio', w*0.12, 118),
       inPort ('in_r',  'R', 'audio', w*0.30, 118),
       outPort('out_l', 'L', 'audio', w*0.70, 118),
       outPort('out_r', 'R', 'audio', w*0.88, 118),
     ],
-    notes: 'Stereo bandecho: twee bandsporen (dezelfde TapeEcho-kern als het mono-echo: verzadiging, toon-laagdoorlaat, wow en flutter) met Ratio = tijd van het rechterspoor als factor van links (0,75 of 1,5 = gepunteerde patronen) en Cross = hoeveel van het natte signaal van het ene spoor de schrijfkop van het andere in gaat. Cross 1 met Fbk 0 = ping-pong; Cross én Fbk samen = een wolk die van links naar rechts kruipt (de verzadiger houdt de lus in toom, ook boven 1). De wow/flutter van rechts loopt een kwartslag achter, dus de sporen zweven niet in de maat: breedte. Zonder R-kabel krijgt rechts hetzelfde als links (mono in, stereo uit). Firmware tp_mmb_stereo_tape_echo, mmb_dsp::StereoTapeEcho — in de simulator draait dezelfde code als wasm.',
+    notes: 'Stereo bandecho: twee bandsporen (dezelfde TapeEcho-kern als het mono-echo: verzadiging, toon-laagdoorlaat, wow en flutter) met Ratio = tijd van het rechterspoor als factor van links (0,75 of 1,5 = gepunteerde patronen) en Cross = hoeveel van het natte signaal van het ene spoor de schrijfkop van het andere in gaat. Cross 1 met Fbk 0 = ping-pong; Cross én Fbk samen = een wolk die van links naar rechts kruipt (de verzadiger houdt de lus in toom, ook boven 1). De wow/flutter van rechts loopt een kwartslag achter, dus de sporen zweven niet in de maat: breedte. Sync zet de tijd op een nootwaarde van het tempo (1/16 tot 1/2, T = triool, punt = gepunteerd); Time en T+ doen dan niets, Ratio blijft werken. Tempo volgt het tempo van de patch, dus ook ♩ TAP in de balk; twee pulsen op Clk geven ook een tempo (tap tempo met een pad), tot je weer aan Tempo draait. De band is één seconde lang: past een nootwaarde daar bij een traag tempo niet op, ook het rechterspoor meegerekend, dan neemt hij de helft, zodat de echo in de maat blijft. Zonder R-kabel krijgt rechts hetzelfde als links (mono in, stereo uit). Firmware tp_mmb_stereo_tape_echo, mmb_dsp::StereoTapeEcho — in de simulator draait dezelfde code als wasm.',
   });
 }
 
 // ── Vintage digitale echo ──────────────────────────────────────────────
-/** Nootwaarden van Sync, volgorde gelijk aan mmb_dsp::TempoSync (firmware/lib/mmb-dsp/mmb_dsp/tempo_sync.h). */
-export const ECHO_SYNC_NAMES = ['Off', '1/16', '1/8T', '1/8', '1/4T', '1/8.', '1/4', '1/4.', '1/2'];
 function mmbDigitalEcho() {
   const w = W(12);
   return assemble({
@@ -5172,6 +5176,10 @@ function mmbVlRhythm() {
 /** Volgorde gelijk aan kCr78Patterns in firmware/lib/mmb-dsp/mmb_dsp/rhythm_box.h. */
 export const RHYTHM_NAMES = ['Rock 1', 'Rock 2', 'Rock 3', 'Rock 4', 'Disco 1', 'Disco 2', 'Waltz', 'Shuffle',
   'Slow rock', 'Swing', 'Foxtrot', 'Tango', 'Boogie', 'Enka', 'Bossa nova', 'Samba', 'Mambo', 'Cha-cha', 'Beguine', 'Rhumba'];
+/** Fill-ins: 0 = de box kiest; daarna de volgorde van kCr78Fills. */
+export const RHYTHM_FILL_NAMES = ['Auto', '1', '2', '3', '4', '5', '6', '7'];
+/** Om de hoeveel maten een fill; gelijk aan RhythmBox::kFillEvery. */
+export const RHYTHM_FILL_EVERY = ['Off', '2', '4', '8', '12', '16'];
 function mmbRhythm() {
   const w = W(16);
   const col = (i: number): number => w * (0.10 + i * 0.16);
@@ -5192,22 +5200,28 @@ function mmbRhythm() {
       knob('tempo', 'Tempo', w*0.42, 48, { size: 'large', min: 20, max: 300, def: 120, unit: 'bpm', color: '#f9fafb' }),
       toggle('run', 'Run', w*0.68, 46, true),
       toggle('extclock', 'ExtClk', w*0.88, 46),
-      knob('accent', 'Accent', col(0), 72, { size: 'small', min: 0, max: 1, def: 0.6, color: '#ef4444' }),
-      knob('bass', 'Bass', col(1), 72, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
-      knob('snare', 'Snare', col(2), 72, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
-      knob('metal', 'Metal', col(3), 72, { size: 'small', min: 0, max: 1, def: 0.7, color: '#f9fafb' }),
-      knob('perc', 'Perc', col(4), 72, { size: 'small', min: 0, max: 1, def: 0.7, color: '#f9fafb' }),
-      knob('level', 'Level', col(5), 72, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
-      inPort('start', 'Start', 'gate', col(0), 96),
-      inPort('clock', 'Clk', 'gate', col(1), 96),
-      inPort('reset', 'Rst', 'gate', col(2), 96),
-      outPort('step', 'Step', 'gate', col(3), 96),
-      outPort('bar', 'Bar', 'gate', col(4), 96),
-      outPort('acc', 'Acc', 'gate', col(5), 96),
-      outPort('out_l', 'L', 'audio', w*0.62, 114),
-      outPort('out_r', 'R', 'audio', w*0.84, 114),
+      knob('accent', 'Accent', col(0), 69, { size: 'small', min: 0, max: 1, def: 0.6, color: '#ef4444' }),
+      knob('bass', 'Bass', col(1), 69, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
+      knob('snare', 'Snare', col(2), 69, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
+      knob('metal', 'Metal', col(3), 69, { size: 'small', min: 0, max: 1, def: 0.7, color: '#f9fafb' }),
+      knob('perc', 'Perc', col(4), 69, { size: 'small', min: 0, max: 1, def: 0.7, color: '#f9fafb' }),
+      knob('level', 'Level', col(5), 69, { size: 'small', min: 0, max: 1, def: 0.8, color: '#f9fafb' }),
+      display('fillName', w*0.14, 86, { digits: 4, style: 'led-green', bindTo: 'fill', lookup: [RHYTHM_FILL_NAMES], text: 'Auto', size: 'small' }),
+      knob('fill', 'Fill', w*0.34, 87, { size: 'small', min: 0, max: RHYTHM_FILL_NAMES.length - 1, def: 0, step: 1, color: '#38bdf8' }),
+      display('fillEveryName', w*0.52, 86, { digits: 3, style: 'led-green', bindTo: 'fill_every', lookup: [RHYTHM_FILL_EVERY], text: 'Off', size: 'small' }),
+      knob('fill_every', 'Every', w*0.70, 87, { size: 'small', min: 0, max: RHYTHM_FILL_EVERY.length - 1, def: 0, step: 1, color: '#38bdf8' }),
+      button('fill_now', 'Fill!', w*0.88, 87),
+      inPort('start', 'Start', 'gate', col(0), 104),
+      inPort('clock', 'Clk', 'gate', col(1), 104),
+      inPort('reset', 'Rst', 'gate', col(2), 104),
+      outPort('step', 'Step', 'gate', col(3), 104),
+      outPort('bar', 'Bar', 'gate', col(4), 104),
+      outPort('acc', 'Acc', 'gate', col(5), 104),
+      inPort('fill_in', 'Fill', 'gate', col(0), 117),
+      outPort('out_l', 'L', 'audio', w*0.62, 117),
+      outPort('out_r', 'R', 'audio', w*0.84, 117),
     ],
-    notes: 'Ritmebox met de presets van de Roland CR-78, gespeeld op dezelfde berekende CR-78-stemmen als de CR-78-module (basdrum, lage conga, lage en hoge bongo, snare, rimshot, claves, koebel, maracas, hihat, cymbal). De patronen zijn met de hand overgenomen uit het notenschrift in de CR-78 Service Notes (20 juni 1979): Rock 1–4, Disco 1–2, Waltz, Shuffle, Slow rock, Swing, Foxtrot, Tango, Boogie, Enka, Bossa nova, Samba, Mambo, Cha-cha, Beguine en Rhumba, elk met een A- en een B-maat (Foxtrot en Tango zitten op het origineel samen op één knop: A en B; net zo Mambo en Cha-cha, en Beguine en Rhumba: die zijn hier elk een eigen ritme met A = B). Rock 4 en de Disco-patronen zijn onzeker overgenomen; van de Rhumba zijn de claves en de accenten een aanname, want die lopen in de druk in elkaar. Variation: A, B, of A+B om en om. Run start en stopt; een puls op Start wisselt ook (een voetschakelaar via PADS). Tempo is in tellen per minuut; ExtClk aan laat hem een externe tel volgen (bijvoorbeeld CLOCK Beat): de box meet de afstand tussen de tellen en verdeelt de stappen erover, ook triolen. Rst gaat terug naar het begin van maat A. Accent is hoe hard de geaccentueerde stappen eruit springen; Bass, Snare, Metal (hihat, cymbal, maracas) en Perc (bongo, conga, claves, koebel, rimshot) zijn de groepsvolumes. Step, Bar en Acc geven een puls per stap, op de één en op elk accent: synchroniseer er een sequencer of een envelope mee. Firmware tp_mmb_rhythm, mmb_dsp::RhythmBox; in de simulator draait dezelfde code als wasm.',
+    notes: 'Ritmebox met de presets van de Roland CR-78, gespeeld op dezelfde berekende CR-78-stemmen als de CR-78-module (basdrum, lage conga, lage en hoge bongo, snare, rimshot, claves, koebel, maracas, hihat, cymbal). De patronen zijn met de hand overgenomen uit het notenschrift in de CR-78 Service Notes (20 juni 1979): Rock 1–4, Disco 1–2, Waltz, Shuffle, Slow rock, Swing, Foxtrot, Tango, Boogie, Enka, Bossa nova, Samba, Mambo, Cha-cha, Beguine en Rhumba, elk met een A- en een B-maat (Foxtrot en Tango zitten op het origineel samen op één knop: A en B; net zo Mambo en Cha-cha, en Beguine en Rhumba: die zijn hier elk een eigen ritme met A = B). Rock 4 en de Disco-patronen zijn onzeker overgenomen; van de Rhumba zijn de claves en de accenten een aanname, want die lopen in de druk in elkaar. Variation: A, B, of A+B om en om. Run start en stopt; een puls op Start wisselt ook (een voetschakelaar via PADS). Een fill vervangt een hele maat: Every zet hem om de 2, 4, 8, 12 of 16 maten, en de knop Fill! of een puls op de ingang Fill maakt de eerstvolgende maat een fill (ook de eerste na een start). Fill kiest een van de zeven fill-ins uit dezelfde Service Notes: 1 is voor de wals, 2 en 3 zijn in triolen, 4 tot en met 7 recht. Auto kiest zelf: 1 bij de wals, 2 bij triolen, 5 bij de rest; dat doet hij ook als de gekozen fill niet bij de maatsoort past. In fill 3 geeft Step een fijner raster, zes stappen per tel. Tempo is in tellen per minuut; ExtClk aan laat hem een externe tel volgen (bijvoorbeeld CLOCK Beat): de box meet de afstand tussen de tellen en verdeelt de stappen erover, ook triolen. Rst gaat terug naar het begin van maat A. Accent is hoe hard de geaccentueerde stappen eruit springen; Bass, Snare, Metal (hihat, cymbal, maracas) en Perc (bongo, conga, claves, koebel, rimshot) zijn de groepsvolumes. Step, Bar en Acc geven een puls per stap, op de één en op elk accent: synchroniseer er een sequencer of een envelope mee. Firmware tp_mmb_rhythm, mmb_dsp::RhythmBox; in de simulator draait dezelfde code als wasm.',
   });
 }
 

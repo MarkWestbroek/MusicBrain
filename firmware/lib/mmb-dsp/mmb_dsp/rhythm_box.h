@@ -12,9 +12,10 @@
 //
 // De patronen komen uit de "Rhythm Patterns"-pagina van de Roland CR-78
 // Service Notes (20 juni 1979), met de hand overgenomen uit het notenschrift.
-// Per ritme staat erbij hoe zeker die overname is; Samba, Mambo, Cha-cha,
-// Beguine en Rhumba zijn in de beschikbare scan niet betrouwbaar te lezen en
-// ontbreken nog.
+// Per ritme staat erbij hoe zeker die overname is.
+//
+// Fill-ins: de zeven van dezelfde pagina. Een fill vervangt een hele maat: om
+// de zoveel maten (FillEvery), of de eerstvolgende maat na de knop of een puls.
 //
 // Header-only; gedeeld door Teensy en browser.
 #include "cr78.h"
@@ -85,7 +86,8 @@ inline const RhythmPattern kCr78Patterns[] = {
      {"x.....x.x...x...", RB_NONE, RB_NONE, RB_NONE, "..xxx.....x...x.", RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x.x.x.x.x.x.x.x.", RB_NONE, "......x.x......."}},
     {"Bossa nova", 16, 4, true,
      {"x..xx..xx..xx..x", RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x..x..x...x..x..", RB_NONE, RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, "x.....x......x..", "....x.......x..."},
-     {"x..xx..xx..xx..x", RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x.x..x..x.x..x..", RB_NONE, RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, "x.....x......x..", "....x.......x..."}},    // Samba: gelezen uit de scan van december 2026. A zonder basdrum; in B staan de bongo op stap 10 en 14 op de grens van laag en hoog.
+     {"x..xx..xx..xx..x", RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x.x..x..x.x..x..", RB_NONE, RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, "x.....x......x..", "....x.......x..."}},
+    // Samba: gelezen uit de scan van december 2026. A zonder basdrum; in B staan de bongo op stap 10 en 14 op de grens van laag en hoog.
     {"Samba", 16, 4, true,
      {RB_NONE, RB_NONE, "....xx......xxx.", "x.x....x.x.x....", RB_NONE, RB_NONE, RB_NONE, "x.x....x.x.x....", "xxxxxxxxxxxxxxxx", RB_NONE, "..x...x...x...x.", "x....x...x.x..x."},
      {"x..xx..xx..xx..x", RB_NONE, "x......xxx...x..", "...xx......xx...", "xxxxxxxxxxxxxxxx", RB_NONE, RB_NONE, "x.x.xx.x.xxxx...", "..x...x...x...x.", RB_NONE, RB_NONE, "x..xx..x.x.xx..."}},
@@ -105,18 +107,38 @@ inline const RhythmPattern kCr78Patterns[] = {
      {"x...x.x.x...x.x.", RB_NONE, "...x..x....x..x.", ".xx.xx.x.xx.xx.x", RB_NONE, RB_NONE, "x..x..x...x.x...", RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, RB_NONE, "..x..x....x.xx.."},
      {"x...x.x.x...x.x.", RB_NONE, "...x..x....x..x.", ".xx.xx.x.xx.xx.x", RB_NONE, RB_NONE, "x..x..x...x.x...", RB_NONE, "xxxxxxxxxxxxxxxx", RB_NONE, RB_NONE, "..x..x....x.xx.."}},
 };
+
+/**
+ * De zeven fill-ins, op volgorde van de Service Notes. De legenda zegt dat de
+ * plek van de lage bongo in een fill de lage conga is. Fill 1 is voor de
+ * driekwartsmaat; 2 en 3 zijn in triolen. De laatste tel van 3 is een sextool,
+ * vandaar 24 stappen.
+ */
+struct RhythmFill { int steps, beats; RhythmBar bar; };
+inline const RhythmFill kCr78Fills[] = {
+    {12, 3, {"x...........", RB_NONE, RB_NONE, RB_NONE, "....x...x...", RB_NONE, RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x...x..xx..x", "........x..."}},
+    {12, 4, {"x.....x.xxxx", ".........xx.", RB_NONE, RB_NONE, "..x..x...x..", RB_NONE, RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x.x..x......", "x.....x..x.."}},
+    {24, 4, {"x.x.x.....x.x...........", "......x.x.x...........x.", RB_NONE, RB_NONE, "x.x.x.............xx.xx.", RB_NONE, RB_NONE, RB_NONE, RB_NONE, RB_NONE, "......x.x.x.x...........", "x.....x.....x.....x....."}},
+    {16, 4, {"x...x...x...x...", RB_NONE, RB_NONE, RB_NONE, "x.x.x.xx.x.xxxx.", RB_NONE, RB_NONE, RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x...x...x...x..."}},
+    {16, 4, {"x.......x.x...x.", "..............x.", RB_NONE, RB_NONE, "....x.......xx..", RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x.x.x.x.x.x.x.x.", RB_NONE, "x...x.....x..xx."}},
+    {16, 4, {"x...............", "............xxxx", RB_NONE, RB_NONE, "....x...xxxx....", RB_NONE, RB_NONE, RB_NONE, RB_NONE, "x.x.x.x.........", RB_NONE, "x...x...x...x..."}},
+    {16, 4, {"..x...x...x.x.x.", "..x.........x...", RB_NONE, RB_NONE, "x.........x.....", RB_NONE, RB_NONE, RB_NONE, RB_NONE, RB_NONE, "..x...x...x.x.x.", "x.x...x...x.x.x."}},
+};
 #undef RB_NONE
+constexpr int kCr78FillCount = static_cast<int>(sizeof(kCr78Fills) / sizeof(kCr78Fills[0]));
 constexpr int kCr78PatternCount = static_cast<int>(sizeof(kCr78Patterns) / sizeof(kCr78Patterns[0]));
 
 class RhythmBox {
 public:
     static constexpr int kVoices = 11;
-    static constexpr int kMaxSteps = 16;
+    static constexpr int kMaxSteps = 24;
     enum Voice { BD, LC, LB, HB, SD, RS, CL, CB, MA, HH, CY };
-    enum Control { Rhythm, Variation, Tempo, Run, ExtClock, Accent, Bass, Snare, Metal, Perc, Level, kControls };
-    enum CvIn { StartIn, ClockIn, ResetIn, kCvIns };
+    enum Control { Rhythm, Variation, Tempo, Run, ExtClock, Accent, Bass, Snare, Metal, Perc, Level, Fill, FillEvery, FillNow, kControls };
+    enum CvIn { StartIn, ClockIn, ResetIn, FillIn, kCvIns };
+    /** Stand van FillEvery → om de hoeveel maten een fill (0 = nooit vanzelf). */
+    static constexpr int kFillEvery[] = {0, 2, 4, 8, 12, 16};
     enum CvOut { StepOut, BarOut, AccentOut, kCvOuts };
-    static constexpr float kDefaults[kControls] = {0, 2, 120, 1, 0, 0.6f, 0.8f, 0.8f, 0.7f, 0.7f, 0.8f};
+    static constexpr float kDefaults[kControls] = {0, 2, 120, 1, 0, 0.6f, 0.8f, 0.8f, 0.7f, 0.7f, 0.8f, 0, 0, 0};
 
     void Init(float sampleRate) {
         *this = RhythmBox();
@@ -153,6 +175,9 @@ public:
             case Metal: group_[2] = finiteClamp(value, 0, 1, 0.7f); break;
             case Perc: group_[3] = finiteClamp(value, 0, 1, 0.7f); break;
             case Level: level_ = finiteClamp(value, 0, 1, 0.8f); break;
+            case Fill: fill_ = static_cast<int>(finiteClamp(value, 0, kCr78FillCount, 0) + 0.5f); break;
+            case FillEvery: fillEvery_ = kFillEvery[static_cast<int>(finiteClamp(value, 0, 5, 0) + 0.5f)]; break;
+            case FillNow: { const bool on = value >= 0.5f; if (on && !fillButton_) fillArmed_ = true; fillButton_ = on; break; }
             default: break;
         }
     }
@@ -168,6 +193,9 @@ public:
         } else if (input == ResetIn) {
             if (high && !resetHigh_) resetEdge_ = true;
             resetHigh_ = high;
+        } else if (input == FillIn) {
+            if (high && !fillHigh_) fillArmed_ = true;
+            fillHigh_ = high;
         }
     }
 
@@ -180,14 +208,15 @@ public:
 
     int step() const { return step_; }
     bool barIsB() const { return barB_; }
+    bool filling() const { return filling_; }
     bool running() const { return running_; }
 
     void Process(const float* const*, float* const* out, int frames) {
         if (resetEdge_) { resetEdge_ = false; restart(); }
-        const int perBeat = pattern_.steps / pattern_.beats;
         const int pulse = static_cast<int>(0.010f * sampleRate_);      // 10 ms gates
         for (int frame = 0; frame < frames; ++frame) {
             if (running_) {
+                const int perBeat = filling_ ? fillSteps_ / fillBeats_ : pattern_.steps / pattern_.beats;
                 bool fire = false;
                 if (extClock_) {
                     // Externe tel: meet de afstand, verdeel de stappen erover.
@@ -232,13 +261,13 @@ public:
 private:
     struct Pattern {
         int steps = 16, beats = 4;
-        uint16_t a[kVoices + 1] = {}, b[kVoices + 1] = {};   // laatste = accent
+        uint32_t a[kVoices + 1] = {}, b[kVoices + 1] = {};   // laatste = accent
     };
 
-    static uint16_t parse(const char* row, int steps) {
-        uint16_t mask = 0;
+    static uint32_t parse(const char* row, int steps) {
+        uint32_t mask = 0;
         if (!row) return 0;
-        for (int i = 0; i < steps && row[i]; ++i) if (row[i] == 'x') mask |= static_cast<uint16_t>(1u << i);
+        for (int i = 0; i < steps && row[i]; ++i) if (row[i] == 'x') mask |= 1u << i;
         return mask;
     }
     void loadPattern() {
@@ -247,24 +276,42 @@ private:
         const char* const* ra = &src.a.bd;
         const char* const* rb = &src.b.bd;
         for (int v = 0; v <= kVoices; ++v) { pattern_.a[v] = parse(ra[v], src.steps); pattern_.b[v] = parse(rb[v], src.steps); }
-        if (step_ >= src.steps) step_ = -1;
+        if (!filling_ && step_ >= src.steps) step_ = -1;
+    }
+
+    /**
+     * Zet de fill voor de maat die nu begint klaar. Past de gekozen fill niet
+     * bij de maatsoort (of staat Fill op Auto), dan een die wel past: 1 bij de
+     * wals, 2 bij triolen, 5 bij zestienden.
+     */
+    void loadFill() {
+        int f = fill_ - 1;
+        if (f < 0 || kCr78Fills[f].beats != pattern_.beats) f = pattern_.beats == 3 ? 0 : (pattern_.steps == 12 ? 1 : 4);
+        const RhythmFill& src = kCr78Fills[f];
+        fillSteps_ = src.steps; fillBeats_ = src.beats;
+        const char* const* rows = &src.bar.bd;
+        for (int v = 0; v <= kVoices; ++v) fillBar_[v] = parse(rows[v], src.steps);
     }
 
     /** Volgende stap is de eerste van maat A (of B bij variatie B). */
-    void restart() { step_ = -1; barB_ = variation_ == 1; sinceStep_ = 1e9; stepInBeat_ = 0; haveBeat_ = false; }
+    void restart() { step_ = -1; barB_ = variation_ == 1; sinceStep_ = 1e9; stepInBeat_ = 0; haveBeat_ = false; filling_ = false; bars_ = 0; }
 
     void advance(int pulse) {
         const Pattern& p = pattern_;
-        if (++step_ >= p.steps) {
+        if (++step_ >= (filling_ ? fillSteps_ : p.steps)) {
             step_ = 0;
             barB_ = variation_ == 2 ? !barB_ : variation_ == 1;
         }
         if (step_ == 0) {
             barGate_ = pulse;
             if (variation_ != 2) barB_ = variation_ == 1;   // vaste variatie: geldt vanaf de één
+            ++bars_;
+            filling_ = fillArmed_ || (fillEvery_ > 0 && bars_ % fillEvery_ == 0);
+            fillArmed_ = false;
+            if (filling_) loadFill();
         }
         stepGate_ = pulse;
-        const uint16_t* bar = barB_ ? p.b : p.a;
+        const uint32_t* bar = filling_ ? fillBar_ : (barB_ ? p.b : p.a);
         const bool accented = (bar[kVoices] >> step_) & 1u;
         if (accented) accentGate_ = pulse;
         static constexpr int kGroup[kVoices] = {0, 3, 3, 3, 1, 3, 3, 3, 2, 2, 2};
@@ -285,6 +332,10 @@ private:
     int rhythm_ = 0, variation_ = 2, step_ = -1, stepInBeat_ = 0;
     int stepGate_ = 0, barGate_ = 0, accentGate_ = 0;
     bool barB_ = false, extClock_ = false, running_ = true, haveBeat_ = false;
+    uint32_t fillBar_[kVoices + 1] = {};
+    uint32_t bars_ = 0;                        ///< maten sinds de start, de lopende meegeteld
+    int fill_ = 0, fillEvery_ = 0, fillSteps_ = 16, fillBeats_ = 4;
+    bool filling_ = false, fillArmed_ = false, fillButton_ = false, fillHigh_ = false;
     bool startHigh_ = false, clockHigh_ = false, clockEdge_ = false, resetHigh_ = false, resetEdge_ = false;
 };
 

@@ -1,6 +1,6 @@
 # Ritmebox: CR-78-presets en de Elka (2026-10-02)
 
-**Status:** module `tp_mmb_rhythm` gebouwd met 20 CR-78-ritmes (2027-01-01, fw 0.5.137: Samba, Mambo, Cha-cha, Beguine en Rhumba erbij uit een scherpere scan, zie §2a); de zeven fill-ins ontbreken; niet door een mens beluisterd en niet geflasht. Elka-patronen: niet uit de documentatie te halen (§3).
+**Status:** module `tp_mmb_rhythm` gebouwd met 20 CR-78-ritmes (2027-01-01, fw 0.5.137: Samba, Mambo, Cha-cha, Beguine en Rhumba erbij uit een scherpere scan, zie §2a) en de zeven fill-ins (fw 0.5.140, zie §6); niet door een mens beluisterd en niet geflasht. Elka-patronen: niet uit de documentatie te halen (§3).
 **Aanleiding:** Marks vraag om een ouderwetse ritmebox (de rhumba van Jarre op de Elka X-705) en de CR-78-presets, met de CR-78 Service Notes en de Elka 707/X-707-documentatie als bron.
 
 ## 1. De module
@@ -25,7 +25,7 @@ Uit een scherpere scan van dezelfde pagina (`spinoffs/drum-cr78/schematics/CR-78
 - **Beguine**: de claves spelen 3-2 (stap 1, 4, 7, 11, 13). Stap 11 valt in de druk samen met een accentteken en is waarschijnlijk, niet zeker.
 - **Rhumba**: basdrum, bongo en maracas zijn te lezen. Claves en accenten lopen in de druk in elkaar; de claves zijn overgenomen van de Beguine en de accenten zijn een schatting. Dit ritme is dus deels een aanname.
 
-De zeven fill-ins zijn niet overgenomen: de module heeft er geen plek voor (geen fill-knop).
+De zeven fill-ins zijn er sinds fw 0.5.140 ook (§6).
 
 Opvallend in de bron: in veel ritmes (Swing, Foxtrot, Boogie, Bossa nova, Disco) speelt de lijn op lijn 4 en dus de **maracas** waar je een hihat zou verwachten. Dat is zo overgenomen.
 
@@ -42,7 +42,7 @@ De Elka-patronen komen dus alleen uit een ROM-uitlezing (de twee chips uit een w
 
 ## 4. Open
 
-1. ~~Samba, Mambo, Cha-cha, Beguine, Rhumba~~ (2027-01-01, §2a). Open: de Rhumba naast een echte CR-78 of een opname leggen (claves, accenten), en de zeven fill-ins met een fill-knop.
+1. ~~Samba, Mambo, Cha-cha, Beguine, Rhumba~~ (2027-01-01, §2a). Open: de Rhumba naast een echte CR-78 of een opname leggen (claves, accenten).
 2. Rock 4 en Disco 1/2 controleren.
 3. Elka-ritmes: ROM-uitlezing of op het gehoor, en een Elka-stemset.
 4. Luisteren en flashen.
@@ -310,4 +310,75 @@ HB    .xx. xx.x .xx. xx.x
 CL    x..x ..x. ..x. x...
 MA    xxxx xxxx xxxx xxxx
 ACC   ..x. .x.. ..x. xx..
+```
+
+## 6. De fill-ins
+
+Zelfde bron, zelfde pagina. De legenda zegt dat de plek van de lage bongo in een fill de lage conga is.
+
+### Fill 1 (driekwartsmaat)
+
+```
+BD    x... .... ....
+SD    .... x... x...
+CY    x... x..x x..x
+ACC   .... .... x...
+```
+
+### Fill 2 (triolen)
+
+```
+BD    x.. ... x.x xxx
+LC    ... ... ... xx.
+SD    ..x ..x ... x..
+CY    x.x ..x ... ...
+ACC   x.. ... x.. x..
+```
+
+### Fill 3 (24 stappen: triolen, laatste tel een sextool)
+
+```
+BD    x.x.x. ....x. x..... ......
+LC    ...... x.x.x. ...... ....x.
+SD    x.x.x. ...... ...... xx.xx.
+CY    ...... x.x.x. x..... ......
+ACC   x..... x..... x..... x.....
+```
+
+### Fill 4
+
+```
+BD    x... x... x... x...
+SD    x.x. x.xx .x.x xxx.
+ACC   x... x... x... x...
+```
+
+### Fill 5
+
+```
+BD    x... .... x.x. ..x.
+LC    .... .... .... ..x.
+SD    .... x... .... xx..
+HH    x.x. x.x. x.x. x.x.
+ACC   x... x... ..x. .xx.
+```
+
+### Fill 6
+
+```
+BD    x... .... .... ....
+LC    .... .... .... xxxx
+SD    .... x... xxxx ....
+HH    x.x. x.x. .... ....
+ACC   x... x... x... x...
+```
+
+### Fill 7
+
+```
+BD    ..x. ..x. ..x. x.x.
+LC    ..x. .... .... x...
+SD    x... .... ..x. ....
+CY    ..x. ..x. ..x. x.x.
+ACC   x.x. ..x. ..x. x.x.
 ```
