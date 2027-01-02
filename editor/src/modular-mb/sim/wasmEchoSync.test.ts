@@ -48,6 +48,14 @@ describe('tp_mmb_digital_echo: tempo-sync', () => {
     }
   });
 
+  it('past de nootwaarde niet in het geheugen, dan de helft: in de maat', async () => {
+    const half = await firstEcho((m) => { m.setCtl('sync', ECHO_SYNC_NAMES.indexOf('1/2')); m.setCtl('tempo', 80); });
+    expect(Math.abs(half - 0.75)).toBeLessThan(0.004);
+    // Rechts telt mee: 1/4 op 80 = 0,75 s, × 1,5 past niet, dus links 0,375 s.
+    const ratio = await firstEcho((m) => { m.setCtl('sync', ECHO_SYNC_NAMES.indexOf('1/4')); m.setCtl('tempo', 80); m.setCtl('ratio', 1.5); });
+    expect(Math.abs(ratio - 0.375)).toBeLessThan(0.004);
+  });
+
   it('Clk: twee pulsen geven het tempo (tap tempo); de Tempo-knop wint daarna weer', async () => {
     const pulse = (period: number) => (t: number, m: Mod): void => m.setIn('clock', t % period < 0.02 ? 1 : 0);
     // 0,4 s tussen de tikken = 150 bpm; een kwartnoot is dan 0,4 s, niet de 0,5 s van de knop.

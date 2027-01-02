@@ -42,6 +42,8 @@ public:
         time_ = s < kMinSeconds ? kMinSeconds : (s > kMaxSeconds ? kMaxSeconds : s);
         applyTime();
     }
+    /** Langste L-tijd waarbij ook het R-spoor (× ratio) nog in het geheugen past. */
+    float longestTime() const { return kMaxSeconds / (ratio_ > 1.0f ? ratio_ : 1.0f); }
     void set_ratio(float r)      { ratio_ = r < 0.25f ? 0.25f : (r > 4.0f ? 4.0f : r); applyTime(); }
     void set_feedback(float f)   { feedback_ = f < 0.0f ? 0.0f : (f > 1.1f ? 1.1f : f); }
     void set_cross(float c)      { cross_ = c < 0.0f ? 0.0f : (c > 1.1f ? 1.1f : c); }

@@ -17,6 +17,14 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2027-01-02 — fw 0.5.141: DIGITAL ECHO blijft ook bij trage tempo's in de maat
+
+Past een nootwaarde van Sync niet in de ene seconde geheugen (rechterspoor
+meegerekend), dan neemt de DIGITAL ECHO nu de helft, net als de bandecho
+(FW-FX-1). Voorheen bleef hij op één seconde staan en liep hij uit de maat. Een
+patch met Sync uit, of met een nootwaarde die past, klinkt hetzelfde. Nog niet
+beluisterd, niet geflasht.
+
 ### 2027-01-01 — fw 0.5.140: bandecho loopt mee met het tempo, fill-ins voor RHYTHM
 
 **STEREO TAPE ECHO** (FW-FX-1): dezelfde Sync, Tempo en Clk als de DIGITAL ECHO.
@@ -26,7 +34,7 @@
   tempo. Ratio blijft werken, dus links 1/8 en rechts anderhalf keer zo lang kan.
 - De band is één seconde. Past een nootwaarde daar niet op (rechterspoor
   meegerekend), dan neemt hij de helft, zodat de echo in de maat blijft. De
-  DIGITAL ECHO doet dat nog niet: die blijft bij één seconde staan.
+  DIGITAL ECHO doet dat sinds fw 0.5.141 ook.
 
 **RHYTHM** (FW-SQ-3): de zeven fill-ins van de CR-78, uit de Service Notes.
 
@@ -108,7 +116,7 @@ ontbrak was de koppeling met het tempo.
   Tap tempo met een pad, of een doorlopende tel (CLOCK Beat). Draaien aan
   Tempo wint daarna weer.
 - **Grens**: de band is één seconde lang. Een halve noot past vanaf 120 bpm,
-  een kwartnoot vanaf 60; daaronder blijft de tijd op één seconde staan.
+  een kwartnoot vanaf 60; daaronder blijft de tijd op één seconde staan (sinds fw 0.5.141: de helft).
 - **Bestaande patches** veranderen niet: Sync staat standaard op Off. Het
   paneel is even breed gebleven; de knoppen zijn iets omhoog geschoven.
 - **Kern** `mmb_dsp/tempo_sync.h`, gedeeld door firmware en wasm. Contract:

@@ -143,7 +143,7 @@ public:
         if      (controlId == "time")      { timeKc_.knob = asFloat(0.3f); applyTime(); }
         else if (controlId == "sync")      { sync_.setDivision(static_cast<int>(asFloat(0.0f) + 0.5f)); applyTime(); }
         else if (controlId == "tempo")     { sync_.setTempo(asFloat(120.0f)); applyTime(); }
-        else if (controlId == "ratio")     e.set_ratio(asFloat(1.0f));
+        else if (controlId == "ratio")     { e.set_ratio(asFloat(1.0f)); applyTime(); }
         else if (controlId == "feedback")  { fbkKc_.knob = asFloat(0.4f); e.set_feedback(fbkKc_.value(0.0f, 1.1f)); }
         else if (controlId == "cross")     e.set_cross(asFloat(0.0f));
         else if (controlId == "mix")       { mixKc_.knob = asFloat(0.4f); e.set_mix(mixKc_.value(0.0f, 1.0f)); }
@@ -166,7 +166,7 @@ public:
 private:
     /** Sync aan: de tijd is een nootwaarde van het tempo; anders knop + CV. */
     void applyTime() {
-        stream_.echo().set_time(sync_.active() ? sync_.seconds() : timeKc_.value(0.005f, 1.0f));
+        stream_.echo().set_time(sync_.active() ? sync_.secondsWithin(stream_.echo().longestTime()) : timeKc_.value(0.005f, 1.0f));
     }
     mmb_dsp::TempoSync sync_;
     double now_ = 0.0;

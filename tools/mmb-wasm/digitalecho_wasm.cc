@@ -65,7 +65,7 @@ void mmb_process(int frames) {
     }
     g_now += frames / static_cast<double>(MMB_NATIVE_RATE);
     // Sync aan: de tijd is een nootwaarde van het tempo; Time en T+ doen dan niets.
-    g_echo.set_time(g_sync.active() ? g_sync.seconds() : mmb_knob_cv(g_knobTime, IN_TIME, 0.005f, 1.0f));
+    g_echo.set_time(g_sync.active() ? g_sync.secondsWithin(g_echo.longestTime()) : mmb_knob_cv(g_knobTime, IN_TIME, 0.005f, 1.0f));
     g_echo.set_feedback(mmb_knob_cv(g_knobFbk, IN_FBK, 0.0f, 1.1f));
     g_echo.set_mix(mmb_knob_cv(g_knobMix, IN_MIX, 0.0f, 1.0f));
     g_echo.set_mod_depth(mmb_knob_cv(g_knobMod, IN_MOD, 0.0f, 1.0f));
