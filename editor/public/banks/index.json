@@ -20,6 +20,12 @@
       "size": 14080138
     },
     {
+      "file": "celli.mmbs",
+      "name": "Celli",
+      "title": "Celli",
+      "size": 15787406
+    },
+    {
       "file": "church-organ.mmbs",
       "name": "Church Organ",
       "size": 2712
@@ -41,6 +47,12 @@
       "name": "CR-8000 drums",
       "title": "Elektronisch drumstel (CR-8000)",
       "size": 2334992
+    },
+    {
+      "file": "double-bass.mmbs",
+      "name": "Contrabas",
+      "title": "Contrabas",
+      "size": 16987956
     },
     {
       "file": "elements.mmbs",
@@ -193,6 +205,12 @@
       "size": 10296876
     },
     {
+      "file": "harpsichord.mmbs",
+      "name": "Klavecimbel",
+      "title": "Klavecimbel",
+      "size": 24429916
+    },
+    {
       "file": "horn-section.mmbs",
       "name": "Blazerssectie",
       "title": "Blazerssectie",
@@ -223,6 +241,18 @@
       "size": 7033956
     },
     {
+      "file": "solo-violin.mmbs",
+      "name": "Soloviool",
+      "title": "Soloviool",
+      "size": 18495782
+    },
+    {
+      "file": "string-section.mmbs",
+      "name": "Strijkersgroep",
+      "title": "Strijkersgroep",
+      "size": 33079864
+    },
+    {
       "file": "trombone.mmbs",
       "name": "Trombone",
       "title": "Trombone",
@@ -239,6 +269,18 @@
       "name": "Tuba",
       "title": "Tuba",
       "size": 11211120
+    },
+    {
+      "file": "violas.mmbs",
+      "name": "Altviolen",
+      "title": "Altviolen",
+      "size": 13962040
+    },
+    {
+      "file": "violins.mmbs",
+      "name": "Violen",
+      "title": "Violen",
+      "size": 13226606
     },
     {
       "file": "vl1-kit.mmbs",
@@ -318,6 +360,13 @@
     "45": "oboe.mmbs",
     "46": "bassoon.mmbs",
     "47": "french-horn.mmbs",
-    "48": "tuba.mmbs"
+    "48": "tuba.mmbs",
+    "49": "violins.mmbs",
+    "50": "violas.mmbs",
+    "51": "celli.mmbs",
+    "52": "double-bass.mmbs",
+    "53": "string-section.mmbs",
+    "54": "solo-violin.mmbs",
+    "55": "harpsichord.mmbs"
   }
 }

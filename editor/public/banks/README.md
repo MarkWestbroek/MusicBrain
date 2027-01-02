@@ -193,6 +193,49 @@ en onder de halve grondtoon zit een hoogdoorlaat tegen kamergerommel. De banken
 staan bij de GitHub-release `banks`. De patches "🎶 Fluit", "🎶 Klarinet",
 "🎶 Hobo", "🎶 Fagot", "📯 Hoorn" en "📯 Tuba" (menu Poly) gebruiken ze.
 
+## Strijkers en klavecimbel (banken 49 tot 55)
+
+De strijkers komen uit [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE),
+het klavecimbel uit [VCSL](https://github.com/sgossner/VCSL); allebei van
+Versilian Studios, CC0. Gemaakt met `tools/mmb-wasm/strings-to-mmbs.mjs`:
+
+| Bank | Bestand | Noten opgenomen | Wat eruit gebruikt is |
+|---|---|---|---|
+| 49 violen | `violins.mmbs` (13 MB) | 55–86 | `Strings/Violin Section/susVib`, `Spic` |
+| 50 altviolen | `violas.mmbs` (13 MB) | 48–86 | `Strings/Viola Section/susvib`, `spic` |
+| 51 celli | `celli.mmbs` (15 MB) | 36–77 | `Strings/Cello Section/susvib`, `spic` |
+| 52 contrabas | `double-bass.mmbs` (17 MB) | 28–59 | `Strings/Solo Contrabass/SusVib` (E1 uit `SusNV`), `Spic` |
+| 53 strijkersgroep | `string-section.mmbs` (32 MB, stereo) | 29–89 | de vier hierboven, per grote terts gemengd |
+| 54 soloviool | `solo-violin.mmbs` (18 MB) | 55–96 | `Strings/Solo Violin/Arco Vib`, `spic` |
+| 55 klavecimbel | `harpsichord.mmbs` (23 MB) | 30–84 | `Harpsichord, Flemish/Sustains/Low` en `High` |
+
+Zet de submappen in `<bronmap>` zoals bovenin het script staat (`#` in de namen
+vervangen door `s`) en bouw:
+
+```sh
+node tools/mmb-wasm/strings-to-mmbs.mjs <bronmap>   # --only violins,celli voor een deel
+node editor/scripts/bank-index.mjs
+```
+
+- **Aanslag** (strijkers): tot velocity 69 zacht gestreken, tot 103 hard, vanaf
+  104 een korte streek met twee opnames die afwisselen (vanaf 116 de harde).
+- **Lus**: een gestreken noot klinkt door tot je loslaat. De overgang is 0,6 s
+  bij een groep en 0,12 s bij de soloviool en de contrabas.
+- **Afgevlakt**: langzaam op- en afzwellen in de opname is grotendeels
+  weggeregeld, anders golft de lus. De zachte opnames zwellen in één tot drie
+  seconden aan; de sample begint pas op een derde van de sterkte.
+- **Stemming**: gestreken noten op 0,6 tot 3,6 s na de inzet, korte streken op
+  hun boventonen, elke opname apart.
+- **Namen**: de aangehouden soloviool heet in de bron een octaaf te hoog
+  (`G4` klinkt als noot 55).
+- **Klavecimbel**: tot velocity 103 het achtvoetsregister, vanaf 104 met het
+  viervoets erbij. De loslaatgeluiden van de bron zitten er niet in, want de
+  sampler speelt niets af bij loslaten.
+
+De banken staan bij de GitHub-release `banks`. De patches "🎻 Strijkersgroep",
+"🎻 Violen", "🎻 Altviolen", "🎻 Celli", "🎻 Contrabas (gestreken)", "🎻 Soloviool"
+en "🎹 Klavecimbel" (menu Poly) gebruiken ze.
+
 ## Wereldpercussie (banken 33 en 34)
 
 `world-percussion.mmbs` (bank 33) is Latijnse en kleine percussie op de

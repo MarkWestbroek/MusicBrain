@@ -156,6 +156,46 @@ const TUBA: KitText = {
     + VSCO,
 };
 
+/** Bank-knoppen voor de strijkers en het klavecimbel (tools/mmb-wasm/strings-to-mmbs.mjs). */
+export const VIOLINS_BANK = 49;
+export const VIOLAS_BANK = 50;
+export const CELLI_BANK = 51;
+export const DOUBLE_BASS_BANK = 52;
+export const STRING_SECTION_BANK = 53;
+export const SOLO_VIOLIN_BANK = 54;
+export const HARPSICHORD_BANK = 55;
+const BOW = 'De speelwijze hangt aan de aanslag: tot velocity 69 zacht gestreken, tot 103 hard gestreken, vanaf 104 een korte streek (spiccato) die uitspeelt, met twee opnames die afwisselen. '
+  + 'Een gestreken noot klinkt door zolang je de toets vasthoudt. ';
+const VIOLINS: KitText = {
+  bank: VIOLINS_BANK, rack: 'Violen', name: 'Violen',
+  description: 'Een echte groep violen, F#3 tot G6 (noten 54 tot 91). ' + BOW + 'De korte streek heeft twee sterktes (vanaf 116 de harde). ' + VSCO,
+};
+const VIOLAS: KitText = {
+  bank: VIOLAS_BANK, rack: 'Altviolen', name: 'Altviolen',
+  description: 'Een echte groep altviolen, B2 tot F6 (noten 47 tot 89). ' + BOW + 'De korte streek heeft twee sterktes (vanaf 116 de harde). ' + VSCO,
+};
+const CELLI: KitText = {
+  bank: CELLI_BANK, rack: 'Celli', name: 'Celli',
+  description: 'Een echte groep celli, B1 tot A5 (noten 35 tot 81). ' + BOW + 'De korte streek heeft twee sterktes (vanaf 116 de harde). ' + VSCO,
+};
+const DOUBLE_BASS: KitText = {
+  bank: DOUBLE_BASS_BANK, rack: 'Contrabas', name: 'Contrabas',
+  description: 'Een echte contrabas, gestreken, Eb1 tot Eb4 (noten 27 tot 63). ' + BOW + 'Tot E2 (40) heeft de korte streek twee sterktes (vanaf 116 de harde), daarboven één. ' + VSCO,
+};
+const STRING_SECTION: KitText = {
+  bank: STRING_SECTION_BANK, rack: 'Strijkersgroep', name: 'Strijkersgroep',
+  description: 'De hele strijkersgroep over het klavier, in stereo, Eb1 tot G6 (noten 27 tot 91): onderaan contrabas en celli, in het midden celli en altviolen, daarboven de violen. Elke toets speelt de instrumenten die die noot hebben, op de gespeelde hoogte; de violen zitten links, de celli en de bas rechts. ' + BOW + VSCO,
+};
+const SOLO_VIOLIN: KitText = {
+  bank: SOLO_VIOLIN_BANK, rack: 'Soloviool', name: 'Soloviool',
+  description: 'Eén echte viool met vibrato, F#3 tot Eb7 (noten 54 tot 99). ' + BOW + 'De korte streek heeft twee sterktes (vanaf 116 de harde). ' + VSCO,
+};
+const HARPSICHORD: KitText = {
+  bank: HARPSICHORD_BANK, rack: 'Klavecimbel', name: 'Klavecimbel',
+  description: 'Een echt klavecimbel naar Vlaams model, E1 tot E6 (noten 28 tot 88). Een klavecimbel kent geen hard en zacht, dus de aanslag kiest het register: tot velocity 103 het achtvoets alleen, vanaf 104 met het viervoets (een octaaf hoger) erbij, voller en helderder. Loslaten dempt de snaar; het tikje van de terugvallende toets zit er niet in. '
+    + 'Samples: Versilian Community Sample Library (VCSL), CC0.',
+};
+
 export const seedTrumpetPatch = (project: ModularProject): ModularProject => seedKit(project, TRUMPET);
 export const seedAltoSaxPatch = (project: ModularProject): ModularProject => seedKit(project, ALTO_SAX);
 export const seedTrombonePatch = (project: ModularProject): ModularProject => seedKit(project, TROMBONE);
@@ -166,6 +206,13 @@ export const seedOboePatch = (project: ModularProject): ModularProject => seedKi
 export const seedBassoonPatch = (project: ModularProject): ModularProject => seedKit(project, BASSOON);
 export const seedFrenchHornPatch = (project: ModularProject): ModularProject => seedKit(project, FRENCH_HORN);
 export const seedTubaPatch = (project: ModularProject): ModularProject => seedKit(project, TUBA);
+export const seedViolinsPatch = (project: ModularProject): ModularProject => seedKit(project, VIOLINS);
+export const seedViolasPatch = (project: ModularProject): ModularProject => seedKit(project, VIOLAS);
+export const seedCelliPatch = (project: ModularProject): ModularProject => seedKit(project, CELLI);
+export const seedDoubleBassPatch = (project: ModularProject): ModularProject => seedKit(project, DOUBLE_BASS);
+export const seedStringSectionPatch = (project: ModularProject): ModularProject => seedKit(project, STRING_SECTION);
+export const seedSoloViolinPatch = (project: ModularProject): ModularProject => seedKit(project, SOLO_VIOLIN);
+export const seedHarpsichordPatch = (project: ModularProject): ModularProject => seedKit(project, HARPSICHORD);
 export const seedFunkGuitarPatch = (project: ModularProject): ModularProject => seedKit(project, FUNK_GUITAR);
 export const seedBassGuitarPatch = (project: ModularProject): ModularProject => seedKit(project, BASS_GUITAR);
 export const seedDrumKitPatch = (project: ModularProject): ModularProject => seedKit(project, ACOUSTIC);

@@ -22,6 +22,7 @@ import { seedCzPolyPatch } from './seedCz';
 import { seedAyPatch } from './seedAy';
 import {
   seedAltoSaxPatch, seedBassGuitarPatch, seedCr78KitPatch, seedDrumKitPatch, seedElectronicKitPatch, seedFunkGuitarPatch, seedHandDrumsPatch,
+  seedCelliPatch, seedDoubleBassPatch, seedHarpsichordPatch, seedSoloViolinPatch, seedStringSectionPatch, seedViolasPatch, seedViolinsPatch,
   seedBassoonPatch, seedClarinetPatch, seedFlutePatch, seedFrenchHornPatch, seedOboePatch, seedTubaPatch,
   seedHornSectionPatch, seedTrombonePatch, seedTrumpetPatch, seedVl1KitPatch, seedWorldPercussionPatch,
 } from './seedDrumKit';
@@ -249,6 +250,13 @@ const RAW: Raw[] = [
   { menu: 'poly', label: "🎶 Fagot", title: "Echte fagot: aangehouden noten in twee sterktes, hard aanslaan geeft een stoot. SAMPLER ×8 met bank 46; samples VSCO 2 CE (CC0).", build: (p) => seedBassoonPatch(p) },
   { menu: 'poly', label: "📯 Hoorn", title: "Echte hoorn: aangehouden noten in drie sterktes, hard aanslaan geeft een stoot. SAMPLER ×8 met bank 47; samples VSCO 2 CE (CC0).", build: (p) => seedFrenchHornPatch(p) },
   { menu: 'poly', label: "📯 Tuba", title: "Echte tuba: aangehouden noten in twee sterktes, hard aanslaan geeft een stoot. SAMPLER ×8 met bank 48; samples VSCO 2 CE (CC0).", build: (p) => seedTubaPatch(p) },
+  { menu: 'poly', label: "🎻 Strijkersgroep", title: "De hele strijkersgroep in stereo over het klavier: zacht, hard en korte streken op aanslag. SAMPLER ×8 met bank 53; samples VSCO 2 CE (CC0).", build: (p) => seedStringSectionPatch(p) },
+  { menu: 'poly', label: "🎻 Violen", title: "Echte groep violen: zacht en hard gestreken zolang je vasthoudt, hard aanslaan geeft een korte streek. SAMPLER ×8 met bank 49; samples VSCO 2 CE (CC0).", build: (p) => seedViolinsPatch(p) },
+  { menu: 'poly', label: "🎻 Altviolen", title: "Echte groep altviolen: zacht en hard gestreken zolang je vasthoudt, hard aanslaan geeft een korte streek. SAMPLER ×8 met bank 50; samples VSCO 2 CE (CC0).", build: (p) => seedViolasPatch(p) },
+  { menu: 'poly', label: "🎻 Celli", title: "Echte groep celli: zacht en hard gestreken zolang je vasthoudt, hard aanslaan geeft een korte streek. SAMPLER ×8 met bank 51; samples VSCO 2 CE (CC0).", build: (p) => seedCelliPatch(p) },
+  { menu: 'poly', label: "🎻 Contrabas (gestreken)", title: "Echte contrabas, gestreken: zacht, hard en korte streken op aanslag. SAMPLER ×8 met bank 52; samples VSCO 2 CE (CC0).", build: (p) => seedDoubleBassPatch(p) },
+  { menu: 'poly', label: "🎻 Soloviool", title: "Eén echte viool met vibrato: zacht en hard gestreken zolang je vasthoudt, hard aanslaan geeft een korte streek. SAMPLER ×8 met bank 54; samples VSCO 2 CE (CC0).", build: (p) => seedSoloViolinPatch(p) },
+  { menu: 'poly', label: "🎹 Klavecimbel", title: "Echt klavecimbel naar Vlaams model; vanaf velocity 104 klinkt het viervoetsregister mee. SAMPLER ×8 met bank 55; samples VCSL (CC0).", build: (p) => seedHarpsichordPatch(p) },
   { menu: 'poly', label: "🪘 Wereldpercussie", title: "Latijnse en kleine percussie op de General MIDI-noten (conga, bongo, koebel, agogo, shakers, guiro, claves), met aanslaglagen en afwisselende opnames. SAMPLER ×8 met bank 33; samples CC0 (VCSL, FreePats).", build: (p) => seedWorldPercussionPatch(p) },
   { menu: 'poly', label: "🪘 Handtrommels", title: "Darbuka, lijsttrommels, cajon, bobobo uit Ghana, spleettrommel en tabla op de noten 36 tot 83. SAMPLER ×8 met bank 34; samples CC0 (VCSL, Karoryfer, FreePats, Sonic Pi).", build: (p) => seedHandDrumsPatch(p) },
   { menu: 'poly', label: "🎧 Sampler ×8 (cellen)", title: "Multisampler als multi-module: één SAMPLER met acht stem-cellen als PolyGroup. MidiIn verdeelt de noten; de bank zit één keer in het geheugen. Laad een bank via 🎹 Multisample.", build: (p) => seedSamplerPolyPatch(p, 8) },

@@ -17,6 +17,20 @@
 > Editor-tabel hieronder vastgelegd. Wie tijd heeft: aanvullen vanuit
 > `git log firmware/`.
 
+### 2027-01-02 — Strijkers en klavecimbel in de sampler (banken 49 tot 55)
+
+Zeven nieuwe samplerbanken met een patch in het menu Poly: violen, altviolen,
+celli, contrabas, de hele strijkersgroep in stereo, een soloviool en een
+klavecimbel. Bron: VSCO 2 Community Edition en VCSL van Versilian Studios, CC0.
+
+- **Strijkers**: tot velocity 69 zacht gestreken, tot 103 hard, vanaf 104 een
+  korte streek met twee opnames die afwisselen. Een gestreken noot heeft een lus
+  en klinkt door tot je loslaat (de blazers stoppen na vijf seconden).
+- **Klavecimbel** (Vlaams model): de aanslag kiest het register, vanaf 104
+  klinkt het viervoets mee. Het tikje bij loslaten ontbreekt.
+- Gemaakt met `tools/mmb-wasm/strings-to-mmbs.mjs`; details in
+  `editor/public/banks/README.md`. Gemeten in de sampler, nog niet beluisterd.
+
 ### 2027-01-02 — fw 0.5.141: DIGITAL ECHO blijft ook bij trage tempo's in de maat
 
 Past een nootwaarde van Sync niet in de ene seconde geheugen (rechterspoor

@@ -1,4 +1,4 @@
-// Gedeeld door winds-to-mmbs.mjs en woodwinds-to-mmbs.mjs: opnames inlezen,
+// Gedeeld door winds-, woodwinds- en strings-to-mmbs.mjs: opnames inlezen,
 // knippen, stemmen en als samplerbank wegschrijven. ffmpeg moet op het pad staan.
 
 import { writeFileSync, readFileSync, mkdtempSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 
 export const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const RATE = 44100, NONE = 0, ONE_SHOT = 1;
+export const RATE = 44100, NONE = 0, ONE_SHOT = 1, LOOP = 2;
 /** Aangehouden noot: langste duur, uitloop en loslaten (s). */
 export const SUS_SEC = 5, SUS_FADE = 0.5, SUS_REL = 0.12;
 const VEL_TRACK_DB = 6;
@@ -61,6 +61,7 @@ export function centsOff(x, midi, fromSec = 0.05, spanSec = 0.55) {
 }
 const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
 export const peakOf = (x) => { let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); return p; };
+export const rmsOf = (x) => { let s = 0; for (const v of x) s += v * v; return Math.sqrt(s / x.length); };
 
 /**
  * @param layers [{ name, lowVel, highVel, level (piek in dB), loop, release, lowKey?, highKey?, fixed?,
@@ -69,30 +70,37 @@ export const peakOf = (x) => { let p = 0; for (const v of x) p = Math.max(p, Mat
  * halverwege twee punten). `fixed`: niet stemmen (falls). `tuneWindow`: [begin,
  * duur] in s van het stuk waarop gestemd wordt. `tuneEach`: elke opname apart
  * stemmen in plaats van op het gemiddelde van de afwisselende opnames.
+ * Een opname mag ook { x, loop: [begin, eind] } zijn (frames): een lus tot
+ * loslaten; met `cents` erbij is de afwijking al gemeten. `rms`: gelijk maken op gemiddelde sterkte (dB) in plaats van op
+ * piek. `velTrack`: dB aanslaggevoeligheid binnen de laag.
  */
 export function makeBank(outDir, file, title, lowKey, highKey, layers, channels = 1) {
   const slots = [], zones = [];
   let sec = 0;
   for (const L of layers) {
+    const plain = (t) => t.x ?? t, loopOf = (t) => t.loop ?? [0, 0];
     const pts = [...L.points].sort((a, b) => a.root - b.root);
     const lo = L.lowKey ?? lowKey, hi = L.highKey ?? highKey, tunes = [];
     pts.forEach((p, i) => {
       const from = i === 0 ? lo : Math.floor((pts[i - 1].root + p.root) / 2) + 1;
       const to = i === pts.length - 1 ? hi : Math.floor((p.root + pts[i + 1].root) / 2);
-      const each = p.takes.map((x) => (L.fixed ? 0 : -centsOff(x, p.root, ...(L.tuneWindow ?? []))));
+      const each = p.takes.map((t) => (L.fixed ? 0 : -(t.cents ?? centsOff(plain(t), p.root, ...(L.tuneWindow ?? [])))));
       const tune = L.fixed ? 0 : mean(each);
       tunes.push(tune);
       p.tune = tune;
-      const norm = Math.pow(10, L.level / 20) / Math.max(...p.takes.map(peakOf));
+      const peak = Math.max(...p.takes.map((t) => peakOf(plain(t))));
+      const norm = L.rms === undefined ? Math.pow(10, L.level / 20) / peak
+        : Math.min(0.97 / peak, Math.pow(10, L.rms / 20) / mean(p.takes.map((t) => rmsOf(plain(t)))));
       p.norm = norm;
       const loopMode = B.zoneMode(L.loop, { roundRobin: p.takes.length > 1, choke: 0 });
-      for (const [r, x] of p.takes.entries()) {
+      for (const [r, t] of p.takes.entries()) {
+        const x = plain(t), [loopStart, loopEnd] = loopOf(t);
         const data = new Int16Array(x.length);
         for (let k = 0; k < x.length; k++) data[k] = Math.max(-32768, Math.min(32767, Math.round(x[k] * norm * 32767)));
         zones.push({
           slot: slots.length, lowKey: from, highKey: to, lowVel: L.lowVel, highVel: L.highVel,
-          root: p.root, tuneCents: L.tuneEach ? each[r] : tune, gain: 1, pan: 0, loopMode, loopStart: 0, loopEnd: 0, decay: 0,
-          release: L.release, velTrack: VEL_TRACK_DB, attack: 0,
+          root: p.root, tuneCents: L.tuneEach ? each[r] : tune, gain: 1, pan: 0, loopMode, loopStart, loopEnd, decay: 0,
+          release: L.release, velTrack: L.velTrack ?? VEL_TRACK_DB, attack: 0,
         });
         slots.push({ data, channels, rate: RATE, name: `${p.root} ${L.name}` });
         sec += x.length / channels / RATE;

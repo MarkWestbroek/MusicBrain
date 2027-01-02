@@ -21,10 +21,22 @@
       "size": 14080138
     },
     {
+      "path": "banks/celli.mmbs",
+      "asset": "banks--celli.mmbs",
+      "sha256": "24e0dfd7745ad929ce0b360f088e3abc1772ae7229bb658e676af98ddb2b1869",
+      "size": 15787406
+    },
+    {
       "path": "banks/clarinet.mmbs",
       "asset": "banks--clarinet.mmbs",
       "sha256": "9bff955401f63001a4acd6b0900520a95ae8a6808683ff760a5b9c714eac0f39",
       "size": 16863612
+    },
+    {
+      "path": "banks/double-bass.mmbs",
+      "asset": "banks--double-bass.mmbs",
+      "sha256": "2a5103d68c33b5917cb6d875dfb1aefd735cb15634df584c17692635f82ea779",
+      "size": 16987956
     },
     {
       "path": "banks/flute.mmbs",
@@ -45,6 +57,12 @@
       "size": 18567808
     },
     {
+      "path": "banks/harpsichord.mmbs",
+      "asset": "banks--harpsichord.mmbs",
+      "sha256": "b0bbc20c6446c3791c2a04514906aa9569e636ce7bbe12e112b74787e5dbbfb6",
+      "size": 24429916
+    },
+    {
       "path": "banks/horn-section.mmbs",
       "asset": "banks--horn-section.mmbs",
       "sha256": "a08fefdaf443d6a10705edc916f4989ecdcc8b7fdd9a2e5d87c105cfa7d28a44",
@@ -63,6 +81,18 @@
       "size": 10037706
     },
     {
+      "path": "banks/solo-violin.mmbs",
+      "asset": "banks--solo-violin.mmbs",
+      "sha256": "febf036ae755cf167e3f587a9c53c634443129a75bf5efc30824c8bed901771b",
+      "size": 18495782
+    },
+    {
+      "path": "banks/string-section.mmbs",
+      "asset": "banks--string-section.mmbs",
+      "sha256": "6ff31e6f4613c05f09c6d6f73e1e0995fe78a9d0ff041b819b01d6ca27482760",
+      "size": 33079864
+    },
+    {
       "path": "banks/trombone.mmbs",
       "asset": "banks--trombone.mmbs",
       "sha256": "29602acadff3c8d89c59fbfa92c254b96e7ff705b794b84eaec30383c1932b18",
@@ -79,6 +109,18 @@
       "asset": "banks--tuba.mmbs",
       "sha256": "2089f85bec7547bf81238a1287629f1f7f77ba0a07debe54c5757dc3ab7c143a",
       "size": 11211120
+    },
+    {
+      "path": "banks/violas.mmbs",
+      "asset": "banks--violas.mmbs",
+      "sha256": "193e3640026891a7849a4eb7d987013a8435ac692c232bba9d359f838421e88f",
+      "size": 13962040
+    },
+    {
+      "path": "banks/violins.mmbs",
+      "asset": "banks--violins.mmbs",
+      "sha256": "3f44a1e0e36a0bebe8fb508fc71aaf3df95bd637e1e507cf16347d44f830063d",
+      "size": 13226606
     },
     {
       "path": "banks/world-handdrums.mmbs",

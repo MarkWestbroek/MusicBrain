@@ -47,6 +47,13 @@ const TITLES = {
   'bassoon.mmbs': 'Fagot',
   'french-horn.mmbs': 'Hoorn',
   'tuba.mmbs': 'Tuba',
+  'violins.mmbs': 'Violen',
+  'violas.mmbs': 'Altviolen',
+  'celli.mmbs': 'Celli',
+  'double-bass.mmbs': 'Contrabas',
+  'string-section.mmbs': 'Strijkersgroep',
+  'solo-violin.mmbs': 'Soloviool',
+  'harpsichord.mmbs': 'Klavecimbel',
   'world-percussion.mmbs': 'Wereldpercussie',
   'world-handdrums.mmbs': 'Handtrommels',
   'handdrum 2 velocities normalised v2.mmbs': 'Hand Drum (2 lagen)',
@@ -128,6 +135,14 @@ const SD_BANKS = {
   46: 'bassoon.mmbs',
   47: 'french-horn.mmbs',
   48: 'tuba.mmbs',
+  // 49 tot 55: strijkers uit VSCO 2 CE en klavecimbel uit VCSL (CC0), tools/mmb-wasm/strings-to-mmbs.mjs; release-assets.
+  49: 'violins.mmbs',
+  50: 'violas.mmbs',
+  51: 'celli.mmbs',
+  52: 'double-bass.mmbs',
+  53: 'string-section.mmbs',
+  54: 'solo-violin.mmbs',
+  55: 'harpsichord.mmbs',
 };
 const defaults = {};
 for (const [nn, file] of Object.entries(SD_BANKS)) {
